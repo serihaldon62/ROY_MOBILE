@@ -10,6 +10,7 @@ import Builder from "./pages/Builder";
 import Products from "./pages/Products";
 import AddProduct from "./pages/AddProduct";
 import ProductGallery from "./pages/ProductGallery";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -29,6 +30,7 @@ const App = () => (
           <Route path="/products/new" element={<AddProduct />} />
           <Route path="/products/gallery" element={<ProductGallery />} />
           <Route path="/products/:id/edit" element={<AddProduct />} />
+          <Route path="/settings" element={<Settings />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

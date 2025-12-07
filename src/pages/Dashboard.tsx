@@ -101,9 +101,11 @@ const Dashboard = () => {
               <p className="text-sm text-muted-foreground">{storeName}</p>
             </div>
             <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm">
-                <MessageCircle className="w-4 h-4 mr-2" />
-                Connect WhatsApp
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/settings">
+                  <MessageCircle className="w-4 h-4 mr-2" />
+                  Connect WhatsApp
+                </Link>
               </Button>
               <Button variant="hero" size="sm" asChild>
                 <Link to="/builder">
@@ -210,6 +212,12 @@ const Dashboard = () => {
                     <Link to="/builder">
                       <Store className="w-4 h-4 mr-2" />
                       Edit Storefront
+                    </Link>
+                  </Button>
+                  <Button variant="outline" size="sm" className="w-full justify-start" asChild>
+                    <Link to="/settings">
+                      <Settings className="w-4 h-4 mr-2" />
+                      Configure Integrations
                     </Link>
                   </Button>
                   <Button variant="outline" size="sm" className="w-full justify-start">

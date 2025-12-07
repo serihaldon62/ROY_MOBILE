@@ -28,6 +28,8 @@ export interface SectionContent {
   productTitle?: string;
   productDescription?: string;
   productPrice?: string;
+  productCount?: string;
+  category?: string;
 }
 
 const colorOptions = [

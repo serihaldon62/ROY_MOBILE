@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ShoppingBag, Star, Image } from "lucide-react";
 import { SectionContent } from "./SectionSettings";
+import { LiveProductSection } from "./LiveProductSection";
 
 interface SectionRendererProps {
   section: {
@@ -58,21 +59,11 @@ export const SectionRenderer = ({ section }: SectionRendererProps) => {
 
     case "products":
       return (
-        <div>
-          <h3 className="text-xl font-semibold text-foreground mb-4">
-            {content.title || "Featured Products"}
-          </h3>
-          <div className="grid grid-cols-3 gap-4">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="bg-secondary rounded-lg aspect-square flex items-center justify-center hover:bg-secondary/80 transition-colors cursor-pointer"
-              >
-                <ShoppingBag className="w-8 h-8 text-muted-foreground" />
-              </div>
-            ))}
-          </div>
-        </div>
+        <LiveProductSection
+          title={content.title || "Featured Products"}
+          limit={content.productCount ? parseInt(content.productCount) : 3}
+          category={content.category}
+        />
       );
 
     case "testimonials":

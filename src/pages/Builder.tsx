@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +22,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { DraggableSection } from "@/components/builder/DraggableSection";
 import { SectionSettings, SectionContent } from "@/components/builder/SectionSettings";
+import { StorefrontPreview } from "@/components/builder/StorefrontPreview";
+import { supabase } from "@/integrations/supabase/client";
 
 const sectionTypes = [
   { id: "hero", icon: Layout, label: "Hero Banner" },
@@ -50,6 +52,34 @@ const Builder = () => {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [storeId, setStoreId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchStore = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: store } = await supabase
+        .from("stores")
+        .select("id, theme_config")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (store) {
+        setStoreId(store.id);
+        // Load saved sections from theme_config if available
+        if (store.theme_config && typeof store.theme_config === 'object' && 'sections' in store.theme_config) {
+          const config = store.theme_config as { sections?: Section[] };
+          if (Array.isArray(config.sections)) {
+            setSections(config.sections);
+          }
+        }
+      }
+    };
+
+    fetchStore();
+  }, []);
 
   const addSection = (type: string, label: string) => {
     const newSection: Section = {
@@ -122,11 +152,37 @@ const Builder = () => {
     );
   };
 
-  const handleSave = () => {
-    toast({
-      title: "Store saved!",
-      description: "Your changes have been saved successfully.",
-    });
+  const handleSave = async () => {
+    if (!storeId) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Store not found. Please create a store first.",
+      });
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("stores")
+        .update({
+          theme_config: { sections: JSON.parse(JSON.stringify(sections)) },
+        })
+        .eq("id", storeId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Store saved!",
+        description: "Your changes have been saved successfully.",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error saving",
+        description: error.message,
+      });
+    }
   };
 
   const viewportWidth = {
@@ -138,174 +194,187 @@ const Builder = () => {
   const selectedSection = sections.find((s) => s.id === selectedSectionId);
 
   return (
-    <div className="min-h-screen bg-muted flex flex-col">
-      {/* Header */}
-      <header className="bg-card border-b border-border px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/dashboard">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Link>
-          </Button>
-          <div className="h-6 w-px bg-border" />
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center">
-              <Store className="w-4 h-4 text-primary-foreground" />
+    <>
+      <div className="min-h-screen bg-muted flex flex-col">
+        {/* Header */}
+        <header className="bg-card border-b border-border px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/dashboard">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back
+              </Link>
+            </Button>
+            <div className="h-6 w-px bg-border" />
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center">
+                <Store className="w-4 h-4 text-primary-foreground" />
+              </div>
+              <span className="font-display font-semibold text-foreground">Store Builder</span>
             </div>
-            <span className="font-display font-semibold text-foreground">Store Builder</span>
           </div>
-        </div>
 
-        {/* Viewport Switcher */}
-        <div className="flex items-center gap-1 bg-secondary rounded-lg p-1">
-          <button
-            onClick={() => setViewport("desktop")}
-            className={`p-2 rounded-md transition-colors ${
-              viewport === "desktop"
-                ? "bg-background shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Monitor className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => setViewport("tablet")}
-            className={`p-2 rounded-md transition-colors ${
-              viewport === "tablet"
-                ? "bg-background shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Tablet className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => setViewport("mobile")}
-            className={`p-2 rounded-md transition-colors ${
-              viewport === "mobile"
-                ? "bg-background shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Smartphone className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm">
-            <Undo className="w-4 h-4" />
-          </Button>
-          <Button variant="ghost" size="sm">
-            <Redo className="w-4 h-4" />
-          </Button>
-          <div className="h-6 w-px bg-border mx-2" />
-          <Button variant="outline" size="sm">
-            <Eye className="w-4 h-4 mr-2" />
-            Preview
-          </Button>
-          <Button variant="hero" size="sm" onClick={handleSave}>
-            <Save className="w-4 h-4 mr-2" />
-            Save
-          </Button>
-        </div>
-      </header>
-
-      <div className="flex-1 flex">
-        {/* Sidebar - Sections Library */}
-        <aside className="w-72 bg-card border-r border-border overflow-y-auto">
-          <div className="p-4 border-b border-border">
-            <h2 className="font-semibold text-foreground">Add Sections</h2>
-            <p className="text-xs text-muted-foreground mt-1">Click to add, drag to reorder</p>
+          {/* Viewport Switcher */}
+          <div className="flex items-center gap-1 bg-secondary rounded-lg p-1">
+            <button
+              onClick={() => setViewport("desktop")}
+              className={`p-2 rounded-md transition-colors ${
+                viewport === "desktop"
+                  ? "bg-background shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              title="Desktop view"
+            >
+              <Monitor className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setViewport("tablet")}
+              className={`p-2 rounded-md transition-colors ${
+                viewport === "tablet"
+                  ? "bg-background shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              title="Tablet view"
+            >
+              <Tablet className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setViewport("mobile")}
+              className={`p-2 rounded-md transition-colors ${
+                viewport === "mobile"
+                  ? "bg-background shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              title="Mobile view"
+            >
+              <Smartphone className="w-4 h-4" />
+            </button>
           </div>
-          <div className="p-4 grid grid-cols-2 gap-3">
-            {sectionTypes.map((section) => (
-              <button
-                key={section.id}
-                onClick={() => addSection(section.id, section.label)}
-                className="flex flex-col items-center gap-2 p-4 rounded-lg border border-border bg-background hover:border-primary/50 hover:shadow-soft transition-all duration-200 group"
-              >
-                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                  <section.icon className="w-5 h-5 text-primary" />
-                </div>
-                <span className="text-xs font-medium text-foreground text-center">
-                  {section.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </aside>
 
-        {/* Canvas */}
-        <main className="flex-1 p-8 overflow-auto">
-          <div
-            className="mx-auto transition-all duration-300 bg-background rounded-xl shadow-elevated overflow-hidden"
-            style={{ maxWidth: viewportWidth[viewport] }}
-          >
-            {/* Store Preview */}
-            <div className="min-h-[600px]">
-              {sections.length === 0 ? (
-                <div className="h-[600px] flex items-center justify-center border-2 border-dashed border-border/50 m-4 rounded-lg">
-                  <div className="text-center">
-                    <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                      <Plus className="w-8 h-8 text-primary" />
-                    </div>
-                    <p className="text-lg font-medium text-foreground mb-2">
-                      Add your first section
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Choose from the sidebar to get started
-                    </p>
+          {/* Actions */}
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm">
+              <Undo className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Redo className="w-4 h-4" />
+            </Button>
+            <div className="h-6 w-px bg-border mx-2" />
+            <Button variant="outline" size="sm" onClick={() => setShowPreview(true)}>
+              <Eye className="w-4 h-4 mr-2" />
+              Preview
+            </Button>
+            <Button variant="hero" size="sm" onClick={handleSave}>
+              <Save className="w-4 h-4 mr-2" />
+              Save
+            </Button>
+          </div>
+        </header>
+
+        <div className="flex-1 flex">
+          {/* Sidebar - Sections Library */}
+          <aside className="w-72 bg-card border-r border-border overflow-y-auto">
+            <div className="p-4 border-b border-border">
+              <h2 className="font-semibold text-foreground">Add Sections</h2>
+              <p className="text-xs text-muted-foreground mt-1">Click to add, drag to reorder</p>
+            </div>
+            <div className="p-4 grid grid-cols-2 gap-3">
+              {sectionTypes.map((section) => (
+                <button
+                  key={section.id}
+                  onClick={() => addSection(section.id, section.label)}
+                  className="flex flex-col items-center gap-2 p-4 rounded-lg border border-border bg-background hover:border-primary/50 hover:shadow-soft transition-all duration-200 group"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                    <section.icon className="w-5 h-5 text-primary" />
                   </div>
-                </div>
+                  <span className="text-xs font-medium text-foreground text-center">
+                    {section.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </aside>
+
+          {/* Canvas */}
+          <main className="flex-1 p-8 overflow-auto">
+            <div
+              className="mx-auto transition-all duration-300 bg-background rounded-xl shadow-elevated overflow-hidden"
+              style={{ maxWidth: viewportWidth[viewport] }}
+            >
+              {/* Store Preview */}
+              <div className="min-h-[600px]">
+                {sections.length === 0 ? (
+                  <div className="h-[600px] flex items-center justify-center border-2 border-dashed border-border/50 m-4 rounded-lg">
+                    <div className="text-center">
+                      <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                        <Plus className="w-8 h-8 text-primary" />
+                      </div>
+                      <p className="text-lg font-medium text-foreground mb-2">
+                        Add your first section
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Choose from the sidebar to get started
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border">
+                    {sections.map((section, index) => (
+                      <DraggableSection
+                        key={section.id}
+                        section={section}
+                        index={index}
+                        isDragging={draggedIndex === index}
+                        dragOverIndex={dragOverIndex}
+                        onDragStart={handleDragStart}
+                        onDragOver={handleDragOver}
+                        onDragEnd={handleDragEnd}
+                        onDrop={handleDrop}
+                        onSettingsClick={handleSettingsClick}
+                        onRemove={removeSection}
+                        isSelected={selectedSectionId === section.id}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </main>
+
+          {/* Right Sidebar - Properties */}
+          <aside className="w-72 bg-card border-l border-border overflow-y-auto">
+            <div className="p-4 border-b border-border">
+              <h2 className="font-semibold text-foreground">Properties</h2>
+              <p className="text-xs text-muted-foreground mt-1">
+                {selectedSection ? "Edit section settings" : "Select a section to edit"}
+              </p>
+            </div>
+            <div className="p-4">
+              {selectedSection ? (
+                <SectionSettings
+                  section={selectedSection}
+                  onClose={() => setSelectedSectionId(null)}
+                  onUpdate={(content) => handleSectionUpdate(selectedSection.id, content)}
+                />
               ) : (
-                <div className="divide-y divide-border">
-                  {sections.map((section, index) => (
-                    <DraggableSection
-                      key={section.id}
-                      section={section}
-                      index={index}
-                      isDragging={draggedIndex === index}
-                      dragOverIndex={dragOverIndex}
-                      onDragStart={handleDragStart}
-                      onDragOver={handleDragOver}
-                      onDragEnd={handleDragEnd}
-                      onDrop={handleDrop}
-                      onSettingsClick={handleSettingsClick}
-                      onRemove={removeSection}
-                      isSelected={selectedSectionId === section.id}
-                    />
-                  ))}
+                <div className="text-center text-muted-foreground text-sm py-8">
+                  <p>Click the ⚙️ icon on any section to edit its properties</p>
                 </div>
               )}
             </div>
-          </div>
-        </main>
-
-        {/* Right Sidebar - Properties */}
-        <aside className="w-72 bg-card border-l border-border overflow-y-auto">
-          <div className="p-4 border-b border-border">
-            <h2 className="font-semibold text-foreground">Properties</h2>
-            <p className="text-xs text-muted-foreground mt-1">
-              {selectedSection ? "Edit section settings" : "Select a section to edit"}
-            </p>
-          </div>
-          <div className="p-4">
-            {selectedSection ? (
-              <SectionSettings
-                section={selectedSection}
-                onClose={() => setSelectedSectionId(null)}
-                onUpdate={(content) => handleSectionUpdate(selectedSection.id, content)}
-              />
-            ) : (
-              <div className="text-center text-muted-foreground text-sm py-8">
-                <p>Click the ⚙️ icon on any section to edit its properties</p>
-              </div>
-            )}
-          </div>
-        </aside>
+          </aside>
+        </div>
       </div>
-    </div>
+
+      {/* Preview Modal */}
+      {showPreview && (
+        <StorefrontPreview
+          sections={sections}
+          onClose={() => setShowPreview(false)}
+        />
+      )}
+    </>
   );
 };
 
