@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      orders: {
+        Row: {
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string | null
+          id: string
+          items: Json
+          payment_status: string
+          status: string
+          store_id: string
+          stripe_payment_intent_id: string | null
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          customer_phone?: string | null
+          id?: string
+          items?: Json
+          payment_status?: string
+          status?: string
+          store_id: string
+          stripe_payment_intent_id?: string | null
+          subtotal?: number
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string | null
+          id?: string
+          items?: Json
+          payment_status?: string
+          status?: string
+          store_id?: string
+          stripe_payment_intent_id?: string | null
+          subtotal?: number
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category: string | null
@@ -175,6 +231,45 @@ export type Database = {
           stripe_subscription_id?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      user_settings: {
+        Row: {
+          created_at: string
+          id: string
+          notification_email: string | null
+          resend_api_key: string | null
+          stripe_publishable_key: string | null
+          stripe_secret_key: string | null
+          updated_at: string
+          user_id: string
+          whatsapp_api_key: string | null
+          whatsapp_phone_number: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notification_email?: string | null
+          resend_api_key?: string | null
+          stripe_publishable_key?: string | null
+          stripe_secret_key?: string | null
+          updated_at?: string
+          user_id: string
+          whatsapp_api_key?: string | null
+          whatsapp_phone_number?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notification_email?: string | null
+          resend_api_key?: string | null
+          stripe_publishable_key?: string | null
+          stripe_secret_key?: string | null
+          updated_at?: string
+          user_id?: string
+          whatsapp_api_key?: string | null
+          whatsapp_phone_number?: string | null
         }
         Relationships: []
       }
