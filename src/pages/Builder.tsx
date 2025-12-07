@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,17 +12,16 @@ import {
   Tablet,
   Smartphone,
   Plus,
-  GripVertical,
-  Image,
-  Type,
+  Layout,
   ShoppingBag,
   Star,
+  Type,
+  Image,
   MessageSquare,
-  Layout,
-  Trash2,
-  Settings,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { DraggableSection } from "@/components/builder/DraggableSection";
+import { SectionSettings, SectionContent } from "@/components/builder/SectionSettings";
 
 const sectionTypes = [
   { id: "hero", icon: Layout, label: "Hero Banner" },
@@ -37,6 +36,7 @@ interface Section {
   id: string;
   type: string;
   label: string;
+  content?: SectionContent;
 }
 
 const Builder = () => {
@@ -47,7 +47,9 @@ const Builder = () => {
     { id: "2", type: "products", label: "Product Grid" },
     { id: "3", type: "testimonials", label: "Testimonials" },
   ]);
-  const [draggedSection, setDraggedSection] = useState<string | null>(null);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
 
   const addSection = (type: string, label: string) => {
     const newSection: Section = {
@@ -64,10 +66,60 @@ const Builder = () => {
 
   const removeSection = (id: string) => {
     setSections(sections.filter((s) => s.id !== id));
+    if (selectedSectionId === id) {
+      setSelectedSectionId(null);
+    }
     toast({
       title: "Section removed",
       description: "The section has been removed from your store.",
     });
+  };
+
+  const handleDragStart = useCallback((e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (draggedIndex !== null && draggedIndex !== index) {
+      setDragOverIndex(index);
+    }
+  }, [draggedIndex]);
+
+  const handleDragEnd = useCallback(() => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    if (draggedIndex === null || draggedIndex === dropIndex) {
+      handleDragEnd();
+      return;
+    }
+
+    const newSections = [...sections];
+    const [draggedSection] = newSections.splice(draggedIndex, 1);
+    newSections.splice(dropIndex, 0, draggedSection);
+    setSections(newSections);
+    handleDragEnd();
+
+    toast({
+      title: "Section moved",
+      description: "Section position has been updated.",
+    });
+  }, [draggedIndex, sections, handleDragEnd, toast]);
+
+  const handleSettingsClick = (sectionId: string) => {
+    setSelectedSectionId(selectedSectionId === sectionId ? null : sectionId);
+  };
+
+  const handleSectionUpdate = (sectionId: string, content: SectionContent) => {
+    setSections(
+      sections.map((s) => (s.id === sectionId ? { ...s, content } : s))
+    );
   };
 
   const handleSave = () => {
@@ -82,6 +134,8 @@ const Builder = () => {
     tablet: "768px",
     mobile: "375px",
   };
+
+  const selectedSection = sections.find((s) => s.id === selectedSectionId);
 
   return (
     <div className="min-h-screen bg-muted flex flex-col">
@@ -108,7 +162,9 @@ const Builder = () => {
           <button
             onClick={() => setViewport("desktop")}
             className={`p-2 rounded-md transition-colors ${
-              viewport === "desktop" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              viewport === "desktop"
+                ? "bg-background shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <Monitor className="w-4 h-4" />
@@ -116,7 +172,9 @@ const Builder = () => {
           <button
             onClick={() => setViewport("tablet")}
             className={`p-2 rounded-md transition-colors ${
-              viewport === "tablet" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              viewport === "tablet"
+                ? "bg-background shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <Tablet className="w-4 h-4" />
@@ -124,7 +182,9 @@ const Builder = () => {
           <button
             onClick={() => setViewport("mobile")}
             className={`p-2 rounded-md transition-colors ${
-              viewport === "mobile" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              viewport === "mobile"
+                ? "bg-background shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <Smartphone className="w-4 h-4" />
@@ -156,7 +216,7 @@ const Builder = () => {
         <aside className="w-72 bg-card border-r border-border overflow-y-auto">
           <div className="p-4 border-b border-border">
             <h2 className="font-semibold text-foreground">Add Sections</h2>
-            <p className="text-xs text-muted-foreground mt-1">Drag or click to add</p>
+            <p className="text-xs text-muted-foreground mt-1">Click to add, drag to reorder</p>
           </div>
           <div className="p-4 grid grid-cols-2 gap-3">
             {sectionTypes.map((section) => (
@@ -168,7 +228,9 @@ const Builder = () => {
                 <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
                   <section.icon className="w-5 h-5 text-primary" />
                 </div>
-                <span className="text-xs font-medium text-foreground text-center">{section.label}</span>
+                <span className="text-xs font-medium text-foreground text-center">
+                  {section.label}
+                </span>
               </button>
             ))}
           </div>
@@ -188,100 +250,31 @@ const Builder = () => {
                     <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
                       <Plus className="w-8 h-8 text-primary" />
                     </div>
-                    <p className="text-lg font-medium text-foreground mb-2">Add your first section</p>
-                    <p className="text-sm text-muted-foreground">Choose from the sidebar to get started</p>
+                    <p className="text-lg font-medium text-foreground mb-2">
+                      Add your first section
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Choose from the sidebar to get started
+                    </p>
                   </div>
                 </div>
               ) : (
                 <div className="divide-y divide-border">
                   {sections.map((section, index) => (
-                    <div
+                    <DraggableSection
                       key={section.id}
-                      className={`group relative transition-all duration-200 ${
-                        draggedSection === section.id ? "opacity-50" : ""
-                      }`}
-                      draggable
-                      onDragStart={() => setDraggedSection(section.id)}
-                      onDragEnd={() => setDraggedSection(null)}
-                    >
-                      {/* Section Controls */}
-                      <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                        <button className="p-1.5 rounded-md bg-background shadow-sm border border-border hover:bg-secondary transition-colors">
-                          <Settings className="w-4 h-4 text-muted-foreground" />
-                        </button>
-                        <button
-                          onClick={() => removeSection(section.id)}
-                          className="p-1.5 rounded-md bg-background shadow-sm border border-border hover:bg-destructive/10 hover:text-destructive transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      {/* Drag Handle */}
-                      <div className="absolute left-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing">
-                        <GripVertical className="w-5 h-5 text-muted-foreground" />
-                      </div>
-
-                      {/* Section Content Mockup */}
-                      <div className="p-8 hover:bg-primary/5 transition-colors">
-                        {section.type === "hero" && (
-                          <div className="bg-gradient-to-r from-primary/20 to-accent/20 rounded-xl p-12 text-center">
-                            <h2 className="text-3xl font-bold text-foreground mb-4">Your Store Name</h2>
-                            <p className="text-muted-foreground mb-6">Welcome to our amazing store</p>
-                            <Button variant="hero" size="lg">Shop Now</Button>
-                          </div>
-                        )}
-                        {section.type === "products" && (
-                          <div>
-                            <h3 className="text-xl font-semibold text-foreground mb-4">Featured Products</h3>
-                            <div className="grid grid-cols-3 gap-4">
-                              {[1, 2, 3].map((i) => (
-                                <div key={i} className="bg-secondary rounded-lg aspect-square flex items-center justify-center">
-                                  <ShoppingBag className="w-8 h-8 text-muted-foreground" />
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {section.type === "testimonials" && (
-                          <div className="text-center py-8">
-                            <h3 className="text-xl font-semibold text-foreground mb-6">What Our Customers Say</h3>
-                            <div className="max-w-md mx-auto bg-secondary rounded-xl p-6">
-                              <div className="flex justify-center gap-1 mb-4">
-                                {[1, 2, 3, 4, 5].map((i) => (
-                                  <Star key={i} className="w-5 h-5 text-accent fill-accent" />
-                                ))}
-                              </div>
-                              <p className="text-muted-foreground italic">"Amazing products and fast delivery!"</p>
-                              <p className="text-sm font-medium text-foreground mt-4">- Happy Customer</p>
-                            </div>
-                          </div>
-                        )}
-                        {section.type === "text" && (
-                          <div className="text-center py-8">
-                            <p className="text-muted-foreground">Click to edit this text block</p>
-                          </div>
-                        )}
-                        {section.type === "image" && (
-                          <div className="aspect-video bg-secondary rounded-xl flex items-center justify-center">
-                            <Image className="w-12 h-12 text-muted-foreground" />
-                          </div>
-                        )}
-                        {section.type === "featured" && (
-                          <div className="flex gap-8 items-center">
-                            <div className="w-1/2 aspect-square bg-secondary rounded-xl flex items-center justify-center">
-                              <ShoppingBag className="w-16 h-16 text-muted-foreground" />
-                            </div>
-                            <div className="w-1/2">
-                              <h3 className="text-2xl font-bold text-foreground mb-2">Featured Product</h3>
-                              <p className="text-muted-foreground mb-4">Product description goes here</p>
-                              <p className="text-xl font-bold text-primary mb-4">$99.00</p>
-                              <Button variant="hero">Add to Cart</Button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                      section={section}
+                      index={index}
+                      isDragging={draggedIndex === index}
+                      dragOverIndex={dragOverIndex}
+                      onDragStart={handleDragStart}
+                      onDragOver={handleDragOver}
+                      onDragEnd={handleDragEnd}
+                      onDrop={handleDrop}
+                      onSettingsClick={handleSettingsClick}
+                      onRemove={removeSection}
+                      isSelected={selectedSectionId === section.id}
+                    />
                   ))}
                 </div>
               )}
@@ -289,14 +282,26 @@ const Builder = () => {
           </div>
         </main>
 
-        {/* Right Sidebar - Properties (optional) */}
-        <aside className="w-64 bg-card border-l border-border overflow-y-auto hidden xl:block">
+        {/* Right Sidebar - Properties */}
+        <aside className="w-72 bg-card border-l border-border overflow-y-auto">
           <div className="p-4 border-b border-border">
             <h2 className="font-semibold text-foreground">Properties</h2>
-            <p className="text-xs text-muted-foreground mt-1">Select a section to edit</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {selectedSection ? "Edit section settings" : "Select a section to edit"}
+            </p>
           </div>
-          <div className="p-4 text-center text-muted-foreground text-sm">
-            <p>Click on a section to view and edit its properties</p>
+          <div className="p-4">
+            {selectedSection ? (
+              <SectionSettings
+                section={selectedSection}
+                onClose={() => setSelectedSectionId(null)}
+                onUpdate={(content) => handleSectionUpdate(selectedSection.id, content)}
+              />
+            ) : (
+              <div className="text-center text-muted-foreground text-sm py-8">
+                <p>Click the ⚙️ icon on any section to edit its properties</p>
+              </div>
+            )}
           </div>
         </aside>
       </div>
