@@ -1,0 +1,516 @@
+import { useState, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  ArrowLeft,
+  Upload,
+  X,
+  Star,
+  Image as ImageIcon,
+  Package,
+  DollarSign,
+  Tag,
+  Loader2,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+const categories = [
+  "Electronics",
+  "Clothing",
+  "Home & Garden",
+  "Sports",
+  "Beauty",
+  "Toys",
+  "Food",
+  "Other",
+];
+
+interface ImageUpload {
+  id: string;
+  file: File;
+  preview: string;
+  isHero: boolean;
+  uploading?: boolean;
+  url?: string;
+}
+
+const AddProduct = () => {
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    price: "",
+    compareAtPrice: "",
+    sku: "",
+    inventoryQuantity: "0",
+    category: "",
+    isActive: true,
+  });
+
+  const [images, setImages] = useState<ImageUpload[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    const newImages: ImageUpload[] = Array.from(files).map((file, index) => ({
+      id: crypto.randomUUID(),
+      file,
+      preview: URL.createObjectURL(file),
+      isHero: images.length === 0 && index === 0,
+    }));
+
+    setImages((prev) => [...prev, ...newImages]);
+  };
+
+  const removeImage = (id: string) => {
+    setImages((prev) => {
+      const filtered = prev.filter((img) => img.id !== id);
+      // If removed image was hero, make first remaining image the hero
+      if (filtered.length > 0 && !filtered.some((img) => img.isHero)) {
+        filtered[0].isHero = true;
+      }
+      return filtered;
+    });
+  };
+
+  const setHeroImage = (id: string) => {
+    setImages((prev) =>
+      prev.map((img) => ({
+        ...img,
+        isHero: img.id === id,
+      }))
+    );
+  };
+
+  const uploadImages = async (): Promise<string[]> => {
+    const uploadedUrls: string[] = [];
+
+    // Sort so hero image is first
+    const sortedImages = [...images].sort((a, b) => (b.isHero ? 1 : 0) - (a.isHero ? 1 : 0));
+
+    for (const image of sortedImages) {
+      const fileExt = image.file.name.split(".").pop();
+      const fileName = `${crypto.randomUUID()}.${fileExt}`;
+
+      const { error: uploadError, data } = await supabase.storage
+        .from("product-images")
+        .upload(fileName, image.file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage
+        .from("product-images")
+        .getPublicUrl(fileName);
+
+      uploadedUrls.push(urlData.publicUrl);
+    }
+
+    return uploadedUrls;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!formData.name.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Product name is required.",
+      });
+      return;
+    }
+
+    if (!formData.price || parseFloat(formData.price) < 0) {
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Valid price is required.",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        navigate("/auth");
+        return;
+      }
+
+      // Get or create store
+      let { data: store } = await supabase
+        .from("stores")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (!store) {
+        const { data: newStore, error: createError } = await supabase
+          .from("stores")
+          .insert({
+            user_id: user.id,
+            name: "My Store",
+            slug: `store-${user.id.slice(0, 8)}`,
+          })
+          .select("id")
+          .single();
+
+        if (createError) throw createError;
+        store = newStore;
+      }
+
+      // Upload images
+      let imageUrls: string[] = [];
+      if (images.length > 0) {
+        imageUrls = await uploadImages();
+      }
+
+      // Create product
+      const { error } = await supabase.from("products").insert({
+        store_id: store.id,
+        name: formData.name.trim(),
+        description: formData.description.trim() || null,
+        price: parseFloat(formData.price),
+        compare_at_price: formData.compareAtPrice
+          ? parseFloat(formData.compareAtPrice)
+          : null,
+        sku: formData.sku.trim() || null,
+        inventory_quantity: parseInt(formData.inventoryQuantity) || 0,
+        category: formData.category || "uncategorized",
+        is_active: formData.isActive,
+        images: imageUrls,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Product created!",
+        description: `${formData.name} has been added to your store.`,
+      });
+
+      navigate("/products");
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error creating product",
+        description: error.message,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-muted">
+      {/* Header */}
+      <header className="bg-card border-b border-border px-6 py-4">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/products">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back
+              </Link>
+            </Button>
+            <div className="h-6 w-px bg-border" />
+            <h1 className="font-display text-xl font-semibold text-foreground">
+              Add New Product
+            </h1>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" asChild>
+              <Link to="/products">Cancel</Link>
+            </Button>
+            <Button
+              variant="hero"
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Product"
+              )}
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto p-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Images Section */}
+          <div className="bg-card rounded-xl border border-border p-6">
+            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+              <ImageIcon className="w-5 h-5 text-primary" />
+              Product Images
+            </h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              Add up to 10 images. Click the star to set the hero image.
+            </p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              {images.map((image) => (
+                <div
+                  key={image.id}
+                  className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all ${
+                    image.isHero
+                      ? "border-primary ring-2 ring-primary/20"
+                      : "border-border"
+                  }`}
+                >
+                  <img
+                    src={image.preview}
+                    alt="Product"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 hover:opacity-100 transition-opacity">
+                    <div className="absolute bottom-2 left-2 right-2 flex justify-between">
+                      <button
+                        type="button"
+                        onClick={() => setHeroImage(image.id)}
+                        className={`p-1.5 rounded-md transition-colors ${
+                          image.isHero
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-background/80 text-foreground hover:bg-background"
+                        }`}
+                        title={image.isHero ? "Hero image" : "Set as hero"}
+                      >
+                        <Star
+                          className={`w-4 h-4 ${image.isHero ? "fill-current" : ""}`}
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeImage(image.id)}
+                        className="p-1.5 rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  {image.isHero && (
+                    <div className="absolute top-2 left-2 bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded">
+                      Hero
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {images.length < 10 && (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="aspect-square rounded-lg border-2 border-dashed border-border hover:border-primary/50 bg-secondary/50 hover:bg-secondary transition-colors flex flex-col items-center justify-center gap-2"
+                >
+                  <Upload className="w-8 h-8 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground">Upload</span>
+                </button>
+              )}
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleImageSelect}
+              className="hidden"
+            />
+          </div>
+
+          {/* Basic Info */}
+          <div className="bg-card rounded-xl border border-border p-6">
+            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+              <Package className="w-5 h-5 text-primary" />
+              Basic Information
+            </h2>
+
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="name">Product Name *</Label>
+                <Input
+                  id="name"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  placeholder="Enter product name"
+                  className="mt-1.5"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  name="description"
+                  value={formData.description}
+                  onChange={handleInputChange}
+                  placeholder="Describe your product..."
+                  rows={4}
+                  className="mt-1.5"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="category">Category</Label>
+                <Select
+                  value={formData.category}
+                  onValueChange={(value) =>
+                    setFormData((prev) => ({ ...prev, category: value }))
+                  }
+                >
+                  <SelectTrigger className="mt-1.5">
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat} value={cat.toLowerCase()}>
+                        {cat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
+          {/* Pricing */}
+          <div className="bg-card rounded-xl border border-border p-6">
+            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+              <DollarSign className="w-5 h-5 text-primary" />
+              Pricing
+            </h2>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="price">Price *</Label>
+                <div className="relative mt-1.5">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                    $
+                  </span>
+                  <Input
+                    id="price"
+                    name="price"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={formData.price}
+                    onChange={handleInputChange}
+                    placeholder="0.00"
+                    className="pl-7"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="compareAtPrice">Compare at Price</Label>
+                <div className="relative mt-1.5">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                    $
+                  </span>
+                  <Input
+                    id="compareAtPrice"
+                    name="compareAtPrice"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={formData.compareAtPrice}
+                    onChange={handleInputChange}
+                    placeholder="0.00"
+                    className="pl-7"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Original price for showing discounts
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Inventory */}
+          <div className="bg-card rounded-xl border border-border p-6">
+            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+              <Tag className="w-5 h-5 text-primary" />
+              Inventory
+            </h2>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="sku">SKU</Label>
+                <Input
+                  id="sku"
+                  name="sku"
+                  value={formData.sku}
+                  onChange={handleInputChange}
+                  placeholder="e.g., PROD-001"
+                  className="mt-1.5"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="inventoryQuantity">Quantity in Stock</Label>
+                <Input
+                  id="inventoryQuantity"
+                  name="inventoryQuantity"
+                  type="number"
+                  min="0"
+                  value={formData.inventoryQuantity}
+                  onChange={handleInputChange}
+                  className="mt-1.5"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Status */}
+          <div className="bg-card rounded-xl border border-border p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-semibold text-foreground">Product Status</h2>
+                <p className="text-sm text-muted-foreground">
+                  Enable to make this product visible in your store
+                </p>
+              </div>
+              <Switch
+                checked={formData.isActive}
+                onCheckedChange={(checked) =>
+                  setFormData((prev) => ({ ...prev, isActive: checked }))
+                }
+              />
+            </div>
+          </div>
+        </form>
+      </main>
+    </div>
+  );
+};
+
+export default AddProduct;
