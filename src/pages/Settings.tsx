@@ -17,7 +17,16 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
+  Copy,
+  ExternalLink,
+  HelpCircle,
 } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 interface UserSettings {
   id?: string;
@@ -42,6 +51,8 @@ const Settings = () => {
     resend_api_key: "",
     notification_email: "",
   });
+
+  const webhookUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-webhook`;
 
   useEffect(() => {
     fetchSettings();
@@ -126,6 +137,14 @@ const Settings = () => {
     setShowSecrets((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Copied!",
+      description: "Webhook URL copied to clipboard",
+    });
+  };
+
   const getIntegrationStatus = (key: string) => {
     const value = settings[key as keyof UserSettings];
     return value && value.length > 0;
@@ -178,10 +197,10 @@ const Settings = () => {
               </div>
               <div>
                 <h2 className="font-display font-semibold text-lg text-foreground">
-                  WhatsApp Integration
+                  WhatsApp Bot Integration
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Connect your WhatsApp Business API to manage orders via chat
+                  Manage your store via WhatsApp commands
                 </p>
               </div>
             </div>
@@ -198,26 +217,100 @@ const Settings = () => {
             )}
           </div>
 
+          {/* Setup Instructions */}
+          <Accordion type="single" collapsible className="mb-6">
+            <AccordionItem value="setup" className="border-border">
+              <AccordionTrigger className="text-sm font-medium">
+                <span className="flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4" />
+                  How to set up WhatsApp Bot
+                </span>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-4 text-sm text-muted-foreground">
+                  <div className="bg-secondary/50 rounded-lg p-4 space-y-3">
+                    <p className="font-medium text-foreground">Step 1: Create Meta Business Account</p>
+                    <ol className="list-decimal list-inside space-y-1 ml-2">
+                      <li>Go to <a href="https://business.facebook.com" target="_blank" className="text-primary hover:underline">business.facebook.com</a></li>
+                      <li>Create a Meta Business Account if you don't have one</li>
+                      <li>Navigate to WhatsApp Manager</li>
+                    </ol>
+                  </div>
+                  
+                  <div className="bg-secondary/50 rounded-lg p-4 space-y-3">
+                    <p className="font-medium text-foreground">Step 2: Create WhatsApp Business App</p>
+                    <ol className="list-decimal list-inside space-y-1 ml-2">
+                      <li>Go to <a href="https://developers.facebook.com/apps" target="_blank" className="text-primary hover:underline">developers.facebook.com/apps</a></li>
+                      <li>Click "Create App" → Select "Business" type</li>
+                      <li>Add WhatsApp product to your app</li>
+                      <li>Get your Phone Number ID and Access Token</li>
+                    </ol>
+                  </div>
+
+                  <div className="bg-secondary/50 rounded-lg p-4 space-y-3">
+                    <p className="font-medium text-foreground">Step 3: Configure Webhook</p>
+                    <ol className="list-decimal list-inside space-y-1 ml-2">
+                      <li>In your app's WhatsApp settings, click "Configure Webhooks"</li>
+                      <li>Enter the Webhook URL (shown below)</li>
+                      <li>Enter verify token: <code className="bg-muted px-1 rounded">storecraft_verify_token</code></li>
+                      <li>Subscribe to "messages" webhook field</li>
+                    </ol>
+                  </div>
+
+                  <div className="bg-primary/10 rounded-lg p-4 space-y-2">
+                    <p className="font-medium text-foreground">Your Webhook URL:</p>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 bg-background px-3 py-2 rounded text-xs break-all">
+                        {webhookUrl}
+                      </code>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(webhookUrl)}
+                      >
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="bg-accent/10 rounded-lg p-4 space-y-2">
+                    <p className="font-medium text-foreground">Available Commands:</p>
+                    <ul className="space-y-1">
+                      <li><code className="text-primary">/orders</code> - View recent orders</li>
+                      <li><code className="text-primary">/inventory</code> - Check inventory levels</li>
+                      <li><code className="text-primary">/stats</code> - Get today's sales stats</li>
+                      <li><code className="text-primary">/products</code> - List your products</li>
+                      <li><code className="text-primary">/help</code> - Show all commands</li>
+                    </ul>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+
           <div className="space-y-4">
             <div>
-              <Label htmlFor="whatsapp_phone">WhatsApp Phone Number</Label>
+              <Label htmlFor="whatsapp_phone">WhatsApp Business Phone Number ID</Label>
               <Input
                 id="whatsapp_phone"
-                placeholder="+1234567890"
+                placeholder="e.g., 1234567890123456"
                 value={settings.whatsapp_phone_number}
                 onChange={(e) =>
                   setSettings({ ...settings, whatsapp_phone_number: e.target.value })
                 }
                 className="mt-1.5"
               />
+              <p className="text-xs text-muted-foreground mt-1">
+                Find this in your Meta Developer App → WhatsApp → API Setup
+              </p>
             </div>
             <div>
-              <Label htmlFor="whatsapp_api_key">WhatsApp API Key</Label>
+              <Label htmlFor="whatsapp_api_key">WhatsApp Access Token</Label>
               <div className="relative mt-1.5">
                 <Input
                   id="whatsapp_api_key"
                   type={showSecrets.whatsapp ? "text" : "password"}
-                  placeholder="Enter your WhatsApp Business API key"
+                  placeholder="Enter your permanent access token"
                   value={settings.whatsapp_api_key}
                   onChange={(e) =>
                     setSettings({ ...settings, whatsapp_api_key: e.target.value })
@@ -236,14 +329,15 @@ const Settings = () => {
                 </button>
               </div>
               <p className="text-xs text-muted-foreground mt-1.5">
-                Get your API key from{" "}
+                Generate a permanent token in{" "}
                 <a
-                  href="https://business.whatsapp.com/products/business-platform"
+                  href="https://developers.facebook.com/tools/accesstoken"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline"
+                  className="text-primary hover:underline inline-flex items-center gap-1"
                 >
-                  WhatsApp Business Platform
+                  System Users settings
+                  <ExternalLink className="w-3 h-3" />
                 </a>
               </p>
             </div>
@@ -322,9 +416,10 @@ const Settings = () => {
                   href="https://dashboard.stripe.com/apikeys"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline"
+                  className="text-primary hover:underline inline-flex items-center gap-1"
                 >
                   Stripe Dashboard
+                  <ExternalLink className="w-3 h-3" />
                 </a>
               </p>
             </div>
@@ -407,9 +502,10 @@ const Settings = () => {
                   href="https://resend.com/api-keys"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline"
+                  className="text-primary hover:underline inline-flex items-center gap-1"
                 >
                   Resend Dashboard
+                  <ExternalLink className="w-3 h-3" />
                 </a>
               </p>
             </div>
