@@ -147,9 +147,11 @@ const Dashboard = () => {
             <div className="lg:col-span-2 bg-card rounded-xl border border-border">
               <div className="flex items-center justify-between p-6 border-b border-border">
                 <h2 className="font-display font-semibold text-lg text-foreground">Recent Orders</h2>
-                <Button variant="ghost" size="sm">
-                  View All
-                  <ChevronRight className="w-4 h-4 ml-1" />
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/orders">
+                    View All
+                    <ChevronRight className="w-4 h-4 ml-1" />
+                  </Link>
                 </Button>
               </div>
               <div className="divide-y divide-border">
