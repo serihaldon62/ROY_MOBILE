@@ -1,0 +1,244 @@
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { BusinessTypeStep } from "./steps/BusinessTypeStep";
+import { NicheStep } from "./steps/NicheStep";
+import { CatalogStep } from "./steps/CatalogStep";
+import { PaymentStep } from "./steps/PaymentStep";
+import { DeliveryStep } from "./steps/DeliveryStep";
+import { InvoiceStep } from "./steps/InvoiceStep";
+import { GSTStep } from "./steps/GSTStep";
+import { BrandingStep } from "./steps/BrandingStep";
+import { ReviewStep } from "./steps/ReviewStep";
+
+export interface OnboardingData {
+  businessType: string;
+  businessName: string;
+  niche: string[];
+  catalogMethod: string;
+  catalogFile?: File;
+  paymentMethods: string[];
+  stripeConnected: boolean;
+  codEnabled: boolean;
+  deliveryPartners: string[];
+  selfDelivery: boolean;
+  deliveryZones: string[];
+  invoiceAutoGenerate: boolean;
+  invoicePrefix: string;
+  invoiceFooter: string;
+  gstRegistered: boolean;
+  gstNumber: string;
+  hsnCodes: boolean;
+  logo?: File;
+  primaryColor: string;
+  storeName: string;
+  tagline: string;
+}
+
+const STEPS = [
+  { id: "business", title: "Business Type", icon: "🏪" },
+  { id: "niche", title: "Your Niche", icon: "🎯" },
+  { id: "catalog", title: "Catalog", icon: "📦" },
+  { id: "payment", title: "Payments", icon: "💳" },
+  { id: "delivery", title: "Delivery", icon: "🚚" },
+  { id: "invoice", title: "Invoicing", icon: "🧾" },
+  { id: "gst", title: "GST Settings", icon: "📋" },
+  { id: "branding", title: "Branding", icon: "🎨" },
+  { id: "review", title: "Review", icon: "✅" },
+];
+
+const initialData: OnboardingData = {
+  businessType: "",
+  businessName: "",
+  niche: [],
+  catalogMethod: "",
+  paymentMethods: [],
+  stripeConnected: false,
+  codEnabled: false,
+  deliveryPartners: [],
+  selfDelivery: false,
+  deliveryZones: [],
+  invoiceAutoGenerate: true,
+  invoicePrefix: "INV-",
+  invoiceFooter: "",
+  gstRegistered: false,
+  gstNumber: "",
+  hsnCodes: false,
+  primaryColor: "#8B5CF6",
+  storeName: "",
+  tagline: "",
+};
+
+export function OnboardingWizard() {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [data, setData] = useState<OnboardingData>(initialData);
+
+  const updateData = (updates: Partial<OnboardingData>) => {
+    setData((prev) => ({ ...prev, ...updates }));
+  };
+
+  const nextStep = () => {
+    if (currentStep < STEPS.length - 1) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const prevStep = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const goToStep = (step: number) => {
+    if (step <= currentStep) {
+      setCurrentStep(step);
+    }
+  };
+
+  const renderStep = () => {
+    switch (currentStep) {
+      case 0:
+        return <BusinessTypeStep data={data} updateData={updateData} />;
+      case 1:
+        return <NicheStep data={data} updateData={updateData} />;
+      case 2:
+        return <CatalogStep data={data} updateData={updateData} />;
+      case 3:
+        return <PaymentStep data={data} updateData={updateData} />;
+      case 4:
+        return <DeliveryStep data={data} updateData={updateData} />;
+      case 5:
+        return <InvoiceStep data={data} updateData={updateData} />;
+      case 6:
+        return <GSTStep data={data} updateData={updateData} />;
+      case 7:
+        return <BrandingStep data={data} updateData={updateData} />;
+      case 8:
+        return <ReviewStep data={data} goToStep={goToStep} />;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+      <div className="container mx-auto px-4 py-8">
+        {/* Progress Header */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-6">
+            <h1 className="text-2xl font-bold text-foreground">
+              Set Up Your Store
+            </h1>
+            <span className="text-sm text-muted-foreground">
+              Step {currentStep + 1} of {STEPS.length}
+            </span>
+          </div>
+
+          {/* Step Indicators */}
+          <div className="hidden md:flex items-center justify-between relative">
+            <div className="absolute top-5 left-0 right-0 h-0.5 bg-border" />
+            <div
+              className="absolute top-5 left-0 h-0.5 bg-primary transition-all duration-500"
+              style={{
+                width: `${(currentStep / (STEPS.length - 1)) * 100}%`,
+              }}
+            />
+            {STEPS.map((step, index) => (
+              <button
+                key={step.id}
+                onClick={() => goToStep(index)}
+                disabled={index > currentStep}
+                className={cn(
+                  "relative z-10 flex flex-col items-center gap-2 transition-all",
+                  index <= currentStep
+                    ? "cursor-pointer"
+                    : "cursor-not-allowed opacity-50"
+                )}
+              >
+                <div
+                  className={cn(
+                    "w-10 h-10 rounded-full flex items-center justify-center text-lg transition-all",
+                    index < currentStep
+                      ? "bg-primary text-primary-foreground"
+                      : index === currentStep
+                      ? "bg-primary text-primary-foreground ring-4 ring-primary/20"
+                      : "bg-muted text-muted-foreground"
+                  )}
+                >
+                  {index < currentStep ? (
+                    <Check className="w-5 h-5" />
+                  ) : (
+                    step.icon
+                  )}
+                </div>
+                <span
+                  className={cn(
+                    "text-xs font-medium hidden lg:block",
+                    index === currentStep
+                      ? "text-primary"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  {step.title}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Mobile Progress */}
+          <div className="md:hidden">
+            <div className="flex items-center gap-3 mb-2">
+              <span className="text-2xl">{STEPS[currentStep].icon}</span>
+              <span className="font-semibold text-foreground">
+                {STEPS[currentStep].title}
+              </span>
+            </div>
+            <div className="h-2 bg-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-primary transition-all duration-500"
+                style={{
+                  width: `${((currentStep + 1) / STEPS.length) * 100}%`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Step Content */}
+        <div className="max-w-3xl mx-auto">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentStep}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              {renderStep()}
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Navigation */}
+          <div className="flex justify-between mt-8 pt-6 border-t border-border">
+            <Button
+              variant="outline"
+              onClick={prevStep}
+              disabled={currentStep === 0}
+            >
+              Previous
+            </Button>
+            {currentStep < STEPS.length - 1 ? (
+              <Button onClick={nextStep}>Continue</Button>
+            ) : (
+              <Button className="bg-green-600 hover:bg-green-700">
+                Launch Store 🚀
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
