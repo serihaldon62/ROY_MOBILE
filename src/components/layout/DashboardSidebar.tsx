@@ -17,6 +17,7 @@ interface DashboardSidebarProps {
   onboardingCompleted?: boolean;
   onboardingPercentage?: number;
   storeName?: string;
+  storeSlug?: string;
 }
 
 const sidebarItems = [
@@ -32,10 +33,12 @@ const sidebarItems = [
 export function DashboardSidebar({ 
   onboardingCompleted = false, 
   onboardingPercentage = 0,
-  storeName 
+  storeName,
+  storeSlug
 }: DashboardSidebarProps) {
   const location = useLocation();
   const currentPath = location.pathname;
+  const storeUrl = storeSlug ? `https://${storeSlug}.storecraft.app` : undefined;
 
   return (
     <aside className="w-64 bg-card border-r border-border hidden lg:flex flex-col">
@@ -97,10 +100,24 @@ export function DashboardSidebar({
 
       {/* Store preview link */}
       <div className="p-4 border-t border-border">
-        <Button variant="outline" size="sm" className="w-full justify-between">
-          {storeName ? `View ${storeName}` : "View Store"}
-          <ExternalLink className="w-4 h-4" />
-        </Button>
+        {storeUrl ? (
+          <a 
+            href={storeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between w-full px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-secondary transition-colors"
+          >
+            {storeName ? `View ${storeName}` : "View Store"}
+            <ExternalLink className="w-4 h-4" />
+          </a>
+        ) : (
+          <Button variant="outline" size="sm" className="w-full justify-between" asChild>
+            <Link to="/onboarding">
+              Create Store
+              <ExternalLink className="w-4 h-4" />
+            </Link>
+          </Button>
+        )}
       </div>
     </aside>
   );

@@ -304,9 +304,11 @@ export type Database = {
           catalog_method: string | null
           cod_enabled: boolean | null
           created_at: string
+          custom_domain: string | null
           delivery_partners: string[] | null
           delivery_zones: string[] | null
           description: string | null
+          domain_verified: boolean | null
           facebook_page_id: string | null
           gst_number: string | null
           gst_registered: boolean | null
@@ -341,9 +343,11 @@ export type Database = {
           catalog_method?: string | null
           cod_enabled?: boolean | null
           created_at?: string
+          custom_domain?: string | null
           delivery_partners?: string[] | null
           delivery_zones?: string[] | null
           description?: string | null
+          domain_verified?: boolean | null
           facebook_page_id?: string | null
           gst_number?: string | null
           gst_registered?: boolean | null
@@ -378,9 +382,11 @@ export type Database = {
           catalog_method?: string | null
           cod_enabled?: boolean | null
           created_at?: string
+          custom_domain?: string | null
           delivery_partners?: string[] | null
           delivery_zones?: string[] | null
           description?: string | null
+          domain_verified?: boolean | null
           facebook_page_id?: string | null
           gst_number?: string | null
           gst_registered?: boolean | null
