@@ -1,8 +1,11 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { BusinessTypeStep } from "./steps/BusinessTypeStep";
 import { NicheStep } from "./steps/NicheStep";
 import { CatalogStep } from "./steps/CatalogStep";
@@ -72,8 +75,10 @@ const initialData: OnboardingData = {
 };
 
 export function OnboardingWizard() {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
   const [data, setData] = useState<OnboardingData>(initialData);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const updateData = (updates: Partial<OnboardingData>) => {
     setData((prev) => ({ ...prev, ...updates }));
@@ -94,6 +99,104 @@ export function OnboardingWizard() {
   const goToStep = (step: number) => {
     if (step <= currentStep) {
       setCurrentStep(step);
+    }
+  };
+
+  const generateSlug = (name: string) => {
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')
+      + '-' + Math.random().toString(36).substring(2, 7);
+  };
+
+  const uploadLogo = async (file: File, storeId: string): Promise<string | null> => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${storeId}/logo.${fileExt}`;
+    
+    const { error: uploadError } = await supabase.storage
+      .from('product-images')
+      .upload(fileName, file, { upsert: true });
+    
+    if (uploadError) {
+      console.error('Logo upload error:', uploadError);
+      return null;
+    }
+    
+    const { data: urlData } = supabase.storage
+      .from('product-images')
+      .getPublicUrl(fileName);
+    
+    return urlData.publicUrl;
+  };
+
+  const handleLaunchStore = async () => {
+    setIsSubmitting(true);
+    
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        toast.error("Please sign in to create your store");
+        navigate('/auth');
+        return;
+      }
+
+      // Generate unique slug from store name
+      const slug = generateSlug(data.storeName || data.businessName);
+
+      // Create store with all onboarding data
+      const { data: store, error: storeError } = await supabase
+        .from('stores')
+        .insert({
+          user_id: user.id,
+          name: data.storeName || data.businessName,
+          slug,
+          description: data.tagline,
+          business_type: data.businessType,
+          niches: data.niche,
+          catalog_method: data.catalogMethod,
+          payment_methods: data.paymentMethods,
+          stripe_connected: data.stripeConnected,
+          cod_enabled: data.codEnabled,
+          delivery_partners: data.deliveryPartners,
+          self_delivery: data.selfDelivery,
+          delivery_zones: data.deliveryZones,
+          invoice_auto_generate: data.invoiceAutoGenerate,
+          invoice_prefix: data.invoicePrefix,
+          invoice_footer: data.invoiceFooter,
+          gst_registered: data.gstRegistered,
+          gst_number: data.gstNumber,
+          hsn_codes: data.hsnCodes,
+          primary_color: data.primaryColor,
+          tagline: data.tagline,
+          onboarding_completed: true,
+          is_published: false,
+        })
+        .select()
+        .single();
+
+      if (storeError) throw storeError;
+
+      // Upload logo if provided
+      if (data.logo && store) {
+        const logoUrl = await uploadLogo(data.logo, store.id);
+        if (logoUrl) {
+          await supabase
+            .from('stores')
+            .update({ logo_url: logoUrl })
+            .eq('id', store.id);
+        }
+      }
+
+      toast.success("Store created successfully! 🎉");
+      navigate('/dashboard');
+      
+    } catch (error: any) {
+      console.error('Store creation error:', error);
+      toast.error(error.message || "Failed to create store");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -225,15 +328,26 @@ export function OnboardingWizard() {
             <Button
               variant="outline"
               onClick={prevStep}
-              disabled={currentStep === 0}
+              disabled={currentStep === 0 || isSubmitting}
             >
               Previous
             </Button>
             {currentStep < STEPS.length - 1 ? (
               <Button onClick={nextStep}>Continue</Button>
             ) : (
-              <Button className="bg-green-600 hover:bg-green-700">
-                Launch Store 🚀
+              <Button 
+                className="bg-green-600 hover:bg-green-700"
+                onClick={handleLaunchStore}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Creating Store...
+                  </>
+                ) : (
+                  "Launch Store 🚀"
+                )}
               </Button>
             )}
           </div>
