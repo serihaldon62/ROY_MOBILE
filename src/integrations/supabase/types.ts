@@ -14,53 +14,193 @@ export type Database = {
   }
   public: {
     Tables: {
-      orders: {
+      customers: {
+        Row: {
+          address: Json | null
+          created_at: string
+          email: string
+          id: string
+          last_order_at: string | null
+          name: string
+          notes: string | null
+          phone: string | null
+          store_id: string
+          tags: string[] | null
+          total_orders: number | null
+          total_spent: number | null
+          updated_at: string
+        }
+        Insert: {
+          address?: Json | null
+          created_at?: string
+          email: string
+          id?: string
+          last_order_at?: string | null
+          name: string
+          notes?: string | null
+          phone?: string | null
+          store_id: string
+          tags?: string[] | null
+          total_orders?: number | null
+          total_spent?: number | null
+          updated_at?: string
+        }
+        Update: {
+          address?: Json | null
+          created_at?: string
+          email?: string
+          id?: string
+          last_order_at?: string | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          store_id?: string
+          tags?: string[] | null
+          total_orders?: number | null
+          total_spent?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_zones: {
         Row: {
           created_at: string
+          delivery_fee: number | null
+          estimated_days: number | null
+          id: string
+          is_active: boolean | null
+          min_order_amount: number | null
+          name: string
+          pincode_ranges: string[] | null
+          store_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          delivery_fee?: number | null
+          estimated_days?: number | null
+          id?: string
+          is_active?: boolean | null
+          min_order_amount?: number | null
+          name: string
+          pincode_ranges?: string[] | null
+          store_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          delivery_fee?: number | null
+          estimated_days?: number | null
+          id?: string
+          is_active?: boolean | null
+          min_order_amount?: number | null
+          name?: string
+          pincode_ranges?: string[] | null
+          store_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_zones_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          billing_address: Json | null
+          created_at: string
           customer_email: string
+          customer_id: string | null
           customer_name: string
           customer_phone: string | null
+          delivered_at: string | null
+          delivery_notes: string | null
+          delivery_partner: string | null
           id: string
+          invoice_generated_at: string | null
+          invoice_number: string | null
           items: Json
           payment_status: string
+          shipped_at: string | null
+          shipping_address: Json | null
           status: string
           store_id: string
           stripe_payment_intent_id: string | null
           subtotal: number
           total: number
+          tracking_number: string | null
           updated_at: string
         }
         Insert: {
+          billing_address?: Json | null
           created_at?: string
           customer_email: string
+          customer_id?: string | null
           customer_name: string
           customer_phone?: string | null
+          delivered_at?: string | null
+          delivery_notes?: string | null
+          delivery_partner?: string | null
           id?: string
+          invoice_generated_at?: string | null
+          invoice_number?: string | null
           items?: Json
           payment_status?: string
+          shipped_at?: string | null
+          shipping_address?: Json | null
           status?: string
           store_id: string
           stripe_payment_intent_id?: string | null
           subtotal?: number
           total?: number
+          tracking_number?: string | null
           updated_at?: string
         }
         Update: {
+          billing_address?: Json | null
           created_at?: string
           customer_email?: string
+          customer_id?: string | null
           customer_name?: string
           customer_phone?: string | null
+          delivered_at?: string | null
+          delivery_notes?: string | null
+          delivery_partner?: string | null
           id?: string
+          invoice_generated_at?: string | null
+          invoice_number?: string | null
           items?: Json
           payment_status?: string
+          shipped_at?: string | null
+          shipping_address?: Json | null
           status?: string
           store_id?: string
           stripe_payment_intent_id?: string | null
           subtotal?: number
           total?: number
+          tracking_number?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_store_id_fkey"
             columns: ["store_id"]
@@ -158,37 +298,91 @@ export type Database = {
       }
       stores: {
         Row: {
+          business_type: string | null
+          catalog_method: string | null
+          cod_enabled: boolean | null
           created_at: string
+          delivery_partners: string[] | null
+          delivery_zones: string[] | null
           description: string | null
+          gst_number: string | null
+          gst_registered: boolean | null
+          hsn_codes: boolean | null
           id: string
+          invoice_auto_generate: boolean | null
+          invoice_footer: string | null
+          invoice_prefix: string | null
           is_published: boolean | null
           logo_url: string | null
           name: string
+          niches: string[] | null
+          onboarding_completed: boolean | null
+          payment_methods: string[] | null
+          primary_color: string | null
+          self_delivery: boolean | null
           slug: string
+          stripe_connected: boolean | null
+          tagline: string | null
           theme_config: Json | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          business_type?: string | null
+          catalog_method?: string | null
+          cod_enabled?: boolean | null
           created_at?: string
+          delivery_partners?: string[] | null
+          delivery_zones?: string[] | null
           description?: string | null
+          gst_number?: string | null
+          gst_registered?: boolean | null
+          hsn_codes?: boolean | null
           id?: string
+          invoice_auto_generate?: boolean | null
+          invoice_footer?: string | null
+          invoice_prefix?: string | null
           is_published?: boolean | null
           logo_url?: string | null
           name: string
+          niches?: string[] | null
+          onboarding_completed?: boolean | null
+          payment_methods?: string[] | null
+          primary_color?: string | null
+          self_delivery?: boolean | null
           slug: string
+          stripe_connected?: boolean | null
+          tagline?: string | null
           theme_config?: Json | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          business_type?: string | null
+          catalog_method?: string | null
+          cod_enabled?: boolean | null
           created_at?: string
+          delivery_partners?: string[] | null
+          delivery_zones?: string[] | null
           description?: string | null
+          gst_number?: string | null
+          gst_registered?: boolean | null
+          hsn_codes?: boolean | null
           id?: string
+          invoice_auto_generate?: boolean | null
+          invoice_footer?: string | null
+          invoice_prefix?: string | null
           is_published?: boolean | null
           logo_url?: string | null
           name?: string
+          niches?: string[] | null
+          onboarding_completed?: boolean | null
+          payment_methods?: string[] | null
+          primary_color?: string | null
+          self_delivery?: boolean | null
           slug?: string
+          stripe_connected?: boolean | null
+          tagline?: string | null
           theme_config?: Json | null
           updated_at?: string
           user_id?: string
