@@ -1,29 +1,21 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { 
-  Store, 
-  LayoutDashboard, 
-  Package, 
-  ShoppingCart, 
-  BarChart3, 
-  Settings, 
   Plus,
   TrendingUp,
   DollarSign,
+  ShoppingCart,
   Users,
   Eye,
   MessageCircle,
   ChevronRight,
-  ExternalLink
+  Sparkles,
+  Rocket
 } from "lucide-react";
-
-const stats = [
-  { label: "Total Revenue", value: "$12,345", change: "+12.5%", icon: DollarSign, trend: "up" },
-  { label: "Orders", value: "156", change: "+8.2%", icon: ShoppingCart, trend: "up" },
-  { label: "Visitors", value: "3,420", change: "+23.1%", icon: Eye, trend: "up" },
-  { label: "Customers", value: "89", change: "+5.7%", icon: Users, trend: "up" },
-];
+import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
+import { useStoreData } from "@/hooks/useStoreData";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 
 const recentOrders = [
   { id: "#1234", customer: "John Doe", amount: "$89.00", status: "Shipped", date: "2 hours ago" },
@@ -32,64 +24,31 @@ const recentOrders = [
   { id: "#1237", customer: "Alice Brown", amount: "$234.00", status: "Delivered", date: "2 days ago" },
 ];
 
-const sidebarItems = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", active: true },
-  { icon: Store, label: "Store Builder", href: "/builder" },
-  { icon: Package, label: "Products", href: "/products" },
-  { icon: ShoppingCart, label: "Orders", href: "/orders" },
-  { icon: BarChart3, label: "Analytics", href: "/analytics" },
-  { icon: MessageCircle, label: "WhatsApp", href: "/whatsapp" },
-  { icon: Settings, label: "Settings", href: "/settings" },
-];
-
 const Dashboard = () => {
-  const [storeName] = useState("My Awesome Store");
+  const { store, loading, onboardingPercentage, hasStore } = useStoreData();
+
+  const stats = [
+    { label: "Total Revenue", value: "$12,345", change: "+12.5%", icon: DollarSign, trend: "up" },
+    { label: "Orders", value: "156", change: "+8.2%", icon: ShoppingCart, trend: "up" },
+    { label: "Visitors", value: "3,420", change: "+23.1%", icon: Eye, trend: "up" },
+    { label: "Customers", value: "89", change: "+5.7%", icon: Users, trend: "up" },
+  ];
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex">
-      {/* Sidebar */}
-      <aside className="w-64 bg-card border-r border-border hidden lg:flex flex-col">
-        {/* Logo */}
-        <div className="p-6 border-b border-border">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-9 h-9 gradient-primary rounded-lg flex items-center justify-center shadow-soft">
-              <Store className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="font-display font-bold text-xl text-foreground">
-              Store<span className="text-gradient">Craft</span>
-            </span>
-          </Link>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 p-4">
-          <ul className="space-y-1">
-            {sidebarItems.map((item) => (
-              <li key={item.label}>
-                <Link
-                  to={item.href}
-                  className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 ${
-                    item.active
-                      ? "bg-primary/10 text-primary font-medium"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                  }`}
-                >
-                  <item.icon className="w-5 h-5" />
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        {/* Store preview link */}
-        <div className="p-4 border-t border-border">
-          <Button variant="outline" size="sm" className="w-full justify-between">
-            View Store
-            <ExternalLink className="w-4 h-4" />
-          </Button>
-        </div>
-      </aside>
+      <DashboardSidebar 
+        onboardingCompleted={store?.onboarding_completed ?? false}
+        onboardingPercentage={onboardingPercentage}
+        storeName={store?.name}
+      />
 
       {/* Main content */}
       <main className="flex-1 overflow-auto">
@@ -98,7 +57,7 @@ const Dashboard = () => {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="font-display text-2xl font-bold text-foreground">Dashboard</h1>
-              <p className="text-sm text-muted-foreground">{storeName}</p>
+              <p className="text-sm text-muted-foreground">{store?.name || "Welcome to StoreCraft"}</p>
             </div>
             <div className="flex items-center gap-3">
               <Button variant="outline" size="sm" asChild>
@@ -118,6 +77,43 @@ const Dashboard = () => {
         </header>
 
         <div className="p-8">
+          {/* Onboarding CTA - Show if no store or not completed */}
+          {(!hasStore || !store?.onboarding_completed) && (
+            <Card className="mb-8 border-primary/20 bg-gradient-to-r from-primary/5 via-primary/10 to-accent/5">
+              <CardContent className="p-6">
+                <div className="flex flex-col lg:flex-row items-start lg:items-center gap-6">
+                  <div className="flex-shrink-0">
+                    <div className="w-16 h-16 rounded-2xl bg-primary/20 flex items-center justify-center">
+                      <Rocket className="w-8 h-8 text-primary" />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <h2 className="text-xl font-bold text-foreground mb-2">
+                      {hasStore ? "Complete Your Store Setup" : "Set Up Your Store"}
+                    </h2>
+                    <p className="text-muted-foreground mb-4">
+                      {hasStore 
+                        ? `You're ${onboardingPercentage}% done! Complete the setup to unlock all features and start selling.`
+                        : "Get started with our guided wizard to configure your business, payments, and branding."
+                      }
+                    </p>
+                    {hasStore && (
+                      <div className="max-w-md mb-4">
+                        <Progress value={onboardingPercentage} className="h-2" />
+                      </div>
+                    )}
+                    <Button asChild size="lg">
+                      <Link to="/onboarding">
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        {hasStore ? "Continue Setup" : "Start Onboarding"}
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Stats Grid */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             {stats.map((stat) => (
@@ -201,33 +197,31 @@ const Dashboard = () => {
               </div>
 
               {/* Quick Actions */}
-              <div className="bg-card rounded-xl border border-border p-6">
-                <h3 className="font-display font-semibold text-lg text-foreground mb-4">Quick Actions</h3>
-                <div className="space-y-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Quick Actions</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
                   <Button variant="outline" size="sm" className="w-full justify-start" asChild>
                     <Link to="/products/new">
-                      <Package className="w-4 h-4 mr-2" />
+                      <Plus className="w-4 h-4 mr-2" />
                       Add Product
                     </Link>
                   </Button>
                   <Button variant="outline" size="sm" className="w-full justify-start" asChild>
                     <Link to="/builder">
-                      <Store className="w-4 h-4 mr-2" />
+                      <Sparkles className="w-4 h-4 mr-2" />
                       Edit Storefront
                     </Link>
                   </Button>
                   <Button variant="outline" size="sm" className="w-full justify-start" asChild>
-                    <Link to="/settings">
-                      <Settings className="w-4 h-4 mr-2" />
-                      Configure Integrations
+                    <Link to="/analytics">
+                      <TrendingUp className="w-4 h-4 mr-2" />
+                      View Analytics
                     </Link>
                   </Button>
-                  <Button variant="outline" size="sm" className="w-full justify-start">
-                    <BarChart3 className="w-4 h-4 mr-2" />
-                    View Analytics
-                  </Button>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </div>

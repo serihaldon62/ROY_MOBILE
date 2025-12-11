@@ -1,0 +1,107 @@
+import { Link, useLocation } from "react-router-dom";
+import { 
+  Store, 
+  LayoutDashboard, 
+  Package, 
+  ShoppingCart, 
+  BarChart3, 
+  Settings, 
+  MessageCircle,
+  ExternalLink,
+  Sparkles
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+
+interface DashboardSidebarProps {
+  onboardingCompleted?: boolean;
+  onboardingPercentage?: number;
+  storeName?: string;
+}
+
+const sidebarItems = [
+  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+  { icon: Store, label: "Store Builder", href: "/builder" },
+  { icon: Package, label: "Products", href: "/products" },
+  { icon: ShoppingCart, label: "Orders", href: "/orders" },
+  { icon: BarChart3, label: "Analytics", href: "/analytics" },
+  { icon: MessageCircle, label: "WhatsApp", href: "/settings" },
+  { icon: Settings, label: "Settings", href: "/settings" },
+];
+
+export function DashboardSidebar({ 
+  onboardingCompleted = false, 
+  onboardingPercentage = 0,
+  storeName 
+}: DashboardSidebarProps) {
+  const location = useLocation();
+  const currentPath = location.pathname;
+
+  return (
+    <aside className="w-64 bg-card border-r border-border hidden lg:flex flex-col">
+      {/* Logo */}
+      <div className="p-6 border-b border-border">
+        <Link to="/" className="flex items-center gap-2">
+          <div className="w-9 h-9 gradient-primary rounded-lg flex items-center justify-center shadow-soft">
+            <Store className="w-5 h-5 text-primary-foreground" />
+          </div>
+          <span className="font-display font-bold text-xl text-foreground">
+            Store<span className="text-gradient">Craft</span>
+          </span>
+        </Link>
+      </div>
+
+      {/* Onboarding Progress */}
+      {!onboardingCompleted && (
+        <div className="p-4 border-b border-border">
+          <Link to="/onboarding" className="block">
+            <div className="bg-primary/10 rounded-lg p-4 hover:bg-primary/15 transition-colors">
+              <div className="flex items-center gap-2 mb-2">
+                <Sparkles className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium text-foreground">Setup Your Store</span>
+              </div>
+              <Progress value={onboardingPercentage} className="h-2 mb-2" />
+              <p className="text-xs text-muted-foreground">
+                {onboardingPercentage}% complete
+              </p>
+            </div>
+          </Link>
+        </div>
+      )}
+
+      {/* Navigation */}
+      <nav className="flex-1 p-4">
+        <ul className="space-y-1">
+          {sidebarItems.map((item) => {
+            const isActive = currentPath === item.href || 
+              (item.href !== '/dashboard' && currentPath.startsWith(item.href));
+            
+            return (
+              <li key={item.label}>
+                <Link
+                  to={item.href}
+                  className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 ${
+                    isActive
+                      ? "bg-primary/10 text-primary font-medium"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  }`}
+                >
+                  <item.icon className="w-5 h-5" />
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {/* Store preview link */}
+      <div className="p-4 border-t border-border">
+        <Button variant="outline" size="sm" className="w-full justify-between">
+          {storeName ? `View ${storeName}` : "View Store"}
+          <ExternalLink className="w-4 h-4" />
+        </Button>
+      </div>
+    </aside>
+  );
+}
