@@ -35,8 +35,8 @@ export const Hero = () => {
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 animate-slide-up" style={{ animationDelay: "0.2s" }}>
             <Button variant="hero" size="xl" asChild>
-              <Link to="/auth?mode=signup">
-                Start Free Today
+              <Link to="/onboarding">
+                Create Your Store
                 <ArrowRight className="w-5 h-5" />
               </Link>
             </Button>

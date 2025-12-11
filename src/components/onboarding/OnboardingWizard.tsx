@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +14,7 @@ import { DeliveryStep } from "./steps/DeliveryStep";
 import { InvoiceStep } from "./steps/InvoiceStep";
 import { GSTStep } from "./steps/GSTStep";
 import { BrandingStep } from "./steps/BrandingStep";
+import { SocialConnectionsStep } from "./steps/SocialConnectionsStep";
 import { ReviewStep } from "./steps/ReviewStep";
 
 export interface OnboardingData {
@@ -38,6 +39,11 @@ export interface OnboardingData {
   primaryColor: string;
   storeName: string;
   tagline: string;
+  // Social connections
+  whatsappCommunityLink: string;
+  instagramHandle: string;
+  facebookPageId: string;
+  webhookUrl: string;
 }
 
 const STEPS = [
@@ -49,6 +55,7 @@ const STEPS = [
   { id: "invoice", title: "Invoicing", icon: "🧾" },
   { id: "gst", title: "GST Settings", icon: "📋" },
   { id: "branding", title: "Branding", icon: "🎨" },
+  { id: "socials", title: "Socials", icon: "📱" },
   { id: "review", title: "Review", icon: "✅" },
 ];
 
@@ -72,6 +79,10 @@ const initialData: OnboardingData = {
   primaryColor: "#8B5CF6",
   storeName: "",
   tagline: "",
+  whatsappCommunityLink: "",
+  instagramHandle: "",
+  facebookPageId: "",
+  webhookUrl: "",
 };
 
 export function OnboardingWizard() {
@@ -142,17 +153,39 @@ export function OnboardingWizard() {
         return;
       }
 
+      // Generate AI content for the store
+      toast.info("AI is setting up your store...", { duration: 5000 });
+      
+      let aiContent = null;
+      try {
+        const { data: aiData, error: aiError } = await supabase.functions.invoke('generate-store-content', {
+          body: {
+            businessType: data.businessType,
+            businessName: data.businessName,
+            niches: data.niche,
+            storeName: data.storeName,
+            tagline: data.tagline,
+          }
+        });
+        
+        if (!aiError && aiData) {
+          aiContent = aiData;
+        }
+      } catch (aiErr) {
+        console.warn('AI generation failed, using defaults:', aiErr);
+      }
+
       // Generate unique slug from store name
       const slug = generateSlug(data.storeName || data.businessName);
 
-      // Create store with all onboarding data
+      // Create store with all onboarding data + AI content
       const { data: store, error: storeError } = await supabase
         .from('stores')
         .insert({
           user_id: user.id,
           name: data.storeName || data.businessName,
           slug,
-          description: data.tagline,
+          description: aiContent?.description || data.tagline,
           business_type: data.businessType,
           niches: data.niche,
           catalog_method: data.catalogMethod,
@@ -172,6 +205,14 @@ export function OnboardingWizard() {
           tagline: data.tagline,
           onboarding_completed: true,
           is_published: false,
+          // Social connections
+          whatsapp_community_link: data.whatsappCommunityLink || null,
+          instagram_handle: data.instagramHandle || null,
+          facebook_page_id: data.facebookPageId || null,
+          webhook_url: data.webhookUrl || null,
+          ai_generated_description: aiContent?.description || null,
+          social_connections_configured: !!(data.whatsappCommunityLink || data.instagramHandle || data.facebookPageId),
+          ai_setup_completed: !!aiContent,
         })
         .select()
         .single();
@@ -189,7 +230,21 @@ export function OnboardingWizard() {
         }
       }
 
-      toast.success("Store created successfully! 🎉");
+      // Create sample products from AI if available
+      if (aiContent?.sampleProducts && store) {
+        const sampleProducts = aiContent.sampleProducts.map((product: any) => ({
+          store_id: store.id,
+          name: product.name,
+          description: product.description,
+          price: product.suggestedPrice || 99,
+          inventory_quantity: 10,
+          is_active: true,
+        }));
+
+        await supabase.from('products').insert(sampleProducts);
+      }
+
+      toast.success("Store created with AI assistance! 🎉");
       navigate('/dashboard');
       
     } catch (error: any) {
@@ -219,6 +274,8 @@ export function OnboardingWizard() {
       case 7:
         return <BrandingStep data={data} updateData={updateData} />;
       case 8:
+        return <SocialConnectionsStep data={data} updateData={updateData} />;
+      case 9:
         return <ReviewStep data={data} goToStep={goToStep} />;
       default:
         return null;

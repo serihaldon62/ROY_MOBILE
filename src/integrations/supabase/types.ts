@@ -298,6 +298,8 @@ export type Database = {
       }
       stores: {
         Row: {
+          ai_generated_description: string | null
+          ai_setup_completed: boolean | null
           business_type: string | null
           catalog_method: string | null
           cod_enabled: boolean | null
@@ -305,10 +307,12 @@ export type Database = {
           delivery_partners: string[] | null
           delivery_zones: string[] | null
           description: string | null
+          facebook_page_id: string | null
           gst_number: string | null
           gst_registered: boolean | null
           hsn_codes: boolean | null
           id: string
+          instagram_handle: string | null
           invoice_auto_generate: boolean | null
           invoice_footer: string | null
           invoice_prefix: string | null
@@ -321,13 +325,18 @@ export type Database = {
           primary_color: string | null
           self_delivery: boolean | null
           slug: string
+          social_connections_configured: boolean | null
           stripe_connected: boolean | null
           tagline: string | null
           theme_config: Json | null
           updated_at: string
           user_id: string
+          webhook_url: string | null
+          whatsapp_community_link: string | null
         }
         Insert: {
+          ai_generated_description?: string | null
+          ai_setup_completed?: boolean | null
           business_type?: string | null
           catalog_method?: string | null
           cod_enabled?: boolean | null
@@ -335,10 +344,12 @@ export type Database = {
           delivery_partners?: string[] | null
           delivery_zones?: string[] | null
           description?: string | null
+          facebook_page_id?: string | null
           gst_number?: string | null
           gst_registered?: boolean | null
           hsn_codes?: boolean | null
           id?: string
+          instagram_handle?: string | null
           invoice_auto_generate?: boolean | null
           invoice_footer?: string | null
           invoice_prefix?: string | null
@@ -351,13 +362,18 @@ export type Database = {
           primary_color?: string | null
           self_delivery?: boolean | null
           slug: string
+          social_connections_configured?: boolean | null
           stripe_connected?: boolean | null
           tagline?: string | null
           theme_config?: Json | null
           updated_at?: string
           user_id: string
+          webhook_url?: string | null
+          whatsapp_community_link?: string | null
         }
         Update: {
+          ai_generated_description?: string | null
+          ai_setup_completed?: boolean | null
           business_type?: string | null
           catalog_method?: string | null
           cod_enabled?: boolean | null
@@ -365,10 +381,12 @@ export type Database = {
           delivery_partners?: string[] | null
           delivery_zones?: string[] | null
           description?: string | null
+          facebook_page_id?: string | null
           gst_number?: string | null
           gst_registered?: boolean | null
           hsn_codes?: boolean | null
           id?: string
+          instagram_handle?: string | null
           invoice_auto_generate?: boolean | null
           invoice_footer?: string | null
           invoice_prefix?: string | null
@@ -381,11 +399,14 @@ export type Database = {
           primary_color?: string | null
           self_delivery?: boolean | null
           slug?: string
+          social_connections_configured?: boolean | null
           stripe_connected?: boolean | null
           tagline?: string | null
           theme_config?: Json | null
           updated_at?: string
           user_id?: string
+          webhook_url?: string | null
+          whatsapp_community_link?: string | null
         }
         Relationships: []
       }
