@@ -14,6 +14,7 @@ import {
   FileText,
   Receipt,
   Palette,
+  MessageCircle,
 } from "lucide-react";
 
 interface Props {
@@ -147,6 +148,17 @@ export function ReviewStep({ data, goToStep }: Props) {
       summary: data.storeName
         ? `${data.storeName}${data.tagline ? ` - "${data.tagline}"` : ""}`
         : "Not configured",
+    },
+    {
+      title: "Social Connections",
+      icon: MessageCircle,
+      step: 8,
+      status: data.whatsappCommunityLink || data.instagramHandle || data.facebookPageId ? "complete" : "optional",
+      summary: [
+        data.whatsappCommunityLink && "WhatsApp",
+        data.instagramHandle && "Instagram",
+        data.facebookPageId && "Facebook",
+      ].filter(Boolean).join(", ") || "No socials connected (optional)",
     },
   ];
 
