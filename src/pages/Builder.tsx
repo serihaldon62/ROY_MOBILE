@@ -41,41 +41,88 @@ interface Section {
   content?: SectionContent;
 }
 
+interface StoreData {
+  id: string;
+  name: string;
+  slug: string;
+  tagline: string | null;
+  description: string | null;
+  logo_url: string | null;
+  primary_color: string | null;
+  is_published: boolean | null;
+  custom_domain: string | null;
+}
+
 const Builder = () => {
   const { toast } = useToast();
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
-  const [sections, setSections] = useState<Section[]>([
-    { id: "1", type: "hero", label: "Hero Banner" },
-    { id: "2", type: "products", label: "Product Grid" },
-    { id: "3", type: "testimonials", label: "Testimonials" },
-  ]);
+  const [sections, setSections] = useState<Section[]>([]);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
-  const [storeId, setStoreId] = useState<string | null>(null);
+  const [store, setStore] = useState<StoreData | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStore = async () => {
+      setLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        setLoading(false);
+        return;
+      }
 
-      const { data: store } = await supabase
+      const { data: storeData } = await supabase
         .from("stores")
-        .select("id, theme_config")
+        .select("id, name, slug, tagline, description, logo_url, primary_color, is_published, custom_domain, theme_config")
         .eq("user_id", user.id)
         .maybeSingle();
 
-      if (store) {
-        setStoreId(store.id);
+      if (storeData) {
+        setStore(storeData);
+        
         // Load saved sections from theme_config if available
-        if (store.theme_config && typeof store.theme_config === 'object' && 'sections' in store.theme_config) {
-          const config = store.theme_config as { sections?: Section[] };
-          if (Array.isArray(config.sections)) {
+        if (storeData.theme_config && typeof storeData.theme_config === 'object' && 'sections' in storeData.theme_config) {
+          const config = storeData.theme_config as { sections?: Section[] };
+          if (Array.isArray(config.sections) && config.sections.length > 0) {
             setSections(config.sections);
+          } else {
+            // Initialize with default sections using real store data
+            setSections([
+              { 
+                id: "1", 
+                type: "hero", 
+                label: "Hero Banner",
+                content: {
+                  title: storeData.name,
+                  subtitle: storeData.tagline || storeData.description || "Welcome to our store",
+                  buttonText: "Shop Now"
+                }
+              },
+              { id: "2", type: "products", label: "Product Grid" },
+              { id: "3", type: "testimonials", label: "Testimonials" },
+            ]);
           }
+        } else {
+          // Initialize with default sections using real store data
+          setSections([
+            { 
+              id: "1", 
+              type: "hero", 
+              label: "Hero Banner",
+              content: {
+                title: storeData.name,
+                subtitle: storeData.tagline || storeData.description || "Welcome to our store",
+                buttonText: "Shop Now"
+              }
+            },
+            { id: "2", type: "products", label: "Product Grid" },
+            { id: "3", type: "testimonials", label: "Testimonials" },
+          ]);
         }
       }
+      setLoading(false);
     };
 
     fetchStore();
@@ -153,7 +200,7 @@ const Builder = () => {
   };
 
   const handleSave = async () => {
-    if (!storeId) {
+    if (!store?.id) {
       toast({
         variant: "destructive",
         title: "Error",
@@ -168,7 +215,7 @@ const Builder = () => {
         .update({
           theme_config: { sections: JSON.parse(JSON.stringify(sections)) },
         })
-        .eq("id", storeId);
+        .eq("id", store.id);
 
       if (error) throw error;
 
@@ -192,6 +239,14 @@ const Builder = () => {
   };
 
   const selectedSection = sections.find((s) => s.id === selectedSectionId);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-muted flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
 
   return (
     <>

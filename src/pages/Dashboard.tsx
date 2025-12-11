@@ -3,38 +3,67 @@ import { Button } from "@/components/ui/button";
 import { 
   Plus,
   TrendingUp,
+  TrendingDown,
   DollarSign,
   ShoppingCart,
   Users,
-  Eye,
+  Package,
   MessageCircle,
   ChevronRight,
   Sparkles,
   Rocket
 } from "lucide-react";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
+import { StoreUrlBanner } from "@/components/layout/StoreUrlBanner";
 import { useStoreData } from "@/hooks/useStoreData";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-
-const recentOrders = [
-  { id: "#1234", customer: "John Doe", amount: "$89.00", status: "Shipped", date: "2 hours ago" },
-  { id: "#1235", customer: "Jane Smith", amount: "$156.00", status: "Processing", date: "5 hours ago" },
-  { id: "#1236", customer: "Bob Wilson", amount: "$45.00", status: "Packed", date: "1 day ago" },
-  { id: "#1237", customer: "Alice Brown", amount: "$234.00", status: "Delivered", date: "2 days ago" },
-];
+import { formatDistanceToNow } from "date-fns";
 
 const Dashboard = () => {
   const { store, loading, onboardingPercentage, hasStore } = useStoreData();
+  const { stats: dashboardStats, recentOrders, loading: statsLoading } = useDashboardStats(store?.id || null);
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+    }).format(amount);
+  };
 
   const stats = [
-    { label: "Total Revenue", value: "$12,345", change: "+12.5%", icon: DollarSign, trend: "up" },
-    { label: "Orders", value: "156", change: "+8.2%", icon: ShoppingCart, trend: "up" },
-    { label: "Visitors", value: "3,420", change: "+23.1%", icon: Eye, trend: "up" },
-    { label: "Customers", value: "89", change: "+5.7%", icon: Users, trend: "up" },
+    { 
+      label: "Total Revenue", 
+      value: formatCurrency(dashboardStats.totalRevenue), 
+      change: dashboardStats.revenueChange, 
+      icon: DollarSign, 
+      trend: dashboardStats.revenueChange >= 0 ? "up" : "down" 
+    },
+    { 
+      label: "Orders", 
+      value: dashboardStats.totalOrders.toString(), 
+      change: dashboardStats.ordersChange, 
+      icon: ShoppingCart, 
+      trend: dashboardStats.ordersChange >= 0 ? "up" : "down" 
+    },
+    { 
+      label: "Products", 
+      value: dashboardStats.totalProducts.toString(), 
+      change: 0, 
+      icon: Package, 
+      trend: "up" 
+    },
+    { 
+      label: "Customers", 
+      value: dashboardStats.totalCustomers.toString(), 
+      change: dashboardStats.customersChange, 
+      icon: Users, 
+      trend: dashboardStats.customersChange >= 0 ? "up" : "down" 
+    },
   ];
 
-  if (loading) {
+  if (loading || statsLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
@@ -48,10 +77,21 @@ const Dashboard = () => {
         onboardingCompleted={store?.onboarding_completed ?? false}
         onboardingPercentage={onboardingPercentage}
         storeName={store?.name}
+        storeSlug={store?.slug}
       />
 
       {/* Main content */}
       <main className="flex-1 overflow-auto">
+        {/* Store URL Banner - show when onboarding completed */}
+        {store?.onboarding_completed && store?.slug && (
+          <StoreUrlBanner 
+            storeSlug={store.slug}
+            customDomain={store.custom_domain}
+            domainVerified={store.domain_verified ?? false}
+            isPublished={store.is_published ?? false}
+          />
+        )}
+
         {/* Header */}
         <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-8 py-4">
           <div className="flex items-center justify-between">
@@ -122,12 +162,18 @@ const Dashboard = () => {
                   <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
                     <stat.icon className="w-5 h-5 text-primary" />
                   </div>
-                  <div className={`flex items-center gap-1 text-sm font-medium ${
-                    stat.trend === "up" ? "text-primary" : "text-destructive"
-                  }`}>
-                    <TrendingUp className="w-4 h-4" />
-                    {stat.change}
-                  </div>
+                  {stat.change !== 0 && (
+                    <div className={`flex items-center gap-1 text-sm font-medium ${
+                      stat.trend === "up" ? "text-primary" : "text-destructive"
+                    }`}>
+                      {stat.trend === "up" ? (
+                        <TrendingUp className="w-4 h-4" />
+                      ) : (
+                        <TrendingDown className="w-4 h-4" />
+                      )}
+                      {stat.change > 0 ? '+' : ''}{stat.change}%
+                    </div>
+                  )}
                 </div>
                 <p className="font-display text-2xl font-bold text-foreground mb-1">
                   {stat.value}
@@ -151,32 +197,43 @@ const Dashboard = () => {
                 </Button>
               </div>
               <div className="divide-y divide-border">
-                {recentOrders.map((order) => (
-                  <div key={order.id} className="flex items-center justify-between p-4 hover:bg-secondary/30 transition-colors">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
-                        <span className="text-sm font-medium text-foreground">
-                          {order.customer.split(" ").map(n => n[0]).join("")}
+                {recentOrders.length === 0 ? (
+                  <div className="p-8 text-center text-muted-foreground">
+                    <ShoppingCart className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p className="text-sm">No orders yet</p>
+                    <p className="text-xs mt-1">Orders will appear here once customers start purchasing</p>
+                  </div>
+                ) : (
+                  recentOrders.map((order) => (
+                    <div key={order.id} className="flex items-center justify-between p-4 hover:bg-secondary/30 transition-colors">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
+                          <span className="text-sm font-medium text-foreground">
+                            {order.customer_name.split(" ").map(n => n[0]).join("").toUpperCase()}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground">{order.customer_name}</p>
+                          <p className="text-sm text-muted-foreground">
+                            #{order.id.slice(0, 8)} • {formatDistanceToNow(new Date(order.created_at), { addSuffix: true })}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-medium text-foreground">{formatCurrency(order.total)}</p>
+                        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize ${
+                          order.status === "shipped" ? "bg-primary/10 text-primary" :
+                          order.status === "processing" ? "bg-accent/10 text-accent" :
+                          order.status === "packed" ? "bg-secondary text-secondary-foreground" :
+                          order.status === "delivered" ? "bg-green-100 text-green-700" :
+                          "bg-muted text-muted-foreground"
+                        }`}>
+                          {order.status}
                         </span>
                       </div>
-                      <div>
-                        <p className="font-medium text-foreground">{order.customer}</p>
-                        <p className="text-sm text-muted-foreground">{order.id} • {order.date}</p>
-                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="font-medium text-foreground">{order.amount}</p>
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${
-                        order.status === "Shipped" ? "bg-primary/10 text-primary" :
-                        order.status === "Processing" ? "bg-accent/10 text-accent" :
-                        order.status === "Packed" ? "bg-secondary text-secondary-foreground" :
-                        "bg-muted text-muted-foreground"
-                      }`}>
-                        {order.status}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
 

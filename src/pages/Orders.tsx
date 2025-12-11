@@ -184,6 +184,7 @@ const Orders = () => {
         onboardingCompleted={store?.onboarding_completed ?? false}
         onboardingPercentage={onboardingPercentage}
         storeName={store?.name}
+        storeSlug={store?.slug}
       />
 
       {/* Main content */}

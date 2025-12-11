@@ -5,6 +5,8 @@ interface Store {
   id: string;
   name: string;
   slug: string;
+  tagline: string | null;
+  description: string | null;
   onboarding_completed: boolean | null;
   business_type: string | null;
   niches: string[] | null;
@@ -15,6 +17,9 @@ interface Store {
   logo_url: string | null;
   primary_color: string | null;
   social_connections_configured: boolean | null;
+  is_published: boolean | null;
+  custom_domain: string | null;
+  domain_verified: boolean | null;
 }
 
 interface UseStoreDataReturn {

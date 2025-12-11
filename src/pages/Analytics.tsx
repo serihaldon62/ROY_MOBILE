@@ -172,6 +172,7 @@ const Analytics = () => {
         onboardingCompleted={store?.onboarding_completed ?? false}
         onboardingPercentage={onboardingPercentage}
         storeName={store?.name}
+        storeSlug={store?.slug}
       />
 
       <main className="flex-1 overflow-auto">
