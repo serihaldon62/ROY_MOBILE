@@ -8,3 +8,9 @@ verify_jwt = false
 
 [functions.generate-store-content]
 verify_jwt = true
+
+[functions.salesforce-sync]
+verify_jwt = true
+
+[functions.salesforce-oauth-callback]
+verify_jwt = false
