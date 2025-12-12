@@ -461,6 +461,11 @@ export type Database = {
           id: string
           notification_email: string | null
           resend_api_key: string | null
+          salesforce_client_id: string | null
+          salesforce_client_secret: string | null
+          salesforce_connected: boolean | null
+          salesforce_instance_url: string | null
+          salesforce_refresh_token: string | null
           stripe_publishable_key: string | null
           stripe_secret_key: string | null
           updated_at: string
@@ -473,6 +478,11 @@ export type Database = {
           id?: string
           notification_email?: string | null
           resend_api_key?: string | null
+          salesforce_client_id?: string | null
+          salesforce_client_secret?: string | null
+          salesforce_connected?: boolean | null
+          salesforce_instance_url?: string | null
+          salesforce_refresh_token?: string | null
           stripe_publishable_key?: string | null
           stripe_secret_key?: string | null
           updated_at?: string
@@ -485,6 +495,11 @@ export type Database = {
           id?: string
           notification_email?: string | null
           resend_api_key?: string | null
+          salesforce_client_id?: string | null
+          salesforce_client_secret?: string | null
+          salesforce_connected?: boolean | null
+          salesforce_instance_url?: string | null
+          salesforce_refresh_token?: string | null
           stripe_publishable_key?: string | null
           stripe_secret_key?: string | null
           updated_at?: string

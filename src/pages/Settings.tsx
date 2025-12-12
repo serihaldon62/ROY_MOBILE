@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +20,8 @@ import {
   Copy,
   ExternalLink,
   HelpCircle,
+  Cloud,
+  RefreshCw,
 } from "lucide-react";
 import {
   Accordion,
@@ -36,13 +38,20 @@ interface UserSettings {
   stripe_secret_key: string;
   resend_api_key: string;
   notification_email: string;
+  salesforce_client_id: string;
+  salesforce_client_secret: string;
+  salesforce_connected: boolean;
+  salesforce_instance_url: string;
 }
 
 const Settings = () => {
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+  const [userId, setUserId] = useState<string | null>(null);
   const [settings, setSettings] = useState<UserSettings>({
     whatsapp_api_key: "",
     whatsapp_phone_number: "",
@@ -50,18 +59,39 @@ const Settings = () => {
     stripe_secret_key: "",
     resend_api_key: "",
     notification_email: "",
+    salesforce_client_id: "",
+    salesforce_client_secret: "",
+    salesforce_connected: false,
+    salesforce_instance_url: "",
   });
 
   const webhookUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-webhook`;
+  const salesforceCallbackUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/salesforce-oauth-callback`;
 
   useEffect(() => {
     fetchSettings();
-  }, []);
+    
+    // Check for Salesforce OAuth callback
+    const salesforceStatus = searchParams.get('salesforce');
+    if (salesforceStatus === 'connected') {
+      toast({
+        title: "Salesforce Connected!",
+        description: "Your Salesforce account is now linked.",
+      });
+    } else if (salesforceStatus === 'error') {
+      toast({
+        variant: "destructive",
+        title: "Salesforce Connection Failed",
+        description: searchParams.get('message') || "Please try again.",
+      });
+    }
+  }, [searchParams]);
 
   const fetchSettings = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+      setUserId(user.id);
 
       const { data, error } = await supabase
         .from("user_settings")
@@ -80,6 +110,10 @@ const Settings = () => {
           stripe_secret_key: data.stripe_secret_key || "",
           resend_api_key: data.resend_api_key || "",
           notification_email: data.notification_email || "",
+          salesforce_client_id: data.salesforce_client_id || "",
+          salesforce_client_secret: data.salesforce_client_secret || "",
+          salesforce_connected: data.salesforce_connected || false,
+          salesforce_instance_url: data.salesforce_instance_url || "",
         });
       }
     } catch (error) {
@@ -103,6 +137,8 @@ const Settings = () => {
         stripe_secret_key: settings.stripe_secret_key || null,
         resend_api_key: settings.resend_api_key || null,
         notification_email: settings.notification_email || null,
+        salesforce_client_id: settings.salesforce_client_id || null,
+        salesforce_client_secret: settings.salesforce_client_secret || null,
       };
 
       if (settings.id) {
@@ -122,14 +158,61 @@ const Settings = () => {
         title: "Settings saved",
         description: "Your integration settings have been updated.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Error saving settings",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Unknown error",
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSalesforceConnect = () => {
+    if (!settings.salesforce_client_id) {
+      toast({
+        variant: "destructive",
+        title: "Missing Client ID",
+        description: "Please save your Salesforce Client ID first.",
+      });
+      return;
+    }
+
+    const authUrl = new URL('https://login.salesforce.com/services/oauth2/authorize');
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('client_id', settings.salesforce_client_id);
+    authUrl.searchParams.set('redirect_uri', salesforceCallbackUrl);
+    authUrl.searchParams.set('state', userId || '');
+    authUrl.searchParams.set('scope', 'api refresh_token');
+
+    window.location.href = authUrl.toString();
+  };
+
+  const handleSyncAllCustomers = async () => {
+    setSyncing(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Not authenticated");
+
+      const response = await supabase.functions.invoke('salesforce-sync', {
+        body: { action: 'sync_all_customers' },
+      });
+
+      if (response.error) throw response.error;
+
+      toast({
+        title: "Sync Complete",
+        description: `Synced ${response.data.result?.synced || 0} customers to Salesforce.`,
+      });
+    } catch (error: unknown) {
+      toast({
+        variant: "destructive",
+        title: "Sync Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+      });
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -147,7 +230,7 @@ const Settings = () => {
 
   const getIntegrationStatus = (key: string) => {
     const value = settings[key as keyof UserSettings];
-    return value && value.length > 0;
+    return typeof value === 'string' && value.length > 0;
   };
 
   if (loading) {
@@ -508,6 +591,189 @@ const Settings = () => {
                   <ExternalLink className="w-3 h-3" />
                 </a>
               </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Salesforce Integration */}
+        <div className="bg-card rounded-xl border border-border p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                <Cloud className="w-6 h-6 text-blue-500" />
+              </div>
+              <div>
+                <h2 className="font-display font-semibold text-lg text-foreground">
+                  Salesforce CRM
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Sync customers and orders to Salesforce
+                </p>
+              </div>
+            </div>
+            {settings.salesforce_connected ? (
+              <div className="flex items-center gap-1 text-primary text-sm">
+                <CheckCircle2 className="w-4 h-4" />
+                Connected
+              </div>
+            ) : (
+              <div className="flex items-center gap-1 text-muted-foreground text-sm">
+                <AlertCircle className="w-4 h-4" />
+                Not configured
+              </div>
+            )}
+          </div>
+
+          {/* Setup Instructions */}
+          <Accordion type="single" collapsible className="mb-6">
+            <AccordionItem value="setup" className="border-border">
+              <AccordionTrigger className="text-sm font-medium">
+                <span className="flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4" />
+                  How to set up Salesforce Integration
+                </span>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-4 text-sm text-muted-foreground">
+                  <div className="bg-secondary/50 rounded-lg p-4 space-y-3">
+                    <p className="font-medium text-foreground">Step 1: Create Connected App in Salesforce</p>
+                    <ol className="list-decimal list-inside space-y-1 ml-2">
+                      <li>Log in to Salesforce Setup</li>
+                      <li>Search for "App Manager" in Quick Find</li>
+                      <li>Click "New Connected App"</li>
+                      <li>Fill in basic info (App Name, API Name, Contact Email)</li>
+                    </ol>
+                  </div>
+                  
+                  <div className="bg-secondary/50 rounded-lg p-4 space-y-3">
+                    <p className="font-medium text-foreground">Step 2: Enable OAuth Settings</p>
+                    <ol className="list-decimal list-inside space-y-1 ml-2">
+                      <li>Check "Enable OAuth Settings"</li>
+                      <li>Add the Callback URL (shown below)</li>
+                      <li>Select scopes: "Access and manage your data (api)" and "Perform requests on your behalf at any time (refresh_token, offline_access)"</li>
+                      <li>Save and wait 2-10 minutes for changes to propagate</li>
+                    </ol>
+                  </div>
+
+                  <div className="bg-secondary/50 rounded-lg p-4 space-y-3">
+                    <p className="font-medium text-foreground">Step 3: Get Consumer Key & Secret</p>
+                    <ol className="list-decimal list-inside space-y-1 ml-2">
+                      <li>Go back to your Connected App</li>
+                      <li>Click "Manage Consumer Details"</li>
+                      <li>Copy Consumer Key → paste as Client ID below</li>
+                      <li>Copy Consumer Secret → paste as Client Secret below</li>
+                    </ol>
+                  </div>
+
+                  <div className="bg-primary/10 rounded-lg p-4 space-y-2">
+                    <p className="font-medium text-foreground">Your Callback URL (add this in Salesforce):</p>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 bg-background px-3 py-2 rounded text-xs break-all">
+                        {salesforceCallbackUrl}
+                      </code>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(salesforceCallbackUrl)}
+                      >
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="bg-accent/10 rounded-lg p-4 space-y-2">
+                    <p className="font-medium text-foreground">What gets synced:</p>
+                    <ul className="space-y-1">
+                      <li>• <strong>Customers</strong> → Salesforce Contacts</li>
+                      <li>• <strong>Orders</strong> → Salesforce Opportunities</li>
+                      <li>• Automatic sync on new orders, or manual bulk sync</li>
+                    </ul>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="sf_client_id">Salesforce Client ID (Consumer Key)</Label>
+              <Input
+                id="sf_client_id"
+                placeholder="3MVG9..."
+                value={settings.salesforce_client_id}
+                onChange={(e) =>
+                  setSettings({ ...settings, salesforce_client_id: e.target.value })
+                }
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="sf_client_secret">Salesforce Client Secret (Consumer Secret)</Label>
+              <div className="relative mt-1.5">
+                <Input
+                  id="sf_client_secret"
+                  type={showSecrets.salesforce ? "text" : "password"}
+                  placeholder="Enter your consumer secret"
+                  value={settings.salesforce_client_secret}
+                  onChange={(e) =>
+                    setSettings({ ...settings, salesforce_client_secret: e.target.value })
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() => toggleSecret("salesforce")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showSecrets.salesforce ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {settings.salesforce_connected && settings.salesforce_instance_url && (
+              <div className="bg-primary/5 rounded-lg p-3 text-sm">
+                <span className="text-muted-foreground">Connected to: </span>
+                <span className="font-medium text-foreground">{settings.salesforce_instance_url}</span>
+              </div>
+            )}
+
+            <div className="flex gap-3 pt-2">
+              {!settings.salesforce_connected ? (
+                <Button 
+                  onClick={handleSalesforceConnect}
+                  disabled={!settings.salesforce_client_id || !settings.salesforce_client_secret}
+                  className="flex-1"
+                >
+                  <Cloud className="w-4 h-4 mr-2" />
+                  Connect to Salesforce
+                </Button>
+              ) : (
+                <>
+                  <Button 
+                    onClick={handleSalesforceConnect}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Reconnect
+                  </Button>
+                  <Button 
+                    onClick={handleSyncAllCustomers}
+                    disabled={syncing}
+                    className="flex-1"
+                  >
+                    {syncing ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                    )}
+                    Sync All Customers
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </div>
