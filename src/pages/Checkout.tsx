@@ -97,6 +97,23 @@ const Checkout = () => {
 
       if (error) throw error;
 
+      // Reduce inventory for each product
+      for (const item of cartItems) {
+        const { data: product } = await supabase
+          .from("products")
+          .select("inventory_quantity")
+          .eq("id", item.id)
+          .single();
+
+        if (product) {
+          const newQuantity = Math.max(0, product.inventory_quantity - item.quantity);
+          await supabase
+            .from("products")
+            .update({ inventory_quantity: newQuantity })
+            .eq("id", item.id);
+        }
+      }
+
       // Clear cart
       clearCart(slug || "");
 
