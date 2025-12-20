@@ -222,6 +222,7 @@ export type Database = {
           is_active: boolean | null
           name: string
           price: number
+          procurement_price: number | null
           sku: string | null
           store_id: string
           updated_at: string
@@ -237,6 +238,7 @@ export type Database = {
           is_active?: boolean | null
           name: string
           price?: number
+          procurement_price?: number | null
           sku?: string | null
           store_id: string
           updated_at?: string
@@ -252,6 +254,7 @@ export type Database = {
           is_active?: boolean | null
           name?: string
           price?: number
+          procurement_price?: number | null
           sku?: string | null
           store_id?: string
           updated_at?: string

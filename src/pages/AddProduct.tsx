@@ -58,6 +58,7 @@ const AddProduct = () => {
     description: "",
     price: "",
     compareAtPrice: "",
+    procurementPrice: "",
     sku: "",
     inventoryQuantity: "0",
     category: "",
@@ -91,6 +92,7 @@ const AddProduct = () => {
           description: product.description || "",
           price: product.price.toString(),
           compareAtPrice: product.compare_at_price?.toString() || "",
+          procurementPrice: product.procurement_price?.toString() || "",
           sku: product.sku || "",
           inventoryQuantity: product.inventory_quantity.toString(),
           category: product.category || "",
@@ -263,6 +265,9 @@ const AddProduct = () => {
         compare_at_price: formData.compareAtPrice
           ? parseFloat(formData.compareAtPrice)
           : null,
+        procurement_price: formData.procurementPrice
+          ? parseFloat(formData.procurementPrice)
+          : 0,
         sku: formData.sku.trim() || null,
         inventory_quantity: parseInt(formData.inventoryQuantity) || 0,
         category: formData.category || "uncategorized",
@@ -504,9 +509,9 @@ const AddProduct = () => {
               Pricing
             </h2>
 
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <Label htmlFor="price">Price *</Label>
+                <Label htmlFor="price">Selling Price *</Label>
                 <div className="relative mt-1.5">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                     $
@@ -523,6 +528,29 @@ const AddProduct = () => {
                     className="pl-7"
                   />
                 </div>
+              </div>
+
+              <div>
+                <Label htmlFor="procurementPrice">Procurement Price</Label>
+                <div className="relative mt-1.5">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                    $
+                  </span>
+                  <Input
+                    id="procurementPrice"
+                    name="procurementPrice"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={formData.procurementPrice}
+                    onChange={handleInputChange}
+                    placeholder="0.00"
+                    className="pl-7"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Cost price for profit/loss reports
+                </p>
               </div>
 
               <div>
