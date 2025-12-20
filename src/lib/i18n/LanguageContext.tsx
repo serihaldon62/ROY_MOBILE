@@ -60,10 +60,22 @@ interface LanguageProviderProps {
 }
 
 export function LanguageProvider({ children }: LanguageProviderProps) {
-  const [language, setLanguageState] = useState<Language>('en');
+  const [language, setLanguageState] = useState<Language>(() => {
+    // Initialize from localStorage synchronously to prevent hydration mismatch
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('growglobal-language') as Language;
+      if (saved && ['en', 'hi', 'bn'].includes(saved)) {
+        return saved;
+      }
+    }
+    return 'en';
+  });
   const [isLoading, setIsLoading] = useState(true);
+  const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
+    if (initialized) return;
+    
     const initLanguage = async () => {
       // Check localStorage first
       const savedLanguage = localStorage.getItem('growglobal-language') as Language;
@@ -71,6 +83,7 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
       if (savedLanguage && ['en', 'hi', 'bn'].includes(savedLanguage)) {
         setLanguageState(savedLanguage);
         setIsLoading(false);
+        setInitialized(true);
         return;
       }
       
@@ -79,10 +92,11 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
       setLanguageState(detectedLanguage);
       localStorage.setItem('growglobal-language', detectedLanguage);
       setIsLoading(false);
+      setInitialized(true);
     };
 
     initLanguage();
-  }, []);
+  }, [initialized]);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
