@@ -36,6 +36,9 @@ interface UserSettings {
   whatsapp_phone_number: string;
   stripe_publishable_key: string;
   stripe_secret_key: string;
+  razorpay_key_id: string;
+  razorpay_key_secret: string;
+  preferred_payment_gateway: string;
   resend_api_key: string;
   notification_email: string;
   salesforce_client_id: string;
@@ -57,6 +60,9 @@ const Settings = () => {
     whatsapp_phone_number: "",
     stripe_publishable_key: "",
     stripe_secret_key: "",
+    razorpay_key_id: "",
+    razorpay_key_secret: "",
+    preferred_payment_gateway: "stripe",
     resend_api_key: "",
     notification_email: "",
     salesforce_client_id: "",
@@ -108,6 +114,9 @@ const Settings = () => {
           whatsapp_phone_number: data.whatsapp_phone_number || "",
           stripe_publishable_key: data.stripe_publishable_key || "",
           stripe_secret_key: data.stripe_secret_key || "",
+          razorpay_key_id: (data as any).razorpay_key_id || "",
+          razorpay_key_secret: (data as any).razorpay_key_secret || "",
+          preferred_payment_gateway: (data as any).preferred_payment_gateway || "stripe",
           resend_api_key: data.resend_api_key || "",
           notification_email: data.notification_email || "",
           salesforce_client_id: data.salesforce_client_id || "",
@@ -135,6 +144,9 @@ const Settings = () => {
         whatsapp_phone_number: settings.whatsapp_phone_number || null,
         stripe_publishable_key: settings.stripe_publishable_key || null,
         stripe_secret_key: settings.stripe_secret_key || null,
+        razorpay_key_id: settings.razorpay_key_id || null,
+        razorpay_key_secret: settings.razorpay_key_secret || null,
+        preferred_payment_gateway: settings.preferred_payment_gateway || "stripe",
         resend_api_key: settings.resend_api_key || null,
         notification_email: settings.notification_email || null,
         salesforce_client_id: settings.salesforce_client_id || null,
@@ -427,7 +439,7 @@ const Settings = () => {
           </div>
         </div>
 
-        {/* Stripe Integration */}
+        {/* Payment Gateway Selection */}
         <div className="bg-card rounded-xl border border-border p-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
@@ -436,17 +448,17 @@ const Settings = () => {
               </div>
               <div>
                 <h2 className="font-display font-semibold text-lg text-foreground">
-                  Stripe Payments
+                  Payment Gateway
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Accept payments securely with Stripe
+                  Configure your payment processor
                 </p>
               </div>
             </div>
-            {getIntegrationStatus("stripe_secret_key") ? (
+            {(getIntegrationStatus("stripe_secret_key") || getIntegrationStatus("razorpay_key_secret")) ? (
               <div className="flex items-center gap-1 text-primary text-sm">
                 <CheckCircle2 className="w-4 h-4" />
-                Connected
+                {settings.preferred_payment_gateway === "razorpay" ? "Razorpay" : "Stripe"} Connected
               </div>
             ) : (
               <div className="flex items-center gap-1 text-muted-foreground text-sm">
@@ -456,57 +468,154 @@ const Settings = () => {
             )}
           </div>
 
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="stripe_pk">Stripe Publishable Key</Label>
-              <Input
-                id="stripe_pk"
-                placeholder="pk_live_..."
-                value={settings.stripe_publishable_key}
-                onChange={(e) =>
-                  setSettings({ ...settings, stripe_publishable_key: e.target.value })
-                }
-                className="mt-1.5"
-              />
-            </div>
-            <div>
-              <Label htmlFor="stripe_sk">Stripe Secret Key</Label>
-              <div className="relative mt-1.5">
-                <Input
-                  id="stripe_sk"
-                  type={showSecrets.stripe ? "text" : "password"}
-                  placeholder="sk_live_..."
-                  value={settings.stripe_secret_key}
-                  onChange={(e) =>
-                    setSettings({ ...settings, stripe_secret_key: e.target.value })
-                  }
-                />
-                <button
-                  type="button"
-                  onClick={() => toggleSecret("stripe")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showSecrets.stripe ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1.5">
-                Get your API keys from{" "}
-                <a
-                  href="https://dashboard.stripe.com/apikeys"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline inline-flex items-center gap-1"
-                >
-                  Stripe Dashboard
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </p>
+          {/* Gateway Selector */}
+          <div className="mb-6">
+            <Label className="mb-3 block">Preferred Payment Gateway</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setSettings({ ...settings, preferred_payment_gateway: "stripe" })}
+                className={`p-4 rounded-xl border-2 transition-all text-left ${
+                  settings.preferred_payment_gateway === "stripe"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-muted-foreground"
+                }`}
+              >
+                <div className="font-semibold text-foreground mb-1">Stripe</div>
+                <div className="text-xs text-muted-foreground">Global payments, cards & wallets</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettings({ ...settings, preferred_payment_gateway: "razorpay" })}
+                className={`p-4 rounded-xl border-2 transition-all text-left ${
+                  settings.preferred_payment_gateway === "razorpay"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-muted-foreground"
+                }`}
+              >
+                <div className="font-semibold text-foreground mb-1">Razorpay</div>
+                <div className="text-xs text-muted-foreground">India-focused, UPI & cards</div>
+              </button>
             </div>
           </div>
+
+          {/* Stripe Settings */}
+          {settings.preferred_payment_gateway === "stripe" && (
+            <div className="space-y-4 p-4 bg-secondary/30 rounded-lg">
+              <h3 className="font-medium text-foreground flex items-center gap-2">
+                <CreditCard className="w-4 h-4" />
+                Stripe Configuration
+              </h3>
+              <div>
+                <Label htmlFor="stripe_pk">Stripe Publishable Key</Label>
+                <Input
+                  id="stripe_pk"
+                  placeholder="pk_live_..."
+                  value={settings.stripe_publishable_key}
+                  onChange={(e) =>
+                    setSettings({ ...settings, stripe_publishable_key: e.target.value })
+                  }
+                  className="mt-1.5"
+                />
+              </div>
+              <div>
+                <Label htmlFor="stripe_sk">Stripe Secret Key</Label>
+                <div className="relative mt-1.5">
+                  <Input
+                    id="stripe_sk"
+                    type={showSecrets.stripe ? "text" : "password"}
+                    placeholder="sk_live_..."
+                    value={settings.stripe_secret_key}
+                    onChange={(e) =>
+                      setSettings({ ...settings, stripe_secret_key: e.target.value })
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleSecret("stripe")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showSecrets.stripe ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  Get your API keys from{" "}
+                  <a
+                    href="https://dashboard.stripe.com/apikeys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline inline-flex items-center gap-1"
+                  >
+                    Stripe Dashboard
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Razorpay Settings */}
+          {settings.preferred_payment_gateway === "razorpay" && (
+            <div className="space-y-4 p-4 bg-secondary/30 rounded-lg">
+              <h3 className="font-medium text-foreground flex items-center gap-2">
+                <CreditCard className="w-4 h-4" />
+                Razorpay Configuration
+              </h3>
+              <div>
+                <Label htmlFor="razorpay_key_id">Razorpay Key ID</Label>
+                <Input
+                  id="razorpay_key_id"
+                  placeholder="rzp_live_..."
+                  value={settings.razorpay_key_id}
+                  onChange={(e) =>
+                    setSettings({ ...settings, razorpay_key_id: e.target.value })
+                  }
+                  className="mt-1.5"
+                />
+              </div>
+              <div>
+                <Label htmlFor="razorpay_key_secret">Razorpay Key Secret</Label>
+                <div className="relative mt-1.5">
+                  <Input
+                    id="razorpay_key_secret"
+                    type={showSecrets.razorpay ? "text" : "password"}
+                    placeholder="Enter your key secret"
+                    value={settings.razorpay_key_secret}
+                    onChange={(e) =>
+                      setSettings({ ...settings, razorpay_key_secret: e.target.value })
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleSecret("razorpay")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showSecrets.razorpay ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  Get your API keys from{" "}
+                  <a
+                    href="https://dashboard.razorpay.com/app/keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline inline-flex items-center gap-1"
+                  >
+                    Razorpay Dashboard
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Email Integration */}

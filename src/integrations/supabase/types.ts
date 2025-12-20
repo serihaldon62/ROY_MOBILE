@@ -460,6 +460,9 @@ export type Database = {
           created_at: string
           id: string
           notification_email: string | null
+          preferred_payment_gateway: string | null
+          razorpay_key_id: string | null
+          razorpay_key_secret: string | null
           resend_api_key: string | null
           salesforce_client_id: string | null
           salesforce_client_secret: string | null
@@ -477,6 +480,9 @@ export type Database = {
           created_at?: string
           id?: string
           notification_email?: string | null
+          preferred_payment_gateway?: string | null
+          razorpay_key_id?: string | null
+          razorpay_key_secret?: string | null
           resend_api_key?: string | null
           salesforce_client_id?: string | null
           salesforce_client_secret?: string | null
@@ -494,6 +500,9 @@ export type Database = {
           created_at?: string
           id?: string
           notification_email?: string | null
+          preferred_payment_gateway?: string | null
+          razorpay_key_id?: string | null
+          razorpay_key_secret?: string | null
           resend_api_key?: string | null
           salesforce_client_id?: string | null
           salesforce_client_secret?: string | null
