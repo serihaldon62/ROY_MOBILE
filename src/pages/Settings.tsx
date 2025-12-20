@@ -347,7 +347,7 @@ const Settings = () => {
                     <ol className="list-decimal list-inside space-y-1 ml-2">
                       <li>In your app's WhatsApp settings, click "Configure Webhooks"</li>
                       <li>Enter the Webhook URL (shown below)</li>
-                      <li>Enter verify token: <code className="bg-muted px-1 rounded">storecraft_verify_token</code></li>
+                      <li>Enter verify token: <code className="bg-muted px-1 rounded">growglobal_verify_token</code></li>
                       <li>Subscribe to "messages" webhook field</li>
                     </ol>
                   </div>

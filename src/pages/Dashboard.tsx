@@ -137,7 +137,7 @@ const Dashboard = () => {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="font-display text-2xl font-bold text-foreground">Dashboard</h1>
-              <p className="text-sm text-muted-foreground">{store?.name || "Welcome to StoreCraft"}</p>
+              <p className="text-sm text-muted-foreground">{store?.name || "Welcome to GrowGlobal"}</p>
             </div>
           <div className="flex items-center gap-3">
               {/* Publish Toggle */}
