@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { 
-  Store, 
+  Rocket, 
   LayoutDashboard, 
   Package, 
   ShoppingCart, 
@@ -23,7 +23,7 @@ interface DashboardSidebarProps {
 
 const sidebarItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-  { icon: Store, label: "Store Builder", href: "/builder" },
+  { icon: Rocket, label: "Store Builder", href: "/builder" },
   { icon: Package, label: "Products", href: "/products" },
   { icon: ShoppingCart, label: "Orders", href: "/orders" },
   { icon: BookOpen, label: "Ledger", href: "/ledger" },
@@ -40,7 +40,7 @@ export function DashboardSidebar({
 }: DashboardSidebarProps) {
   const location = useLocation();
   const currentPath = location.pathname;
-  const storeUrl = storeSlug ? `https://${storeSlug}.storecraft.app` : undefined;
+  const storeUrl = storeSlug ? `https://${storeSlug}.growglobal.cloud` : undefined;
 
   return (
     <aside className="w-64 bg-card border-r border-border hidden lg:flex flex-col">
@@ -48,10 +48,10 @@ export function DashboardSidebar({
       <div className="p-6 border-b border-border">
         <Link to="/" className="flex items-center gap-2">
           <div className="w-9 h-9 gradient-primary rounded-lg flex items-center justify-center shadow-soft">
-            <Store className="w-5 h-5 text-primary-foreground" />
+            <Rocket className="w-5 h-5 text-primary-foreground" />
           </div>
           <span className="font-display font-bold text-xl text-foreground">
-            Store<span className="text-gradient">Craft</span>
+            Grow<span className="text-gradient">Global</span>
           </span>
         </Link>
       </div>

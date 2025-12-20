@@ -8,59 +8,62 @@ import {
   Smartphone,
   Zap
 } from "lucide-react";
-
-const features = [
-  {
-    icon: MousePointer2,
-    title: "Drag & Drop Builder",
-    description: "Build beautiful storefronts without touching code. Simply drag sections and customize everything visually.",
-    color: "primary",
-  },
-  {
-    icon: Layers,
-    title: "Ready-Made Sections",
-    description: "Choose from dozens of pre-built sections: hero banners, product grids, testimonials, and more.",
-    color: "accent",
-  },
-  {
-    icon: MessageCircle,
-    title: "WhatsApp Bot Integration",
-    description: "Manage your store from WhatsApp. Add products, check orders, update inventory with simple commands.",
-    color: "primary",
-  },
-  {
-    icon: CreditCard,
-    title: "Stripe Payments",
-    description: "Accept payments globally with Stripe. Secure checkout, multiple currencies, and automatic receipts.",
-    color: "accent",
-  },
-  {
-    icon: Package,
-    title: "Inventory Management",
-    description: "Track stock levels, set alerts for low inventory, and manage variants like sizes and colors.",
-    color: "primary",
-  },
-  {
-    icon: BarChart3,
-    title: "Analytics Dashboard",
-    description: "Understand your customers with detailed analytics. Track sales, visitors, and conversion rates.",
-    color: "accent",
-  },
-  {
-    icon: Smartphone,
-    title: "Mobile Optimized",
-    description: "Every store is fully responsive. Your customers can shop seamlessly on any device.",
-    color: "primary",
-  },
-  {
-    icon: Zap,
-    title: "Lightning Fast",
-    description: "Built for speed. Fast loading stores that convert better and rank higher on search engines.",
-    color: "accent",
-  },
-];
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export const Features = () => {
+  const { t } = useLanguage();
+
+  const features = [
+    {
+      icon: MousePointer2,
+      title: t('featureDragDrop'),
+      description: t('featureDragDropDesc'),
+      color: "primary",
+    },
+    {
+      icon: Layers,
+      title: t('featureReadyMade'),
+      description: t('featureReadyMadeDesc'),
+      color: "accent",
+    },
+    {
+      icon: MessageCircle,
+      title: t('featureWhatsApp'),
+      description: t('featureWhatsAppDesc'),
+      color: "primary",
+    },
+    {
+      icon: CreditCard,
+      title: t('featureStripe'),
+      description: t('featureStripeDesc'),
+      color: "accent",
+    },
+    {
+      icon: Package,
+      title: t('featureInventory'),
+      description: t('featureInventoryDesc'),
+      color: "primary",
+    },
+    {
+      icon: BarChart3,
+      title: t('featureAnalytics'),
+      description: t('featureAnalyticsDesc'),
+      color: "accent",
+    },
+    {
+      icon: Smartphone,
+      title: t('featureMobile'),
+      description: t('featureMobileDesc'),
+      color: "primary",
+    },
+    {
+      icon: Zap,
+      title: t('featureFast'),
+      description: t('featureFastDesc'),
+      color: "accent",
+    },
+  ];
+
   return (
     <section id="features" className="py-24 bg-background relative overflow-hidden">
       {/* Background decoration */}
@@ -72,14 +75,14 @@ export const Features = () => {
         {/* Section header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
           <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
-            Features
+            {t('features')}
           </span>
           <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-4">
-            Everything You Need to{" "}
-            <span className="text-gradient">Sell Online</span>
+            {t('featuresTitle')}{" "}
+            <span className="text-gradient">{t('featuresTitleHighlight')}</span>
           </h2>
           <p className="text-lg text-muted-foreground">
-            From storefront builder to order management, we've got you covered with powerful features that are easy to use.
+            {t('featuresSubtitle')}
           </p>
         </div>
 
