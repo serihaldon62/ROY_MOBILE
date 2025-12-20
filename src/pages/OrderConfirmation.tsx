@@ -77,7 +77,7 @@ const OrderConfirmation = () => {
             className="text-white"
             style={{ backgroundColor: primaryColor }}
           >
-            <Link to={`/store/${slug}`}>
+            <Link to={`/${slug}`}>
               Continue Shopping
               <ArrowRight className="w-4 h-4 ml-2" />
             </Link>

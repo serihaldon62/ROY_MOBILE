@@ -261,7 +261,7 @@ const Storefront = () => {
                               style={{ backgroundColor: primaryColor }}
                               asChild
                             >
-                              <Link to={`/store/${slug}/checkout`}>
+                              <Link to={`/${slug}/checkout`}>
                                 Checkout
                                 <ArrowRight className="w-4 h-4 ml-2" />
                               </Link>
