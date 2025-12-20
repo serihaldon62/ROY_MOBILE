@@ -1,5 +1,5 @@
-import { useState, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,7 +39,7 @@ const categories = [
 
 interface ImageUpload {
   id: string;
-  file: File;
+  file?: File;
   preview: string;
   isHero: boolean;
   uploading?: boolean;
@@ -49,7 +49,9 @@ interface ImageUpload {
 const AddProduct = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { id: productId } = useParams<{ id: string }>();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isEditMode = Boolean(productId);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -64,6 +66,59 @@ const AddProduct = () => {
 
   const [images, setImages] = useState<ImageUpload[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoading, setIsLoading] = useState(isEditMode);
+
+  // Fetch existing product data when in edit mode
+  useEffect(() => {
+    if (isEditMode && productId) {
+      fetchProduct();
+    }
+  }, [productId]);
+
+  const fetchProduct = async () => {
+    try {
+      const { data: product, error } = await supabase
+        .from("products")
+        .select("*")
+        .eq("id", productId)
+        .single();
+
+      if (error) throw error;
+
+      if (product) {
+        setFormData({
+          name: product.name,
+          description: product.description || "",
+          price: product.price.toString(),
+          compareAtPrice: product.compare_at_price?.toString() || "",
+          sku: product.sku || "",
+          inventoryQuantity: product.inventory_quantity.toString(),
+          category: product.category || "",
+          isActive: product.is_active ?? true,
+        });
+
+        // Load existing images
+        if (product.images && product.images.length > 0) {
+          const existingImages: ImageUpload[] = product.images.map((url: string, index: number) => ({
+            id: crypto.randomUUID(),
+            preview: url,
+            url: url,
+            isHero: index === 0,
+          }));
+          setImages(existingImages);
+        }
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error loading product",
+        description: error.message,
+      });
+      navigate("/products");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -113,20 +168,29 @@ const AddProduct = () => {
     const sortedImages = [...images].sort((a, b) => (b.isHero ? 1 : 0) - (a.isHero ? 1 : 0));
 
     for (const image of sortedImages) {
-      const fileExt = image.file.name.split(".").pop();
-      const fileName = `${crypto.randomUUID()}.${fileExt}`;
+      // If image already has a URL (existing image), just use it
+      if (image.url) {
+        uploadedUrls.push(image.url);
+        continue;
+      }
 
-      const { error: uploadError, data } = await supabase.storage
-        .from("product-images")
-        .upload(fileName, image.file);
+      // Upload new images
+      if (image.file) {
+        const fileExt = image.file.name.split(".").pop();
+        const fileName = `${crypto.randomUUID()}.${fileExt}`;
 
-      if (uploadError) throw uploadError;
+        const { error: uploadError } = await supabase.storage
+          .from("product-images")
+          .upload(fileName, image.file);
 
-      const { data: urlData } = supabase.storage
-        .from("product-images")
-        .getPublicUrl(fileName);
+        if (uploadError) throw uploadError;
 
-      uploadedUrls.push(urlData.publicUrl);
+        const { data: urlData } = supabase.storage
+          .from("product-images")
+          .getPublicUrl(fileName);
+
+        uploadedUrls.push(urlData.publicUrl);
+      }
     }
 
     return uploadedUrls;
@@ -186,15 +250,13 @@ const AddProduct = () => {
         store = newStore;
       }
 
-      // Upload images
+      // Upload images (handles both new uploads and existing URLs)
       let imageUrls: string[] = [];
       if (images.length > 0) {
         imageUrls = await uploadImages();
       }
 
-      // Create product
-      const { error } = await supabase.from("products").insert({
-        store_id: store.id,
+      const productData = {
         name: formData.name.trim(),
         description: formData.description.trim() || null,
         price: parseFloat(formData.price),
@@ -206,26 +268,55 @@ const AddProduct = () => {
         category: formData.category || "uncategorized",
         is_active: formData.isActive,
         images: imageUrls,
-      });
+      };
 
-      if (error) throw error;
+      if (isEditMode && productId) {
+        // Update existing product
+        const { error } = await supabase
+          .from("products")
+          .update(productData)
+          .eq("id", productId);
 
-      toast({
-        title: "Product created!",
-        description: `${formData.name} has been added to your store.`,
-      });
+        if (error) throw error;
+
+        toast({
+          title: "Product updated!",
+          description: `${formData.name} has been updated.`,
+        });
+      } else {
+        // Create new product
+        const { error } = await supabase.from("products").insert({
+          store_id: store.id,
+          ...productData,
+        });
+
+        if (error) throw error;
+
+        toast({
+          title: "Product created!",
+          description: `${formData.name} has been added to your store.`,
+        });
+      }
 
       navigate("/products");
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error creating product",
+        title: isEditMode ? "Error updating product" : "Error creating product",
         description: error.message,
       });
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-muted flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-muted">
@@ -241,7 +332,7 @@ const AddProduct = () => {
             </Button>
             <div className="h-6 w-px bg-border" />
             <h1 className="font-display text-xl font-semibold text-foreground">
-              Add New Product
+              {isEditMode ? "Edit Product" : "Add New Product"}
             </h1>
           </div>
           <div className="flex items-center gap-3">
@@ -258,6 +349,8 @@ const AddProduct = () => {
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   Saving...
                 </>
+              ) : isEditMode ? (
+                "Update Product"
               ) : (
                 "Save Product"
               )}
