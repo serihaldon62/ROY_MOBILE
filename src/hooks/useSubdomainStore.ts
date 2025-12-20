@@ -9,7 +9,7 @@ interface SubdomainResult {
 // Configure your parent domain here
 const PARENT_DOMAINS = [
   "growglobal.cloud",
-  "storecraft.app", // fallback
+  "lovable.app", // fallback for Lovable preview
   "localhost", // for local development
 ];
 

@@ -184,7 +184,7 @@ async function handleProductsCommand(storeId: string) {
 
 // Handle /help command
 function handleHelpCommand() {
-  return `🤖 *StoreCraft Bot Commands*
+  return `🤖 *GrowGlobal Bot Commands*
 
 📦 */orders* - View recent orders
 📊 */inventory* - Check inventory levels
@@ -208,7 +208,7 @@ const handler = async (req: Request): Promise<Response> => {
     const challenge = url.searchParams.get("hub.challenge");
 
     // Verify token should match what you set in Meta dashboard
-    const verifyToken = Deno.env.get("WHATSAPP_VERIFY_TOKEN") || "storecraft_verify_token";
+    const verifyToken = Deno.env.get("WHATSAPP_VERIFY_TOKEN") || "growglobal_verify_token";
     
     if (mode === "subscribe" && token === verifyToken) {
       console.log("Webhook verified successfully");
@@ -273,7 +273,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (!store) {
       await sendWhatsAppMessage(
         fromNumber,
-        "❌ No store found. Please create a store first at StoreCraft.",
+        "❌ No store found. Please create a store first at GrowGlobal.",
         accessToken,
         phoneNumberId
       );
@@ -296,7 +296,7 @@ const handler = async (req: Request): Promise<Response> => {
     } else if (messageText.startsWith("/help") || messageText === "hi" || messageText === "hello") {
       response = handleHelpCommand();
     } else {
-      response = `👋 Hello! I'm your StoreCraft assistant.\n\nType */help* to see available commands.`;
+      response = `👋 Hello! I'm your GrowGlobal assistant.\n\nType */help* to see available commands.`;
     }
 
     // Send response

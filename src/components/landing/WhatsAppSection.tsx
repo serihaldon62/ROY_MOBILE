@@ -73,7 +73,7 @@ export const WhatsAppSection = () => {
                         <MessageCircle className="w-5 h-5 text-primary-foreground" />
                       </div>
                       <div>
-                        <p className="font-semibold text-primary-foreground text-sm">StoreCraft Bot</p>
+                        <p className="font-semibold text-primary-foreground text-sm">GrowGlobal Bot</p>
                         <p className="text-xs text-primary-foreground/70">online</p>
                       </div>
                     </div>

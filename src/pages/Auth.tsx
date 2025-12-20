@@ -3,7 +3,7 @@ import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Store, ArrowLeft, Mail, Lock, User } from "lucide-react";
+import { Rocket, ArrowLeft, Mail, Lock, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -25,19 +25,36 @@ const Auth = () => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (session?.user) {
-          navigate("/dashboard");
+          // Check if user has a store with completed onboarding
+          setTimeout(() => {
+            checkOnboardingStatus(session.user.id);
+          }, 0);
         }
       }
     );
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        navigate("/dashboard");
+        checkOnboardingStatus(session.user.id);
       }
     });
 
     return () => subscription.unsubscribe();
   }, [navigate]);
+
+  const checkOnboardingStatus = async (userId: string) => {
+    const { data: store } = await supabase
+      .from("stores")
+      .select("onboarding_completed")
+      .eq("user_id", userId)
+      .maybeSingle();
+    
+    if (!store || !store.onboarding_completed) {
+      navigate("/onboarding");
+    } else {
+      navigate("/dashboard");
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +66,7 @@ const Auth = () => {
           email: formData.email,
           password: formData.password,
           options: {
-            emailRedirectTo: `${window.location.origin}/dashboard`,
+            emailRedirectTo: `${window.location.origin}/onboarding`,
             data: {
               full_name: formData.name,
             }
@@ -60,7 +77,7 @@ const Auth = () => {
         
         toast({
           title: "Account created!",
-          description: "Redirecting to your dashboard...",
+          description: "Let's set up your store...",
         });
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -72,7 +89,7 @@ const Auth = () => {
         
         toast({
           title: "Welcome back!",
-          description: "Redirecting to your dashboard...",
+          description: "Redirecting...",
         });
       }
     } catch (error: any) {
@@ -92,7 +109,7 @@ const Auth = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/dashboard`
+          redirectTo: `${window.location.origin}/onboarding`
         }
       });
       
@@ -124,10 +141,10 @@ const Auth = () => {
           {/* Logo */}
           <div className="flex items-center gap-2 mb-8">
             <div className="w-10 h-10 gradient-primary rounded-xl flex items-center justify-center shadow-glow">
-              <Store className="w-5 h-5 text-primary-foreground" />
+              <Rocket className="w-5 h-5 text-primary-foreground" />
             </div>
             <span className="font-display font-bold text-2xl text-foreground">
-              Store<span className="text-gradient">Craft</span>
+              Grow<span className="text-gradient">Global</span>
             </span>
           </div>
 
@@ -268,13 +285,13 @@ const Auth = () => {
 
         <div className="relative z-10 text-center max-w-md">
           <div className="w-20 h-20 rounded-2xl bg-primary-foreground/20 flex items-center justify-center mx-auto mb-8 animate-float">
-            <Store className="w-10 h-10 text-primary-foreground" />
+            <Rocket className="w-10 h-10 text-primary-foreground" />
           </div>
           <h2 className="font-display text-3xl font-bold text-primary-foreground mb-4">
             Build. Launch. Grow.
           </h2>
           <p className="text-primary-foreground/80 text-lg">
-            Join thousands of entrepreneurs who have launched their online stores with StoreCraft.
+            Join thousands of entrepreneurs who have launched their online stores with GrowGlobal.
           </p>
           
           {/* Stats */}
@@ -284,7 +301,7 @@ const Auth = () => {
               <p className="text-primary-foreground/60 text-sm">Stores</p>
             </div>
             <div>
-              <p className="font-display text-3xl font-bold text-primary-foreground">$2M+</p>
+              <p className="font-display text-3xl font-bold text-primary-foreground">₹2Cr+</p>
               <p className="text-primary-foreground/60 text-sm">Processed</p>
             </div>
             <div>

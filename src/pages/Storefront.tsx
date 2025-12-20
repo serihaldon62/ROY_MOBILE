@@ -412,7 +412,7 @@ const Storefront = () => {
         <footer className="border-t border-border py-8">
           <div className="container mx-auto px-4 text-center">
             <p className="text-sm text-muted-foreground">
-              © {new Date().getFullYear()} {store.name}. Powered by QuickStore.AI
+              © {new Date().getFullYear()} {store.name}. Powered by GrowGlobal
             </p>
           </div>
         </footer>
