@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { SubdomainRouter } from "@/components/SubdomainRouter";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -30,27 +31,29 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/builder" element={<Builder />} />
-            <Route path="/products" element={<Products />} />
-            <Route path="/products/new" element={<AddProduct />} />
-            <Route path="/products/gallery" element={<ProductGallery />} />
-            <Route path="/products/:id/edit" element={<AddProduct />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/orders" element={<Orders />} />
-            <Route path="/onboarding" element={<Onboarding />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/ledger" element={<Ledger />} />
-            {/* Public storefront routes */}
-            <Route path="/store/:slug" element={<Storefront />} />
-            <Route path="/store/:slug/checkout" element={<Checkout />} />
-            <Route path="/store/:slug/order-confirmation" element={<OrderConfirmation />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <SubdomainRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/builder" element={<Builder />} />
+              <Route path="/products" element={<Products />} />
+              <Route path="/products/new" element={<AddProduct />} />
+              <Route path="/products/gallery" element={<ProductGallery />} />
+              <Route path="/products/:id/edit" element={<AddProduct />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/orders" element={<Orders />} />
+              <Route path="/onboarding" element={<Onboarding />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/ledger" element={<Ledger />} />
+              {/* Public storefront routes */}
+              <Route path="/store/:slug" element={<Storefront />} />
+              <Route path="/store/:slug/checkout" element={<Checkout />} />
+              <Route path="/store/:slug/order-confirmation" element={<OrderConfirmation />} />
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </SubdomainRouter>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
