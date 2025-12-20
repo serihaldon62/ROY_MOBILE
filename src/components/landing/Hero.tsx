@@ -1,8 +1,11 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Sparkles, MessageCircle, CreditCard } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export const Hero = () => {
+  const { t } = useLanguage();
+
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden gradient-hero pt-16">
       {/* Background decorations */}
@@ -17,32 +20,31 @@ export const Hero = () => {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-8 animate-fade-in">
             <Sparkles className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-primary">Launch your store in minutes</span>
+            <span className="text-sm font-medium text-primary">{t('heroLaunchBadge')}</span>
           </div>
 
           {/* Headline */}
           <h1 className="font-display text-5xl md:text-6xl lg:text-7xl font-bold text-foreground mb-6 animate-slide-up">
-            Build Your Dream Store,{" "}
-            <span className="text-gradient">No Code Required</span>
+            {t('heroHeadline')}{" "}
+            <span className="text-gradient">{t('heroHeadlineHighlight')}</span>
           </h1>
 
           {/* Subheadline */}
           <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto mb-10 animate-slide-up" style={{ animationDelay: "0.1s" }}>
-            Drag, drop, and launch your online store with WhatsApp integration. 
-            Manage orders, inventory, and customers from your phone.
+            {t('heroSubheadline')}
           </p>
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 animate-slide-up" style={{ animationDelay: "0.2s" }}>
             <Button variant="hero" size="xl" asChild>
               <Link to="/onboarding">
-                Create Your Store
+                {t('heroCreateStore')}
                 <ArrowRight className="w-5 h-5" />
               </Link>
             </Button>
             <Button variant="glass" size="xl" asChild>
               <Link to="#demo">
-                Watch Demo
+                {t('heroWatchDemo')}
               </Link>
             </Button>
           </div>
@@ -51,15 +53,15 @@ export const Hero = () => {
           <div className="flex flex-wrap items-center justify-center gap-3 animate-slide-up" style={{ animationDelay: "0.3s" }}>
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-card shadow-card">
               <MessageCircle className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-foreground">WhatsApp Bot</span>
+              <span className="text-sm font-medium text-foreground">{t('heroWhatsAppBot')}</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-card shadow-card">
               <CreditCard className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-foreground">Stripe Payments</span>
+              <span className="text-sm font-medium text-foreground">{t('heroStripePayments')}</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-card shadow-card">
               <Sparkles className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-foreground">Drag & Drop Builder</span>
+              <span className="text-sm font-medium text-foreground">{t('heroDragDrop')}</span>
             </div>
           </div>
         </div>
@@ -78,7 +80,7 @@ export const Hero = () => {
                 </div>
                 <div className="flex-1 mx-4">
                   <div className="bg-background rounded-md px-4 py-1.5 text-sm text-muted-foreground max-w-md mx-auto">
-                    yourstore.storecraft.app
+                    yourstore.growglobal.cloud
                   </div>
                 </div>
               </div>
@@ -89,8 +91,8 @@ export const Hero = () => {
                     <div className="w-16 h-16 gradient-primary rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-glow">
                       <Sparkles className="w-8 h-8 text-primary-foreground" />
                     </div>
-                    <p className="text-lg font-medium text-foreground mb-2">Your Store Preview</p>
-                    <p className="text-sm text-muted-foreground">Drag and drop to customize</p>
+                    <p className="text-lg font-medium text-foreground mb-2">{t('heroYourStorePreview')}</p>
+                    <p className="text-sm text-muted-foreground">{t('heroDragToCustomize')}</p>
                   </div>
                 </div>
               </div>
@@ -103,8 +105,8 @@ export const Hero = () => {
                   <MessageCircle className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-foreground">New Order</p>
-                  <p className="text-xs text-muted-foreground">via WhatsApp</p>
+                  <p className="text-xs font-medium text-foreground">{t('heroNewOrder')}</p>
+                  <p className="text-xs text-muted-foreground">{t('heroViaWhatsApp')}</p>
                 </div>
               </div>
             </div>
@@ -115,8 +117,8 @@ export const Hero = () => {
                   <CreditCard className="w-5 h-5 text-accent" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-foreground">$249.00</p>
-                  <p className="text-xs text-muted-foreground">Payment received</p>
+                  <p className="text-xs font-medium text-foreground">₹24,900</p>
+                  <p className="text-xs text-muted-foreground">{t('heroPaymentReceived')}</p>
                 </div>
               </div>
             </div>

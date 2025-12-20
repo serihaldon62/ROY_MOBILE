@@ -1,33 +1,36 @@
-import { Store } from "lucide-react";
+import { Rocket } from "lucide-react";
 import { Link } from "react-router-dom";
-
-const footerLinks = {
-  Product: [
-    { label: "Features", href: "#features" },
-    { label: "Pricing", href: "#pricing" },
-    { label: "WhatsApp Bot", href: "#whatsapp" },
-    { label: "Templates", href: "#" },
-  ],
-  Company: [
-    { label: "About", href: "#" },
-    { label: "Blog", href: "#" },
-    { label: "Careers", href: "#" },
-    { label: "Contact", href: "#" },
-  ],
-  Support: [
-    { label: "Help Center", href: "#" },
-    { label: "Documentation", href: "#" },
-    { label: "API Reference", href: "#" },
-    { label: "Status", href: "#" },
-  ],
-  Legal: [
-    { label: "Privacy Policy", href: "#" },
-    { label: "Terms of Service", href: "#" },
-    { label: "Cookie Policy", href: "#" },
-  ],
-};
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export const Footer = () => {
+  const { t } = useLanguage();
+
+  const footerLinks = {
+    [t('footerProduct')]: [
+      { label: t('features'), href: "#features" },
+      { label: t('pricing'), href: "#pricing" },
+      { label: t('whatsappBot'), href: "#whatsapp" },
+      { label: t('footerTemplates'), href: "#" },
+    ],
+    [t('footerCompany')]: [
+      { label: t('footerAbout'), href: "#" },
+      { label: t('footerBlog'), href: "#" },
+      { label: t('footerCareers'), href: "#" },
+      { label: t('footerContact'), href: "#" },
+    ],
+    [t('footerSupport')]: [
+      { label: t('footerHelpCenter'), href: "#" },
+      { label: t('footerDocumentation'), href: "#" },
+      { label: t('footerApiReference'), href: "#" },
+      { label: t('footerStatus'), href: "#" },
+    ],
+    [t('footerLegal')]: [
+      { label: t('footerPrivacyPolicy'), href: "#" },
+      { label: t('footerTermsOfService'), href: "#" },
+      { label: t('footerCookiePolicy'), href: "#" },
+    ],
+  };
+
   return (
     <footer className="bg-foreground text-primary-foreground py-16">
       <div className="container mx-auto px-4">
@@ -36,14 +39,14 @@ export const Footer = () => {
           <div className="lg:col-span-2">
             <Link to="/" className="flex items-center gap-2 mb-4">
               <div className="w-9 h-9 gradient-primary rounded-lg flex items-center justify-center">
-                <Store className="w-5 h-5 text-primary-foreground" />
+                <Rocket className="w-5 h-5 text-primary-foreground" />
               </div>
               <span className="font-display font-bold text-xl">
-                StoreCraft
+                GrowGlobal
               </span>
             </Link>
             <p className="text-primary-foreground/60 text-sm max-w-xs">
-              Build your dream store with drag-and-drop simplicity. Manage orders via WhatsApp.
+              {t('footerDescription')}
             </p>
           </div>
 
@@ -70,7 +73,7 @@ export const Footer = () => {
         {/* Bottom bar */}
         <div className="pt-8 border-t border-primary-foreground/10 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-sm text-primary-foreground/60">
-            © {new Date().getFullYear()} StoreCraft. All rights reserved.
+            © {new Date().getFullYear()} GrowGlobal. {t('footerAllRightsReserved')}
           </p>
           <div className="flex items-center gap-6">
             <a href="#" className="text-primary-foreground/60 hover:text-primary-foreground transition-colors">

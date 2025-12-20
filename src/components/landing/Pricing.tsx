@@ -1,83 +1,86 @@
 import { Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-
-const plans = [
-  {
-    name: "Starter",
-    price: "Free",
-    period: "forever",
-    description: "Perfect to try out StoreCraft",
-    features: [
-      "1 Store",
-      "Up to 2 Products",
-      "Basic Analytics",
-      "WhatsApp Notifications",
-      "Stripe Checkout",
-      "Community Support",
-    ],
-    cta: "Start Free",
-    popular: false,
-  },
-  {
-    name: "Growth",
-    price: "$5.99",
-    period: "/month per 10 products",
-    description: "Scale your store as you grow",
-    features: [
-      "Unlimited Stores",
-      "10 Products included",
-      "+$5.99/10 more products",
-      "Advanced Analytics",
-      "WhatsApp Bot Commands",
-      "Priority Support",
-      "Custom Domain",
-      "Remove StoreCraft Badge",
-    ],
-    cta: "Start Growing",
-    popular: true,
-  },
-  {
-    name: "Enterprise",
-    price: "Custom",
-    period: "contact us",
-    description: "For high-volume sellers",
-    features: [
-      "Unlimited Everything",
-      "Dedicated Account Manager",
-      "API Access",
-      "White-label Solution",
-      "SLA Guarantee",
-      "Custom Integrations",
-      "Phone Support",
-      "Training & Onboarding",
-    ],
-    cta: "Contact Sales",
-    popular: false,
-  },
-];
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export const Pricing = () => {
+  const { t } = useLanguage();
+
+  const plans = [
+    {
+      name: t('pricingStarter'),
+      price: t('pricingFree'),
+      period: t('pricingForever'),
+      description: t('pricingStarterDesc'),
+      features: [
+        t('pricing1Store'),
+        t('pricingUpTo2Products'),
+        t('pricingBasicAnalytics'),
+        t('pricingWhatsAppNotifications'),
+        t('pricingStripeCheckout'),
+        t('pricingCommunitySupport'),
+      ],
+      cta: t('pricingStartFree'),
+      popular: false,
+    },
+    {
+      name: t('pricingGrowth'),
+      price: "₹499",
+      period: t('pricingMonth'),
+      description: t('pricingGrowthDesc'),
+      features: [
+        t('pricingUnlimitedStores'),
+        t('pricing10ProductsIncluded'),
+        t('pricingMore10Products'),
+        t('pricingAdvancedAnalytics'),
+        t('pricingWhatsAppBotCommands'),
+        t('pricingPrioritySupport'),
+        t('pricingCustomDomain'),
+        t('pricingRemoveBadge'),
+      ],
+      cta: t('pricingStartGrowing'),
+      popular: true,
+    },
+    {
+      name: t('pricingEnterprise'),
+      price: t('pricingCustom'),
+      period: t('pricingContactUs'),
+      description: t('pricingEnterpriseDesc'),
+      features: [
+        t('pricingUnlimitedEverything'),
+        t('pricingDedicatedManager'),
+        t('pricingApiAccess'),
+        t('pricingWhiteLabel'),
+        t('pricingSlaGuarantee'),
+        t('pricingCustomIntegrations'),
+        t('pricingPhoneSupport'),
+        t('pricingTrainingOnboarding'),
+      ],
+      cta: t('pricingContactSales'),
+      popular: false,
+    },
+  ];
+
   return (
     <section id="pricing" className="py-24 bg-background relative overflow-hidden">
       <div className="container mx-auto px-4">
         {/* Section header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
           <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
-            Pricing
+            {t('pricing')}
           </span>
           <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-4">
-            Start Free,{" "}
-            <span className="text-gradient">Scale as You Grow</span>
+            {t('pricingTitle')}{" "}
+            <span className="text-gradient">{t('pricingTitleHighlight')}</span>
           </h2>
           <p className="text-lg text-muted-foreground">
-            No credit card required. Only pay when you need more products.
+            {t('pricingSubtitle')}
           </p>
         </div>
 
         {/* Pricing cards */}
         <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-          {plans.map((plan, index) => (
+          {plans.map((plan) => (
             <div
               key={plan.name}
               className={`relative p-8 rounded-2xl transition-all duration-300 ${
@@ -89,7 +92,7 @@ export const Pricing = () => {
               {plan.popular && (
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full gradient-primary text-primary-foreground text-sm font-medium flex items-center gap-1.5 shadow-glow">
                   <Sparkles className="w-4 h-4" />
-                  Most Popular
+                  {t('pricingMostPopular')}
                 </div>
               )}
 
@@ -140,13 +143,13 @@ export const Pricing = () => {
         {/* FAQ teaser */}
         <div className="mt-16 text-center">
           <p className="text-muted-foreground">
-            Have questions?{" "}
+            {t('pricingFaq')}{" "}
             <a href="#" className="text-primary hover:underline font-medium">
-              Check our FAQ
+              {t('pricingCheckFaq')}
             </a>{" "}
-            or{" "}
+            {t('pricingOr')}{" "}
             <a href="#" className="text-primary hover:underline font-medium">
-              contact support
+              {t('pricingContactSupport')}
             </a>
           </p>
         </div>
