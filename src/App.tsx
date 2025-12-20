@@ -15,6 +15,9 @@ import Settings from "./pages/Settings";
 import Orders from "./pages/Orders";
 import Onboarding from "./pages/Onboarding";
 import Analytics from "./pages/Analytics";
+import Storefront from "./pages/Storefront";
+import Checkout from "./pages/Checkout";
+import OrderConfirmation from "./pages/OrderConfirmation";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -39,6 +42,10 @@ const App = () => (
             <Route path="/orders" element={<Orders />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/analytics" element={<Analytics />} />
+            {/* Public storefront routes */}
+            <Route path="/store/:slug" element={<Storefront />} />
+            <Route path="/store/:slug/checkout" element={<Checkout />} />
+            <Route path="/store/:slug/order-confirmation" element={<OrderConfirmation />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

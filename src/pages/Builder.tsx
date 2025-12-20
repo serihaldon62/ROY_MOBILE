@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Store,
   ArrowLeft,
@@ -12,27 +13,18 @@ import {
   Tablet,
   Smartphone,
   Plus,
-  Layout,
-  ShoppingBag,
-  Star,
-  Type,
-  Image,
-  MessageSquare,
+  Palette,
+  Layers,
+  ExternalLink,
+  Globe,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { DraggableSection } from "@/components/builder/DraggableSection";
 import { SectionSettings, SectionContent } from "@/components/builder/SectionSettings";
 import { StorefrontPreview } from "@/components/builder/StorefrontPreview";
+import { SECTION_TEMPLATES, SECTION_CATEGORIES, SectionTemplate } from "@/components/builder/SectionTemplates";
+import { ThemeCustomizer, defaultThemeSettings, ThemeSettings } from "@/components/builder/ThemeCustomizer";
 import { supabase } from "@/integrations/supabase/client";
-
-const sectionTypes = [
-  { id: "hero", icon: Layout, label: "Hero Banner" },
-  { id: "products", icon: ShoppingBag, label: "Product Grid" },
-  { id: "featured", icon: Star, label: "Featured Product" },
-  { id: "text", icon: Type, label: "Text Block" },
-  { id: "image", icon: Image, label: "Image Gallery" },
-  { id: "testimonials", icon: MessageSquare, label: "Testimonials" },
-];
 
 interface Section {
   id: string;
@@ -63,6 +55,9 @@ const Builder = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [store, setStore] = useState<StoreData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sidebarTab, setSidebarTab] = useState<"sections" | "theme">("sections");
+  const [themeSettings, setThemeSettings] = useState<ThemeSettings>(defaultThemeSettings);
+  const [selectedCategory, setSelectedCategory] = useState<string>("essential");
 
   useEffect(() => {
     const fetchStore = async () => {
@@ -82,9 +77,10 @@ const Builder = () => {
       if (storeData) {
         setStore(storeData);
         
-        // Load saved sections from theme_config if available
-        if (storeData.theme_config && typeof storeData.theme_config === 'object' && 'sections' in storeData.theme_config) {
-          const config = storeData.theme_config as { sections?: Section[] };
+        // Load saved sections and theme from theme_config if available
+        if (storeData.theme_config && typeof storeData.theme_config === 'object') {
+          const config = storeData.theme_config as { sections?: Section[]; theme?: ThemeSettings };
+          
           if (Array.isArray(config.sections) && config.sections.length > 0) {
             setSections(config.sections);
           } else {
@@ -104,6 +100,12 @@ const Builder = () => {
               { id: "3", type: "testimonials", label: "Testimonials" },
             ]);
           }
+
+          if (config.theme) {
+            setThemeSettings(config.theme);
+          } else if (storeData.primary_color) {
+            setThemeSettings({ ...defaultThemeSettings, primaryColor: storeData.primary_color });
+          }
         } else {
           // Initialize with default sections using real store data
           setSections([
@@ -120,6 +122,10 @@ const Builder = () => {
             { id: "2", type: "products", label: "Product Grid" },
             { id: "3", type: "testimonials", label: "Testimonials" },
           ]);
+          
+          if (storeData.primary_color) {
+            setThemeSettings({ ...defaultThemeSettings, primaryColor: storeData.primary_color });
+          }
         }
       }
       setLoading(false);
@@ -128,16 +134,17 @@ const Builder = () => {
     fetchStore();
   }, []);
 
-  const addSection = (type: string, label: string) => {
+  const addSection = (template: SectionTemplate) => {
     const newSection: Section = {
       id: Date.now().toString(),
-      type,
-      label,
+      type: template.type,
+      label: template.label,
+      content: template.defaultContent,
     };
     setSections([...sections, newSection]);
     toast({
       title: "Section added",
-      description: `${label} has been added to your store.`,
+      description: `${template.label} has been added to your store.`,
     });
   };
 
@@ -210,10 +217,16 @@ const Builder = () => {
     }
 
     try {
+      const themeConfig = { 
+        sections: JSON.parse(JSON.stringify(sections)),
+        theme: JSON.parse(JSON.stringify(themeSettings))
+      };
+
       const { error } = await supabase
         .from("stores")
         .update({
-          theme_config: { sections: JSON.parse(JSON.stringify(sections)) },
+          theme_config: themeConfig,
+          primary_color: themeSettings.primaryColor,
         })
         .eq("id", store.id);
 
@@ -239,6 +252,8 @@ const Builder = () => {
   };
 
   const selectedSection = sections.find((s) => s.id === selectedSectionId);
+  const filteredTemplates = SECTION_TEMPLATES.filter((t) => t.category === selectedCategory);
+  const storeUrl = store?.slug ? `${window.location.origin}/store/${store.slug}` : null;
 
   if (loading) {
     return (
@@ -315,6 +330,15 @@ const Builder = () => {
               <Redo className="w-4 h-4" />
             </Button>
             <div className="h-6 w-px bg-border mx-2" />
+            {storeUrl && store?.is_published && (
+              <Button variant="outline" size="sm" asChild>
+                <a href={storeUrl} target="_blank" rel="noopener noreferrer">
+                  <Globe className="w-4 h-4 mr-2" />
+                  View Live
+                  <ExternalLink className="w-3 h-3 ml-1" />
+                </a>
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={() => setShowPreview(true)}>
               <Eye className="w-4 h-4 mr-2" />
               Preview
@@ -327,32 +351,77 @@ const Builder = () => {
         </header>
 
         <div className="flex-1 flex">
-          {/* Sidebar - Sections Library */}
-          <aside className="w-72 bg-card border-r border-border overflow-y-auto">
-            <div className="p-4 border-b border-border">
-              <h2 className="font-semibold text-foreground">Add Sections</h2>
-              <p className="text-xs text-muted-foreground mt-1">Click to add, drag to reorder</p>
-            </div>
-            <div className="p-4 grid grid-cols-2 gap-3">
-              {sectionTypes.map((section) => (
-                <button
-                  key={section.id}
-                  onClick={() => addSection(section.id, section.label)}
-                  className="flex flex-col items-center gap-2 p-4 rounded-lg border border-border bg-background hover:border-primary/50 hover:shadow-soft transition-all duration-200 group"
-                >
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                    <section.icon className="w-5 h-5 text-primary" />
+          {/* Left Sidebar - Sections Library & Theme */}
+          <aside className="w-80 bg-card border-r border-border flex flex-col">
+            <Tabs value={sidebarTab} onValueChange={(v) => setSidebarTab(v as "sections" | "theme")} className="flex flex-col flex-1">
+              <TabsList className="w-full grid grid-cols-2 m-2">
+                <TabsTrigger value="sections" className="gap-1.5">
+                  <Layers className="w-4 h-4" />
+                  Sections
+                </TabsTrigger>
+                <TabsTrigger value="theme" className="gap-1.5">
+                  <Palette className="w-4 h-4" />
+                  Theme
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="sections" className="flex-1 overflow-auto m-0 p-0">
+                {/* Category Pills */}
+                <div className="p-3 border-b border-border">
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {SECTION_CATEGORIES.map((cat) => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setSelectedCategory(cat.id)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+                          selectedCategory === cat.id
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                        }`}
+                      >
+                        <cat.icon className="w-3 h-3" />
+                        {cat.label}
+                      </button>
+                    ))}
                   </div>
-                  <span className="text-xs font-medium text-foreground text-center">
-                    {section.label}
-                  </span>
-                </button>
-              ))}
-            </div>
+                </div>
+
+                {/* Section Templates */}
+                <div className="p-3 space-y-2">
+                  {filteredTemplates.map((template) => (
+                    <button
+                      key={template.id}
+                      onClick={() => addSection(template)}
+                      className="w-full flex items-start gap-3 p-3 rounded-lg border border-border bg-background hover:border-primary/50 hover:shadow-soft transition-all duration-200 text-left group"
+                    >
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:bg-primary/20 transition-colors">
+                        <template.icon className="w-5 h-5 text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm text-foreground">
+                          {template.label}
+                        </p>
+                        <p className="text-xs text-muted-foreground line-clamp-2">
+                          {template.description}
+                        </p>
+                      </div>
+                      <Plus className="w-4 h-4 text-muted-foreground group-hover:text-primary flex-shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="theme" className="flex-1 overflow-auto m-0 p-4">
+                <ThemeCustomizer 
+                  settings={themeSettings} 
+                  onUpdate={setThemeSettings} 
+                />
+              </TabsContent>
+            </Tabs>
           </aside>
 
           {/* Canvas */}
-          <main className="flex-1 p-8 overflow-auto">
+          <main className="flex-1 p-6 overflow-auto bg-muted/50">
             <div
               className="mx-auto transition-all duration-300 bg-background rounded-xl shadow-elevated overflow-hidden"
               style={{ maxWidth: viewportWidth[viewport] }}
@@ -366,10 +435,10 @@ const Builder = () => {
                         <Plus className="w-8 h-8 text-primary" />
                       </div>
                       <p className="text-lg font-medium text-foreground mb-2">
-                        Add your first section
+                        Start building your store
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Choose from the sidebar to get started
+                        Add sections from the left panel
                       </p>
                     </div>
                   </div>
