@@ -40,17 +40,20 @@ export function StoreUrlBanner({
   const [savingDomain, setSavingDomain] = useState(false);
   const [newCustomDomain, setNewCustomDomain] = useState(customDomain || "");
   
+  // Base domain for store URLs
+  const BASE_DOMAIN = "growglobal.cloud";
+  
   // Generate the store URLs
-  const getSubdomainUrl = () => {
+  const getStoreUrl = () => {
     if (domainVerified && customDomain) {
       return `https://${customDomain}`;
     }
-    // The desired subdomain format
-    return `https://${storeSlug}.growglobal.cloud`;
+    // Path-based URL on growglobal.cloud
+    return `https://${BASE_DOMAIN}/store/${storeSlug}`;
   };
 
   const getPreviewUrl = () => {
-    // Path-based URL that works in the current environment
+    // For preview in Lovable, use current origin
     return `${window.location.origin}/store/${storeSlug}`;
   };
 
@@ -58,15 +61,15 @@ export function StoreUrlBanner({
     if (domainVerified && customDomain) {
       return customDomain;
     }
-    return `${storeSlug}.growglobal.cloud`;
+    return `${BASE_DOMAIN}/store/${storeSlug}`;
   };
 
-  const subdomainUrl = getSubdomainUrl();
+  const storeUrl = getStoreUrl();
   const previewUrl = getPreviewUrl();
   const displayUrl = getDisplayUrl();
   
   const copyUrl = () => {
-    navigator.clipboard.writeText(subdomainUrl);
+    navigator.clipboard.writeText(storeUrl);
     setCopied(true);
     toast.success("Store URL copied to clipboard!");
     setTimeout(() => setCopied(false), 2000);
