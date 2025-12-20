@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ import { GSTStep } from "./steps/GSTStep";
 import { BrandingStep } from "./steps/BrandingStep";
 import { SocialConnectionsStep } from "./steps/SocialConnectionsStep";
 import { ReviewStep } from "./steps/ReviewStep";
+import { AuthDialog } from "./AuthDialog";
 
 export interface OnboardingData {
   businessType: string;
@@ -59,6 +60,9 @@ const STEPS = [
   { id: "review", title: "Review", icon: "✅" },
 ];
 
+const CACHE_KEY = "growglobal-onboarding-data";
+const CACHE_STEP_KEY = "growglobal-onboarding-step";
+
 const initialData: OnboardingData = {
   businessType: "",
   businessName: "",
@@ -85,31 +89,115 @@ const initialData: OnboardingData = {
   webhookUrl: "",
 };
 
+// Helper to get cached data (excluding File objects)
+const getCachedData = (): Partial<OnboardingData> | null => {
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    return cached ? JSON.parse(cached) : null;
+  } catch {
+    return null;
+  }
+};
+
+// Helper to cache data (excluding File objects which can't be serialized)
+const cacheData = (data: OnboardingData) => {
+  const { logo, catalogFile, ...serializableData } = data;
+  localStorage.setItem(CACHE_KEY, JSON.stringify(serializableData));
+};
+
+const getCachedStep = (): number => {
+  try {
+    const step = localStorage.getItem(CACHE_STEP_KEY);
+    return step ? parseInt(step, 10) : 0;
+  } catch {
+    return 0;
+  }
+};
+
+const cacheStep = (step: number) => {
+  localStorage.setItem(CACHE_STEP_KEY, step.toString());
+};
+
+const clearCache = () => {
+  localStorage.removeItem(CACHE_KEY);
+  localStorage.removeItem(CACHE_STEP_KEY);
+};
+
 export function OnboardingWizard() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [currentStep, setCurrentStep] = useState(0);
   const [data, setData] = useState<OnboardingData>(initialData);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showAuthDialog, setShowAuthDialog] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  // Check authentication status and restore cached data
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setIsAuthenticated(!!user);
+      setAuthChecked(true);
+
+      // Restore cached data if available
+      const cachedData = getCachedData();
+      const cachedStep = getCachedStep();
+      
+      if (cachedData) {
+        setData({ ...initialData, ...cachedData });
+        setCurrentStep(Math.min(cachedStep, STEPS.length - 1));
+        
+        // If user just authenticated via OAuth redirect
+        if (user && searchParams.get('resume') === 'true') {
+          toast.success("Welcome back! Continuing with your store setup...");
+        }
+      }
+    };
+
+    checkAuth();
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setIsAuthenticated(!!session?.user);
+      
+      if (event === 'SIGNED_IN' && session?.user) {
+        // User just signed in, close dialog and proceed
+        setShowAuthDialog(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [searchParams]);
 
   const updateData = (updates: Partial<OnboardingData>) => {
-    setData((prev) => ({ ...prev, ...updates }));
+    setData((prev) => {
+      const newData = { ...prev, ...updates };
+      cacheData(newData); // Cache on every update
+      return newData;
+    });
   };
 
   const nextStep = () => {
     if (currentStep < STEPS.length - 1) {
-      setCurrentStep(currentStep + 1);
+      const newStep = currentStep + 1;
+      setCurrentStep(newStep);
+      cacheStep(newStep);
     }
   };
 
   const prevStep = () => {
     if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
+      const newStep = currentStep - 1;
+      setCurrentStep(newStep);
+      cacheStep(newStep);
     }
   };
 
   const goToStep = (step: number) => {
     if (step <= currentStep) {
       setCurrentStep(step);
+      cacheStep(step);
     }
   };
 
@@ -141,112 +229,123 @@ export function OnboardingWizard() {
     return urlData.publicUrl;
   };
 
+  const createStore = async (userId: string) => {
+    // Generate AI content for the store
+    toast.info("AI is setting up your store...", { duration: 5000 });
+    
+    let aiContent = null;
+    try {
+      const { data: aiData, error: aiError } = await supabase.functions.invoke('generate-store-content', {
+        body: {
+          businessType: data.businessType,
+          businessName: data.businessName,
+          niches: data.niche,
+          storeName: data.storeName,
+          tagline: data.tagline,
+        }
+      });
+      
+      if (!aiError && aiData) {
+        aiContent = aiData;
+      }
+    } catch (aiErr) {
+      console.warn('AI generation failed, using defaults:', aiErr);
+    }
+
+    // Generate unique slug from store name
+    const slug = generateSlug(data.storeName || data.businessName);
+
+    // Create store with all onboarding data + AI content
+    const { data: store, error: storeError } = await supabase
+      .from('stores')
+      .insert({
+        user_id: userId,
+        name: data.storeName || data.businessName,
+        slug,
+        description: aiContent?.description || data.tagline,
+        business_type: data.businessType,
+        niches: data.niche,
+        catalog_method: data.catalogMethod,
+        payment_methods: data.paymentMethods,
+        stripe_connected: data.stripeConnected,
+        cod_enabled: data.codEnabled,
+        delivery_partners: data.deliveryPartners,
+        self_delivery: data.selfDelivery,
+        delivery_zones: data.deliveryZones,
+        invoice_auto_generate: data.invoiceAutoGenerate,
+        invoice_prefix: data.invoicePrefix,
+        invoice_footer: data.invoiceFooter,
+        gst_registered: data.gstRegistered,
+        gst_number: data.gstNumber,
+        hsn_codes: data.hsnCodes,
+        primary_color: data.primaryColor,
+        tagline: data.tagline,
+        onboarding_completed: true,
+        is_published: false,
+        whatsapp_community_link: data.whatsappCommunityLink || null,
+        instagram_handle: data.instagramHandle || null,
+        facebook_page_id: data.facebookPageId || null,
+        webhook_url: data.webhookUrl || null,
+        ai_generated_description: aiContent?.description || null,
+        social_connections_configured: !!(data.whatsappCommunityLink || data.instagramHandle || data.facebookPageId),
+        ai_setup_completed: !!aiContent,
+      })
+      .select()
+      .single();
+
+    if (storeError) throw storeError;
+
+    // Upload logo if provided
+    if (data.logo && store) {
+      const logoUrl = await uploadLogo(data.logo, store.id);
+      if (logoUrl) {
+        await supabase
+          .from('stores')
+          .update({ logo_url: logoUrl })
+          .eq('id', store.id);
+      }
+    }
+
+    // Create sample products from AI if available
+    if (aiContent?.sampleProducts && store) {
+      const sampleProducts = aiContent.sampleProducts.map((product: any) => ({
+        store_id: store.id,
+        name: product.name,
+        description: product.description,
+        price: product.suggestedPrice || 99,
+        inventory_quantity: 10,
+        is_active: true,
+      }));
+
+      await supabase.from('products').insert(sampleProducts);
+    }
+
+    // Clear cache after successful store creation
+    clearCache();
+
+    toast.success("Store created with AI assistance! 🎉");
+    navigate('/dashboard');
+  };
+
   const handleLaunchStore = async () => {
+    // If not authenticated, show auth dialog
+    if (!isAuthenticated) {
+      setShowAuthDialog(true);
+      return;
+    }
+
     setIsSubmitting(true);
     
     try {
       const { data: { user } } = await supabase.auth.getUser();
       
       if (!user) {
-        toast.error("Please sign in to create your store");
-        navigate('/auth');
+        setShowAuthDialog(true);
+        setIsSubmitting(false);
         return;
       }
 
-      // Generate AI content for the store
-      toast.info("AI is setting up your store...", { duration: 5000 });
-      
-      let aiContent = null;
-      try {
-        const { data: aiData, error: aiError } = await supabase.functions.invoke('generate-store-content', {
-          body: {
-            businessType: data.businessType,
-            businessName: data.businessName,
-            niches: data.niche,
-            storeName: data.storeName,
-            tagline: data.tagline,
-          }
-        });
-        
-        if (!aiError && aiData) {
-          aiContent = aiData;
-        }
-      } catch (aiErr) {
-        console.warn('AI generation failed, using defaults:', aiErr);
-      }
-
-      // Generate unique slug from store name
-      const slug = generateSlug(data.storeName || data.businessName);
-
-      // Create store with all onboarding data + AI content
-      const { data: store, error: storeError } = await supabase
-        .from('stores')
-        .insert({
-          user_id: user.id,
-          name: data.storeName || data.businessName,
-          slug,
-          description: aiContent?.description || data.tagline,
-          business_type: data.businessType,
-          niches: data.niche,
-          catalog_method: data.catalogMethod,
-          payment_methods: data.paymentMethods,
-          stripe_connected: data.stripeConnected,
-          cod_enabled: data.codEnabled,
-          delivery_partners: data.deliveryPartners,
-          self_delivery: data.selfDelivery,
-          delivery_zones: data.deliveryZones,
-          invoice_auto_generate: data.invoiceAutoGenerate,
-          invoice_prefix: data.invoicePrefix,
-          invoice_footer: data.invoiceFooter,
-          gst_registered: data.gstRegistered,
-          gst_number: data.gstNumber,
-          hsn_codes: data.hsnCodes,
-          primary_color: data.primaryColor,
-          tagline: data.tagline,
-          onboarding_completed: true,
-          is_published: false,
-          // Social connections
-          whatsapp_community_link: data.whatsappCommunityLink || null,
-          instagram_handle: data.instagramHandle || null,
-          facebook_page_id: data.facebookPageId || null,
-          webhook_url: data.webhookUrl || null,
-          ai_generated_description: aiContent?.description || null,
-          social_connections_configured: !!(data.whatsappCommunityLink || data.instagramHandle || data.facebookPageId),
-          ai_setup_completed: !!aiContent,
-        })
-        .select()
-        .single();
-
-      if (storeError) throw storeError;
-
-      // Upload logo if provided
-      if (data.logo && store) {
-        const logoUrl = await uploadLogo(data.logo, store.id);
-        if (logoUrl) {
-          await supabase
-            .from('stores')
-            .update({ logo_url: logoUrl })
-            .eq('id', store.id);
-        }
-      }
-
-      // Create sample products from AI if available
-      if (aiContent?.sampleProducts && store) {
-        const sampleProducts = aiContent.sampleProducts.map((product: any) => ({
-          store_id: store.id,
-          name: product.name,
-          description: product.description,
-          price: product.suggestedPrice || 99,
-          inventory_quantity: 10,
-          is_active: true,
-        }));
-
-        await supabase.from('products').insert(sampleProducts);
-      }
-
-      toast.success("Store created with AI assistance! 🎉");
-      navigate('/dashboard');
-      
+      await createStore(user.id);
     } catch (error: any) {
       console.error('Store creation error:', error);
       toast.error(error.message || "Failed to create store");
@@ -254,6 +353,31 @@ export function OnboardingWizard() {
       setIsSubmitting(false);
     }
   };
+
+  const handleAuthSuccess = async () => {
+    setShowAuthDialog(false);
+    setIsSubmitting(true);
+    
+    try {
+      // Wait a moment for auth to settle
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        toast.error("Authentication failed. Please try again.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      await createStore(user.id);
+    } catch (error: any) {
+      console.error('Store creation error:', error);
+      toast.error(error.message || "Failed to create store");
+      setIsSubmitting(false);
+    }
+  };
+
 
   const renderStep = () => {
     switch (currentStep) {
@@ -410,6 +534,13 @@ export function OnboardingWizard() {
           </div>
         </div>
       </div>
+
+      {/* Auth Dialog */}
+      <AuthDialog
+        open={showAuthDialog}
+        onOpenChange={setShowAuthDialog}
+        onSuccess={handleAuthSuccess}
+      />
     </div>
   );
 }
