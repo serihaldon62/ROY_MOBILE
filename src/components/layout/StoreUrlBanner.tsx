@@ -43,25 +43,25 @@ export function StoreUrlBanner({
   // Base domain for store URLs
   const BASE_DOMAIN = "growglobal.cloud";
   
-  // Generate the store URLs
+  // Generate the store URLs - clean format without /store/ prefix
   const getStoreUrl = () => {
     if (domainVerified && customDomain) {
       return `https://${customDomain}`;
     }
-    // Path-based URL on growglobal.cloud
-    return `https://${BASE_DOMAIN}/store/${storeSlug}`;
+    // Clean URL format: growglobal.cloud/{slug}
+    return `https://${BASE_DOMAIN}/${storeSlug}`;
   };
 
   const getPreviewUrl = () => {
-    // For preview in Lovable, use current origin
-    return `${window.location.origin}/store/${storeSlug}`;
+    // For preview in Lovable, use current origin with clean format
+    return `${window.location.origin}/${storeSlug}`;
   };
 
   const getDisplayUrl = () => {
     if (domainVerified && customDomain) {
       return customDomain;
     }
-    return `${BASE_DOMAIN}/store/${storeSlug}`;
+    return `${BASE_DOMAIN}/${storeSlug}`;
   };
 
   const storeUrl = getStoreUrl();

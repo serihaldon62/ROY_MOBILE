@@ -447,7 +447,7 @@ function StorefrontDirect({ slug }: { slug: string }) {
 
 function CheckoutRedirect({ slug }: { slug: string }) {
   useEffect(() => {
-    window.location.href = `/store/${slug}/checkout`;
+    window.location.href = `/${slug}/checkout`;
   }, [slug]);
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
@@ -458,7 +458,7 @@ function CheckoutRedirect({ slug }: { slug: string }) {
 
 function OrderConfirmationRedirect({ slug }: { slug: string }) {
   useEffect(() => {
-    window.location.href = `/store/${slug}/order-confirmation`;
+    window.location.href = `/${slug}/order-confirmation`;
   }, [slug]);
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">

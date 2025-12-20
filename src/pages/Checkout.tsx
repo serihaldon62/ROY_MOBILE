@@ -118,7 +118,7 @@ const Checkout = () => {
       clearCart(slug || "");
 
       toast.success("Order placed successfully!");
-      navigate(`/store/${slug}/order-confirmation?order=${order.id}`);
+      navigate(`/${slug}/order-confirmation?order=${order.id}`);
     } catch (error: any) {
       console.error("Order error:", error);
       toast.error("Failed to place order. Please try again.");
@@ -158,7 +158,7 @@ const Checkout = () => {
           <h1 className="text-2xl font-bold text-foreground mb-2">Your cart is empty</h1>
           <p className="text-muted-foreground mb-4">Add some products to continue</p>
           <Button asChild style={{ backgroundColor: primaryColor }} className="text-white">
-            <Link to={`/store/${slug}`}>Continue Shopping</Link>
+            <Link to={`/${slug}`}>Continue Shopping</Link>
           </Button>
         </div>
       </div>
@@ -177,7 +177,7 @@ const Checkout = () => {
         <header className="bg-background border-b border-border">
           <div className="container mx-auto px-4 py-4 flex items-center gap-4">
             <Button variant="ghost" size="sm" asChild>
-              <Link to={`/store/${slug}`}>
+              <Link to={`/${slug}`}>
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Store
               </Link>

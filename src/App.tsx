@@ -46,7 +46,11 @@ const App = () => (
               <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/ledger" element={<Ledger />} />
-              {/* Public storefront routes */}
+              {/* Public storefront routes - clean URL format */}
+              <Route path="/:slug" element={<Storefront />} />
+              <Route path="/:slug/checkout" element={<Checkout />} />
+              <Route path="/:slug/order-confirmation" element={<OrderConfirmation />} />
+              {/* Legacy store routes for backwards compatibility */}
               <Route path="/store/:slug" element={<Storefront />} />
               <Route path="/store/:slug/checkout" element={<Checkout />} />
               <Route path="/store/:slug/order-confirmation" element={<OrderConfirmation />} />
