@@ -12,7 +12,7 @@ import { Language } from "@/lib/i18n/translations";
 const languages: { code: Language; label: string; flag: string }[] = [
   { code: 'en', label: 'English', flag: '🇬🇧' },
   { code: 'hi', label: 'हिंदी', flag: '🇮🇳' },
-  { code: 'bn', label: 'বাংলা', flag: '🇧🇩' },
+  { code: 'bn', label: 'বাংলা', flag: '🇮🇳' },
 ];
 
 interface LanguageSelectorProps {
