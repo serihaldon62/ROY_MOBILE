@@ -123,12 +123,14 @@ const Dashboard = () => {
       {/* Main content */}
       <main className="flex-1 overflow-auto">
         {/* Store URL Banner - show when onboarding completed */}
-        {store?.onboarding_completed && store?.slug && (
+        {store?.onboarding_completed && store?.slug && store?.id && (
           <StoreUrlBanner 
             storeSlug={store.slug}
+            storeId={store.id}
             customDomain={store.custom_domain}
             domainVerified={store.domain_verified ?? false}
             isPublished={store.is_published ?? false}
+            onSlugUpdate={refetch}
           />
         )}
 
