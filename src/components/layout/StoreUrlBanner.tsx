@@ -40,12 +40,17 @@ export function StoreUrlBanner({
   const [savingDomain, setSavingDomain] = useState(false);
   const [newCustomDomain, setNewCustomDomain] = useState(customDomain || "");
   
-  // Generate the working store URL (using the current app domain)
-  const getStoreUrl = () => {
+  // Generate the store URLs
+  const getSubdomainUrl = () => {
     if (domainVerified && customDomain) {
       return `https://${customDomain}`;
     }
-    // Use the current origin + /store/:slug path which actually works
+    // The desired subdomain format
+    return `https://${storeSlug}.growglobal.cloud`;
+  };
+
+  const getPreviewUrl = () => {
+    // Path-based URL that works in the current environment
     return `${window.location.origin}/store/${storeSlug}`;
   };
 
@@ -53,15 +58,15 @@ export function StoreUrlBanner({
     if (domainVerified && customDomain) {
       return customDomain;
     }
-    // Show the path-based URL for now
-    return `${window.location.host}/store/${storeSlug}`;
+    return `${storeSlug}.growglobal.cloud`;
   };
 
-  const fullUrl = getStoreUrl();
+  const subdomainUrl = getSubdomainUrl();
+  const previewUrl = getPreviewUrl();
   const displayUrl = getDisplayUrl();
   
   const copyUrl = () => {
-    navigator.clipboard.writeText(fullUrl);
+    navigator.clipboard.writeText(subdomainUrl);
     setCopied(true);
     toast.success("Store URL copied to clipboard!");
     setTimeout(() => setCopied(false), 2000);
@@ -166,7 +171,7 @@ export function StoreUrlBanner({
           <div className="flex flex-col">
             <span className="text-xs text-muted-foreground">Your Store URL</span>
             <a 
-              href={fullUrl}
+              href={previewUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1"
