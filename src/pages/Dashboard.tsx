@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { 
@@ -11,7 +12,9 @@ import {
   MessageCircle,
   ChevronRight,
   Sparkles,
-  Rocket
+  Rocket,
+  Globe,
+  Loader2
 } from "lucide-react";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { StoreUrlBanner } from "@/components/layout/StoreUrlBanner";
@@ -19,10 +22,15 @@ import { useStoreData } from "@/hooks/useStoreData";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
 import { formatDistanceToNow } from "date-fns";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 const Dashboard = () => {
-  const { store, loading, onboardingPercentage, hasStore } = useStoreData();
+  const { store, loading, onboardingPercentage, hasStore, refetch } = useStoreData();
+  const { toast } = useToast();
+  const [publishing, setPublishing] = useState(false);
   const { stats: dashboardStats, recentOrders, loading: statsLoading } = useDashboardStats(store?.id || null);
 
   const formatCurrency = (amount: number) => {
@@ -63,6 +71,38 @@ const Dashboard = () => {
     },
   ];
 
+  const handlePublishToggle = async () => {
+    if (!store?.id) return;
+    
+    setPublishing(true);
+    try {
+      const newStatus = !store.is_published;
+      const { error } = await supabase
+        .from("stores")
+        .update({ is_published: newStatus })
+        .eq("id", store.id);
+
+      if (error) throw error;
+
+      toast({
+        title: newStatus ? "Store Published!" : "Store Unpublished",
+        description: newStatus 
+          ? "Your store is now live and accessible to customers." 
+          : "Your store is now hidden from customers.",
+      });
+      
+      refetch();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to update store status. Please try again.",
+      });
+    } finally {
+      setPublishing(false);
+    }
+  };
+
   if (loading || statsLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -99,7 +139,22 @@ const Dashboard = () => {
               <h1 className="font-display text-2xl font-bold text-foreground">Dashboard</h1>
               <p className="text-sm text-muted-foreground">{store?.name || "Welcome to StoreCraft"}</p>
             </div>
-            <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3">
+              {/* Publish Toggle */}
+              {store?.onboarding_completed && (
+                <div className="flex items-center gap-3 px-4 py-2 bg-secondary/50 rounded-lg">
+                  <Globe className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-sm font-medium text-foreground">
+                    {store.is_published ? "Live" : "Draft"}
+                  </span>
+                  <Switch
+                    checked={store.is_published ?? false}
+                    onCheckedChange={handlePublishToggle}
+                    disabled={publishing}
+                  />
+                  {publishing && <Loader2 className="w-4 h-4 animate-spin" />}
+                </div>
+              )}
               <Button variant="outline" size="sm" asChild>
                 <Link to="/settings">
                   <MessageCircle className="w-4 h-4 mr-2" />
