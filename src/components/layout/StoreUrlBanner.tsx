@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getStoreDisplayUrl, getStoreUrl } from "@/hooks/useSubdomainStore";
 
 interface StoreUrlBannerProps {
   storeSlug: string;
@@ -29,9 +30,13 @@ export function StoreUrlBanner({
   const [copied, setCopied] = useState(false);
   const [showDomainDialog, setShowDomainDialog] = useState(false);
   
-  const defaultUrl = `${storeSlug}.storecraft.app`;
-  const displayUrl = domainVerified && customDomain ? customDomain : defaultUrl;
-  const fullUrl = `https://${displayUrl}`;
+  // Use growglobal.cloud as the default domain
+  const displayUrl = domainVerified && customDomain 
+    ? customDomain 
+    : getStoreDisplayUrl(storeSlug, domainVerified ? customDomain : null);
+  const fullUrl = domainVerified && customDomain 
+    ? `https://${customDomain}` 
+    : getStoreUrl(storeSlug, domainVerified ? customDomain : null);
   
   const copyUrl = () => {
     navigator.clipboard.writeText(fullUrl);
@@ -97,11 +102,11 @@ export function StoreUrlBanner({
               </DialogHeader>
               
               <div className="space-y-4 py-4">
-                <div className="space-y-2">
+              <div className="space-y-2">
                   <Label>Your Free Subdomain</Label>
                   <div className="flex items-center gap-2">
                     <Input 
-                      value={defaultUrl} 
+                      value={`${storeSlug}.growglobal.cloud`} 
                       readOnly 
                       className="bg-muted"
                     />
@@ -109,6 +114,9 @@ export function StoreUrlBanner({
                       <Copy className="w-4 h-4" />
                     </Button>
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    This is your free store URL on growglobal.cloud
+                  </p>
                 </div>
                 
                 <div className="border-t border-border pt-4 space-y-2">
@@ -118,16 +126,16 @@ export function StoreUrlBanner({
                     defaultValue={customDomain || ""}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Point your domain's CNAME record to <code className="bg-muted px-1 rounded">storecraft.app</code>
+                    Point your domain's CNAME record to <code className="bg-muted px-1 rounded">growglobal.cloud</code>
                   </p>
                 </div>
                 
                 <div className="bg-secondary/50 rounded-lg p-4 space-y-2">
-                  <h4 className="text-sm font-medium">DNS Configuration</h4>
+                  <h4 className="text-sm font-medium">DNS Configuration for Custom Domain</h4>
                   <div className="text-xs text-muted-foreground space-y-1">
                     <p><strong>Type:</strong> CNAME</p>
                     <p><strong>Name:</strong> shop (or your subdomain)</p>
-                    <p><strong>Value:</strong> storecraft.app</p>
+                    <p><strong>Value:</strong> growglobal.cloud</p>
                   </div>
                 </div>
                 
