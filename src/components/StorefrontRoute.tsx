@@ -1,0 +1,67 @@
+import { useParams, Navigate } from "react-router-dom";
+import Storefront from "@/pages/Storefront";
+import Checkout from "@/pages/Checkout";
+import OrderConfirmation from "@/pages/OrderConfirmation";
+
+// Reserved routes that should NOT be treated as store slugs
+const RESERVED_ROUTES = [
+  'auth',
+  'dashboard',
+  'builder',
+  'products',
+  'settings',
+  'orders',
+  'onboarding',
+  'analytics',
+  'ledger',
+  'store',
+  'api',
+  'admin',
+  'login',
+  'signup',
+  'register',
+  'checkout',
+  'cart',
+  'account',
+  'profile',
+  'help',
+  'support',
+  'about',
+  'contact',
+  'terms',
+  'privacy',
+  'blog',
+  'pricing',
+  'features',
+];
+
+export function StorefrontRoute() {
+  const { slug } = useParams<{ slug: string }>();
+  
+  // If slug is empty or matches a reserved route, redirect to 404
+  if (!slug || RESERVED_ROUTES.includes(slug.toLowerCase())) {
+    return <Navigate to="/not-found" replace />;
+  }
+  
+  return <Storefront />;
+}
+
+export function CheckoutRoute() {
+  const { slug } = useParams<{ slug: string }>();
+  
+  if (!slug || RESERVED_ROUTES.includes(slug.toLowerCase())) {
+    return <Navigate to="/not-found" replace />;
+  }
+  
+  return <Checkout />;
+}
+
+export function OrderConfirmationRoute() {
+  const { slug } = useParams<{ slug: string }>();
+  
+  if (!slug || RESERVED_ROUTES.includes(slug.toLowerCase())) {
+    return <Navigate to="/not-found" replace />;
+  }
+  
+  return <OrderConfirmation />;
+}

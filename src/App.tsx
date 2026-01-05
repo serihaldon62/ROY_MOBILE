@@ -21,6 +21,7 @@ import Storefront from "./pages/Storefront";
 import Checkout from "./pages/Checkout";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import NotFound from "./pages/NotFound";
+import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute } from "@/components/StorefrontRoute";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +34,7 @@ const App = () => (
         <BrowserRouter>
           <SubdomainRouter>
             <Routes>
+              {/* App routes - these take priority */}
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<Dashboard />} />
@@ -46,15 +48,16 @@ const App = () => (
               <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/ledger" element={<Ledger />} />
-              {/* Public storefront routes - clean URL format */}
-              <Route path="/:slug" element={<Storefront />} />
-              <Route path="/:slug/checkout" element={<Checkout />} />
-              <Route path="/:slug/order-confirmation" element={<OrderConfirmation />} />
+              <Route path="/not-found" element={<NotFound />} />
               {/* Legacy store routes for backwards compatibility */}
               <Route path="/store/:slug" element={<Storefront />} />
               <Route path="/store/:slug/checkout" element={<Checkout />} />
               <Route path="/store/:slug/order-confirmation" element={<OrderConfirmation />} />
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              {/* Clean URL storefront routes - must be LAST and validate slug */}
+              <Route path="/:slug" element={<StorefrontRoute />} />
+              <Route path="/:slug/checkout" element={<CheckoutRoute />} />
+              <Route path="/:slug/order-confirmation" element={<OrderConfirmationRoute />} />
+              {/* Catch-all 404 */}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </SubdomainRouter>
