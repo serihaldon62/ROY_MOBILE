@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -22,6 +23,7 @@ import {
   HelpCircle,
   Cloud,
   RefreshCw,
+  TestTube,
 } from "lucide-react";
 import {
   Accordion,
@@ -45,6 +47,13 @@ interface UserSettings {
   salesforce_client_secret: string;
   salesforce_connected: boolean;
   salesforce_instance_url: string;
+  smtp_host: string;
+  smtp_port: number;
+  smtp_username: string;
+  smtp_password: string;
+  smtp_from_email: string;
+  smtp_from_name: string;
+  smtp_enabled: boolean;
 }
 
 const Settings = () => {
@@ -53,6 +62,7 @@ const Settings = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [testingSmtp, setTestingSmtp] = useState(false);
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
   const [userId, setUserId] = useState<string | null>(null);
   const [settings, setSettings] = useState<UserSettings>({
@@ -69,6 +79,13 @@ const Settings = () => {
     salesforce_client_secret: "",
     salesforce_connected: false,
     salesforce_instance_url: "",
+    smtp_host: "",
+    smtp_port: 587,
+    smtp_username: "",
+    smtp_password: "",
+    smtp_from_email: "",
+    smtp_from_name: "",
+    smtp_enabled: false,
   });
 
   const webhookUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-webhook`;
@@ -123,6 +140,13 @@ const Settings = () => {
           salesforce_client_secret: data.salesforce_client_secret || "",
           salesforce_connected: data.salesforce_connected || false,
           salesforce_instance_url: data.salesforce_instance_url || "",
+          smtp_host: (data as any).smtp_host || "",
+          smtp_port: (data as any).smtp_port || 587,
+          smtp_username: (data as any).smtp_username || "",
+          smtp_password: (data as any).smtp_password || "",
+          smtp_from_email: (data as any).smtp_from_email || "",
+          smtp_from_name: (data as any).smtp_from_name || "",
+          smtp_enabled: (data as any).smtp_enabled || false,
         });
       }
     } catch (error) {
@@ -151,6 +175,13 @@ const Settings = () => {
         notification_email: settings.notification_email || null,
         salesforce_client_id: settings.salesforce_client_id || null,
         salesforce_client_secret: settings.salesforce_client_secret || null,
+        smtp_host: settings.smtp_host || null,
+        smtp_port: settings.smtp_port || 587,
+        smtp_username: settings.smtp_username || null,
+        smtp_password: settings.smtp_password || null,
+        smtp_from_email: settings.smtp_from_email || null,
+        smtp_from_name: settings.smtp_from_name || null,
+        smtp_enabled: settings.smtp_enabled || false,
       };
 
       if (settings.id) {
@@ -225,6 +256,31 @@ const Settings = () => {
       });
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const testSmtpConnection = async () => {
+    setTestingSmtp(true);
+    try {
+      const { error } = await supabase.functions.invoke("test-smtp", {
+        body: {
+          smtp_host: settings.smtp_host,
+          smtp_port: settings.smtp_port,
+          smtp_username: settings.smtp_username,
+          smtp_password: settings.smtp_password,
+          smtp_from_email: settings.smtp_from_email,
+          smtp_from_name: settings.smtp_from_name,
+          test_email: settings.notification_email || settings.smtp_from_email,
+        },
+      });
+
+      if (error) throw error;
+      toast({ title: "SMTP Test Successful", description: "Check your inbox for the test email" });
+    } catch (error) {
+      console.error("SMTP test failed:", error);
+      toast({ variant: "destructive", title: "SMTP Test Failed", description: "Check your settings and try again" });
+    } finally {
+      setTestingSmtp(false);
     }
   };
 
@@ -630,14 +686,14 @@ const Settings = () => {
                   Email Notifications
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Send order confirmation emails to customers
+                  Send order confirmation and status update emails
                 </p>
               </div>
             </div>
-            {getIntegrationStatus("resend_api_key") ? (
+            {(settings.smtp_enabled || getIntegrationStatus("resend_api_key")) ? (
               <div className="flex items-center gap-1 text-primary text-sm">
                 <CheckCircle2 className="w-4 h-4" />
-                Connected
+                {settings.smtp_enabled ? "SMTP" : "Resend"} Connected
               </div>
             ) : (
               <div className="flex items-center gap-1 text-muted-foreground text-sm">
@@ -647,59 +703,177 @@ const Settings = () => {
             )}
           </div>
 
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="notification_email">Notification Email</Label>
-              <Input
-                id="notification_email"
-                type="email"
-                placeholder="you@example.com"
-                value={settings.notification_email}
-                onChange={(e) =>
-                  setSettings({ ...settings, notification_email: e.target.value })
-                }
-                className="mt-1.5"
-              />
-              <p className="text-xs text-muted-foreground mt-1.5">
-                This email will receive order notifications
-              </p>
-            </div>
-            <div>
-              <Label htmlFor="resend_api_key">Resend API Key</Label>
-              <div className="relative mt-1.5">
-                <Input
-                  id="resend_api_key"
-                  type={showSecrets.resend ? "text" : "password"}
-                  placeholder="re_..."
-                  value={settings.resend_api_key}
-                  onChange={(e) =>
-                    setSettings({ ...settings, resend_api_key: e.target.value })
-                  }
-                />
-                <button
-                  type="button"
-                  onClick={() => toggleSecret("resend")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showSecrets.resend ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
+          {/* SMTP Configuration */}
+          <div className="space-y-6">
+            <div className="p-4 bg-secondary/30 rounded-lg space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-medium text-foreground">SMTP Configuration</h3>
+                  <p className="text-sm text-muted-foreground">Use your own email server for notifications</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="smtp_enabled" className="text-sm">Enable SMTP</Label>
+                  <Switch
+                    id="smtp_enabled"
+                    checked={settings.smtp_enabled}
+                    onCheckedChange={(checked) => setSettings({ ...settings, smtp_enabled: checked })}
+                  />
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-1.5">
-                Get your API key from{" "}
-                <a
-                  href="https://resend.com/api-keys"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline inline-flex items-center gap-1"
-                >
-                  Resend Dashboard
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </p>
+
+              {settings.smtp_enabled && (
+                <div className="space-y-4 pt-4 border-t border-border">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="smtp_host">SMTP Host</Label>
+                      <Input
+                        id="smtp_host"
+                        placeholder="smtp.gmail.com"
+                        value={settings.smtp_host}
+                        onChange={(e) => setSettings({ ...settings, smtp_host: e.target.value })}
+                        className="mt-1.5"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="smtp_port">SMTP Port</Label>
+                      <Input
+                        id="smtp_port"
+                        type="number"
+                        placeholder="587"
+                        value={settings.smtp_port}
+                        onChange={(e) => setSettings({ ...settings, smtp_port: parseInt(e.target.value) || 587 })}
+                        className="mt-1.5"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="smtp_username">Username</Label>
+                      <Input
+                        id="smtp_username"
+                        placeholder="your@email.com"
+                        value={settings.smtp_username}
+                        onChange={(e) => setSettings({ ...settings, smtp_username: e.target.value })}
+                        className="mt-1.5"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="smtp_password">Password / App Password</Label>
+                      <div className="relative mt-1.5">
+                        <Input
+                          id="smtp_password"
+                          type={showSecrets.smtp ? "text" : "password"}
+                          placeholder="Enter password"
+                          value={settings.smtp_password}
+                          onChange={(e) => setSettings({ ...settings, smtp_password: e.target.value })}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => toggleSecret("smtp")}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        >
+                          {showSecrets.smtp ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="smtp_from_email">From Email</Label>
+                      <Input
+                        id="smtp_from_email"
+                        placeholder="noreply@yourstore.com"
+                        value={settings.smtp_from_email}
+                        onChange={(e) => setSettings({ ...settings, smtp_from_email: e.target.value })}
+                        className="mt-1.5"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="smtp_from_name">From Name</Label>
+                      <Input
+                        id="smtp_from_name"
+                        placeholder="Your Store Name"
+                        value={settings.smtp_from_name}
+                        onChange={(e) => setSettings({ ...settings, smtp_from_name: e.target.value })}
+                        className="mt-1.5"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={testSmtpConnection}
+                      disabled={testingSmtp || !settings.smtp_host}
+                    >
+                      {testingSmtp ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <TestTube className="w-4 h-4 mr-2" />
+                      )}
+                      Test SMTP Connection
+                    </Button>
+                    <p className="text-xs text-muted-foreground mt-1.5">
+                      A test email will be sent to your notification email
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Fallback / Alternative: Resend */}
+            <div className="p-4 bg-secondary/30 rounded-lg space-y-4">
+              <h3 className="font-medium text-foreground">Resend (Alternative)</h3>
+              <p className="text-sm text-muted-foreground">Use Resend API if SMTP is not configured</p>
+              
+              <div>
+                <Label htmlFor="notification_email">Notification Email</Label>
+                <Input
+                  id="notification_email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={settings.notification_email}
+                  onChange={(e) => setSettings({ ...settings, notification_email: e.target.value })}
+                  className="mt-1.5"
+                />
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  This email will receive order notifications
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="resend_api_key">Resend API Key</Label>
+                <div className="relative mt-1.5">
+                  <Input
+                    id="resend_api_key"
+                    type={showSecrets.resend ? "text" : "password"}
+                    placeholder="re_..."
+                    value={settings.resend_api_key}
+                    onChange={(e) => setSettings({ ...settings, resend_api_key: e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleSecret("resend")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showSecrets.resend ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  Get your API key from{" "}
+                  <a
+                    href="https://resend.com/api-keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline inline-flex items-center gap-1"
+                  >
+                    Resend Dashboard
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </p>
+              </div>
             </div>
           </div>
         </div>
