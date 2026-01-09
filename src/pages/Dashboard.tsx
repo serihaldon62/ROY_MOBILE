@@ -381,6 +381,7 @@ const Dashboard = () => {
         onOpenChange={setShowAIRollup}
         existingStore={store ? {
           id: store.id,
+          slug: store.slug,
           name: store.name,
           tagline: store.tagline,
           logo_url: store.logo_url,

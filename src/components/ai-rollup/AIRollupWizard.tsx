@@ -20,6 +20,7 @@ interface AIRollupWizardProps {
   onOpenChange: (open: boolean) => void;
   existingStore?: {
     id: string;
+    slug: string;
     name: string;
     tagline: string | null;
     logo_url: string | null;
@@ -212,13 +213,14 @@ export function AIRollupWizard({
         return;
       }
 
-      // Generate unique slug from store name with random suffix
+      // Generate slug for new store; for existing store, keep the current slug
       const baseSlug = storeName
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "");
       const uniqueSuffix = Math.random().toString(36).substring(2, 7);
-      const slug = `${baseSlug}-${uniqueSuffix}`;
+      const generatedSlug = `${baseSlug}-${uniqueSuffix}`;
+      const slug = existingStore?.slug || generatedSlug;
 
       // Upload logo if provided
       let finalLogoUrl = logoUrl;
@@ -317,12 +319,12 @@ export function AIRollupWizard({
 
       toast({
         title: "🚀 Store launched!",
-        description: `Your store is live at /${slug}`,
+        description: `Open /${slug}?preview=true`,
       });
 
       onOpenChange(false);
       onComplete();
-      navigate(`/${slug}`);
+      navigate(`/${slug}?preview=true`);
     } catch (error: any) {
       console.error("Launch error:", error);
       toast({
