@@ -44,6 +44,8 @@ import {
   Target,
   X,
   Plus,
+  Check,
+  Save,
   Send,
   Globe
 } from "lucide-react";
@@ -70,6 +72,20 @@ interface DBLead {
   status: string;
   created_at: string;
   updated_at: string;
+}
+
+interface PreviewLead {
+  name: string;
+  title: string | null;
+  company: string | null;
+  email: string | null;
+  linkedin_url: string | null;
+  website_url: string | null;
+  source: string | null;
+  notes: string | null;
+  industry: string | null;
+  location: string | null;
+  selected: boolean;
 }
 
 // Helper to check if a contact value is valid (not placeholder text)
@@ -143,6 +159,11 @@ export default function Leads() {
   const [customCountry, setCustomCountry] = useState("");
   const [customJobTitle, setCustomJobTitle] = useState("");
   const [customIndustry, setCustomIndustry] = useState("");
+  
+  // Preview leads state (before saving)
+  const [previewLeads, setPreviewLeads] = useState<PreviewLead[]>([]);
+  const [showPreview, setShowPreview] = useState(false);
+  const [savingLeads, setSavingLeads] = useState(false);
 
   // Fetch saved leads
   const fetchLeads = async () => {
@@ -214,14 +235,19 @@ export default function Leads() {
 
       if (error) throw error;
 
-      if (data.success) {
+      if (data.success && data.data.processedLeads) {
+        const leadsWithSelection = data.data.processedLeads.map((lead: any) => ({
+          ...lead,
+          selected: true, // Select all by default
+        }));
+        setPreviewLeads(leadsWithSelection);
+        setShowPreview(true);
         toast({
           title: "Leads found!",
-          description: `Found and saved ${data.data.leads?.length || 0} potential leads.`,
+          description: `Found ${leadsWithSelection.length} potential leads. Review and save the ones you want.`,
         });
-        await fetchLeads();
       } else {
-        throw new Error(data.error || "Failed to find leads");
+        throw new Error(data.error || "No leads found");
       }
     } catch (error) {
       console.error('Error finding leads:', error);
@@ -232,6 +258,70 @@ export default function Leads() {
       });
     } finally {
       setIsSearching(false);
+    }
+  };
+
+  const toggleLeadSelection = (index: number) => {
+    setPreviewLeads(prev => prev.map((lead, i) => 
+      i === index ? { ...lead, selected: !lead.selected } : lead
+    ));
+  };
+
+  const selectAllLeads = () => {
+    setPreviewLeads(prev => prev.map(lead => ({ ...lead, selected: true })));
+  };
+
+  const deselectAllLeads = () => {
+    setPreviewLeads(prev => prev.map(lead => ({ ...lead, selected: false })));
+  };
+
+  const handleSaveSelectedLeads = async () => {
+    if (!store?.id) return;
+    
+    const selectedLeads = previewLeads.filter(lead => lead.selected);
+    if (selectedLeads.length === 0) {
+      toast({
+        title: "No leads selected",
+        description: "Please select at least one lead to save.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSavingLeads(true);
+    try {
+      const leadsToInsert = selectedLeads.map(lead => ({
+        store_id: store.id,
+        name: lead.name,
+        title: lead.title,
+        company: lead.company,
+        email: lead.email,
+        linkedin_url: lead.linkedin_url,
+        website_url: lead.website_url,
+        source: lead.source,
+        notes: lead.notes,
+        status: 'new',
+      }));
+
+      const { error } = await supabase.from('leads').insert(leadsToInsert);
+      if (error) throw error;
+
+      toast({
+        title: "Leads saved!",
+        description: `Successfully saved ${selectedLeads.length} leads.`,
+      });
+      setShowPreview(false);
+      setPreviewLeads([]);
+      await fetchLeads();
+    } catch (error) {
+      console.error('Error saving leads:', error);
+      toast({
+        title: "Failed to save leads",
+        description: error instanceof Error ? error.message : "Failed to save leads",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingLeads(false);
     }
   };
 
@@ -605,6 +695,109 @@ Best regards`);
                     <p className="font-medium">Searching for leads with verified contact info...</p>
                     <p className="text-sm text-muted-foreground">This may take a moment</p>
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Preview Leads for Selection */}
+          {showPreview && previewLeads.length > 0 && (
+            <Card className="mb-6 border-primary/20">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-primary" />
+                    Review Found Leads ({previewLeads.filter(l => l.selected).length}/{previewLeads.length} selected)
+                  </span>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={selectAllLeads}>
+                      Select All
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={deselectAllLeads}>
+                      Deselect All
+                    </Button>
+                  </div>
+                </CardTitle>
+                <CardDescription>
+                  Click on leads to select/deselect. Only selected leads will be saved.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                  {previewLeads.map((lead, index) => (
+                    <div
+                      key={index}
+                      onClick={() => toggleLeadSelection(index)}
+                      className={`p-4 rounded-lg border cursor-pointer transition-all ${
+                        lead.selected 
+                          ? 'border-primary bg-primary/5 shadow-sm' 
+                          : 'border-border bg-muted/30 opacity-60'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className={`mt-1 w-5 h-5 rounded border-2 flex items-center justify-center ${
+                          lead.selected ? 'border-primary bg-primary' : 'border-muted-foreground'
+                        }`}>
+                          {lead.selected && <Check className="w-3 h-3 text-primary-foreground" />}
+                        </div>
+                        <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-2">
+                          <div>
+                            <p className="font-medium">{lead.name}</p>
+                            <p className="text-sm text-muted-foreground">{lead.title || 'No title'}</p>
+                          </div>
+                          <div>
+                            <p className="text-sm">{lead.company || '-'}</p>
+                            <p className="text-xs text-muted-foreground">{lead.location || '-'}</p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {isValidEmail(lead.email) && (
+                              <Badge variant="secondary" className="gap-1 text-xs">
+                                <Mail className="w-3 h-3" /> Email
+                              </Badge>
+                            )}
+                            {isValidUrl(lead.linkedin_url) && (
+                              <Badge variant="secondary" className="gap-1 text-xs">
+                                <Linkedin className="w-3 h-3" /> LinkedIn
+                              </Badge>
+                            )}
+                            {isValidUrl(lead.website_url) && (
+                              <Badge variant="secondary" className="gap-1 text-xs">
+                                <Globe className="w-3 h-3" /> Website
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {lead.notes && (
+                        <p className="mt-2 ml-8 text-xs text-muted-foreground">{lead.notes}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-3 mt-4 pt-4 border-t">
+                  <Button 
+                    onClick={handleSaveSelectedLeads} 
+                    disabled={savingLeads || previewLeads.filter(l => l.selected).length === 0}
+                    className="gap-2"
+                  >
+                    {savingLeads ? (
+                      <>
+                        <Search className="w-4 h-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4" />
+                        Save {previewLeads.filter(l => l.selected).length} Leads
+                      </>
+                    )}
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => { setShowPreview(false); setPreviewLeads([]); }}
+                  >
+                    Cancel
+                  </Button>
                 </div>
               </CardContent>
             </Card>
