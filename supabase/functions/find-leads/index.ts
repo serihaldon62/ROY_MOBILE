@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { storeName, storeDescription, niches, countries, jobTitles, industries } = await req.json();
+    const { storeName, storeDescription, storeId, niches, countries, jobTitles, industries } = await req.json();
 
     const apiKey = Deno.env.get('PERPLEXITY_API_KEY');
     if (!apiKey) {
@@ -21,6 +22,11 @@ serve(async (req) => {
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    // Create Supabase client for saving leads
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Build search query based on parameters
     const nicheList = niches?.join(', ') || 'general business';
@@ -115,6 +121,34 @@ Only return valid JSON, no markdown or other text.`
         leads: [],
         searchSummary: { totalFound: 0, countries: [], industries: [], jobTitles: [] }
       };
+    }
+
+    // Save leads to database if storeId is provided
+    if (storeId && parsedLeads.leads && parsedLeads.leads.length > 0) {
+      const leadsToInsert = parsedLeads.leads.map((lead: any) => ({
+        store_id: storeId,
+        name: lead.name || 'Unknown',
+        title: lead.title || null,
+        company: lead.company || null,
+        email: lead.contactInfo?.email || null,
+        linkedin_url: lead.contactInfo?.linkedin || null,
+        source: 'AI Search',
+        notes: lead.fitReason || null,
+        status: 'new',
+      }));
+
+      const { data: insertedLeads, error: insertError } = await supabase
+        .from('leads')
+        .insert(leadsToInsert)
+        .select();
+
+      if (insertError) {
+        console.error('Error saving leads to database:', insertError);
+      } else {
+        console.log(`Saved ${insertedLeads?.length || 0} leads to database`);
+        // Include saved lead IDs in response
+        parsedLeads.savedLeads = insertedLeads;
+      }
     }
 
     console.log('Lead search successful');
