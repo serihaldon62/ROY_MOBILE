@@ -505,8 +505,8 @@ export function AIRollupWizard({
 
       onOpenChange(false);
       onComplete();
-      // Navigate to builder with the specific store slug so it opens the right store
-      navigate(`/builder?store=${finalSlug}`);
+      // Navigate to store preview so user can see their AI-generated store
+      navigate(`/${finalSlug}?preview=true`);
     } catch (error: any) {
       console.error("Launch error:", error);
       toast({
