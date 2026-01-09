@@ -126,24 +126,6 @@ const handler = async (req: Request): Promise<Response> => {
         throw new Error("Failed to send email via Resend");
       }
 
-      const subject = getEmailSubject(type, orderStatus, store.name);
-      const htmlContent = getEmailHtml(
-        type,
-        customerName,
-        orderId,
-        orderStatus,
-        store.name,
-        trackingNumber,
-        deliveryPartner
-      );
-
-      await resend.emails.send({
-        from: `${store.name} <onboarding@resend.dev>`,
-        to: [customerEmail],
-        subject,
-        html: htmlContent,
-      });
-
       console.log("Email sent via Resend");
     } else {
       throw new Error("No email configuration found. Please set up SMTP or Resend.");
