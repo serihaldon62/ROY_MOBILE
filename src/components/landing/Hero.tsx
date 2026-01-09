@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Sparkles, Globe, CreditCard } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { RotatingWords } from "./RotatingWords";
 
 export const Hero = () => {
   const { t, formatPrice } = useLanguage();
@@ -24,6 +25,8 @@ export const Hero = () => {
           <h1 className="font-display text-5xl md:text-6xl lg:text-7xl font-bold text-foreground mb-6 animate-slide-up">
             {t('heroHeadline')}{" "}
             <span className="text-gradient">{t('heroHeadlineHighlight')}</span>
+            <br />
+            <RotatingWords />
           </h1>
 
           <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto mb-10 animate-slide-up" style={{ animationDelay: "0.1s" }}>
