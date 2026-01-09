@@ -25,6 +25,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { 
   Users, 
   Search, 
@@ -38,7 +45,7 @@ import {
   X,
   Plus,
   Send,
-  ExternalLink
+  Globe
 } from "lucide-react";
 import {
   Dialog,
@@ -64,9 +71,23 @@ interface DBLead {
   updated_at: string;
 }
 
-const defaultCountries = ["India", "United States", "United Kingdom"];
-const defaultJobTitles = ["Business Owner", "Entrepreneur", "CEO", "Founder"];
-const defaultIndustries = ["E-commerce", "Retail", "Technology", "Fashion"];
+// Predefined options for dropdowns
+const countryOptions = [
+  "India", "United States", "United Kingdom", "Canada", "Australia",
+  "Germany", "France", "Singapore", "UAE", "Netherlands", "Japan"
+];
+
+const jobTitleOptions = [
+  "CEO", "Founder", "Co-Founder", "CTO", "CMO", "CFO",
+  "Business Owner", "Entrepreneur", "Director", "VP Sales",
+  "Marketing Manager", "Head of Operations", "Product Manager"
+];
+
+const industryOptions = [
+  "E-commerce", "Retail", "Technology", "SaaS", "Fashion", "Food & Beverage",
+  "Healthcare", "Education", "Finance", "Real Estate", "Manufacturing",
+  "Hospitality", "Consulting", "Marketing & Advertising", "Logistics"
+];
 
 export default function Leads() {
   const { toast } = useToast();
@@ -84,12 +105,12 @@ export default function Leads() {
   const [sendingEmail, setSendingEmail] = useState(false);
   
   // Search parameters
-  const [countries, setCountries] = useState<string[]>(defaultCountries);
-  const [jobTitles, setJobTitles] = useState<string[]>(defaultJobTitles);
-  const [industries, setIndustries] = useState<string[]>(defaultIndustries);
-  const [newCountry, setNewCountry] = useState("");
-  const [newJobTitle, setNewJobTitle] = useState("");
-  const [newIndustry, setNewIndustry] = useState("");
+  const [countries, setCountries] = useState<string[]>(["India", "United States"]);
+  const [jobTitles, setJobTitles] = useState<string[]>(["CEO", "Founder"]);
+  const [industries, setIndustries] = useState<string[]>([]);
+  const [customCountry, setCustomCountry] = useState("");
+  const [customJobTitle, setCustomJobTitle] = useState("");
+  const [customIndustry, setCustomIndustry] = useState("");
 
   // Fetch saved leads
   const fetchLeads = async () => {
@@ -134,6 +155,15 @@ export default function Leads() {
       return;
     }
 
+    if (countries.length === 0 || jobTitles.length === 0 || industries.length === 0) {
+      toast({
+        title: "Missing criteria",
+        description: "Please select at least one country, job title, and industry.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSearching(true);
     setShowDialog(false);
 
@@ -157,7 +187,6 @@ export default function Leads() {
           title: "Leads found!",
           description: `Found and saved ${data.data.leads?.length || 0} potential leads.`,
         });
-        // Refresh leads from database
         await fetchLeads();
       } else {
         throw new Error(data.error || "Failed to find leads");
@@ -199,7 +228,6 @@ Best regards`);
           subject: emailSubject,
           message: emailMessage,
           fromName: store?.name || 'Your Store',
-          fromEmail: 'onboarding@resend.dev', // Default Resend email
         },
       });
 
@@ -229,21 +257,40 @@ Best regards`);
     }
   };
 
-  const addTag = (type: 'country' | 'jobTitle' | 'industry', value: string) => {
-    if (!value.trim()) return;
-    
+  const addFromDropdown = (type: 'country' | 'jobTitle' | 'industry', value: string) => {
+    if (!value) return;
     switch (type) {
       case 'country':
         if (!countries.includes(value)) setCountries([...countries, value]);
-        setNewCountry("");
         break;
       case 'jobTitle':
         if (!jobTitles.includes(value)) setJobTitles([...jobTitles, value]);
-        setNewJobTitle("");
         break;
       case 'industry':
         if (!industries.includes(value)) setIndustries([...industries, value]);
-        setNewIndustry("");
+        break;
+    }
+  };
+
+  const addCustomTag = (type: 'country' | 'jobTitle' | 'industry') => {
+    switch (type) {
+      case 'country':
+        if (customCountry.trim() && !countries.includes(customCountry.trim())) {
+          setCountries([...countries, customCountry.trim()]);
+          setCustomCountry("");
+        }
+        break;
+      case 'jobTitle':
+        if (customJobTitle.trim() && !jobTitles.includes(customJobTitle.trim())) {
+          setJobTitles([...jobTitles, customJobTitle.trim()]);
+          setCustomJobTitle("");
+        }
+        break;
+      case 'industry':
+        if (customIndustry.trim() && !industries.includes(customIndustry.trim())) {
+          setIndustries([...industries, customIndustry.trim()]);
+          setCustomIndustry("");
+        }
         break;
     }
   };
@@ -322,7 +369,7 @@ Best regards`);
                     Ideal Customer Profile
                   </DialogTitle>
                   <DialogDescription>
-                    Define your ideal customer to find the best leads for {store?.name || 'your business'}
+                    Define your ideal customer to find leads with verified contact info
                   </DialogDescription>
                 </DialogHeader>
 
@@ -339,11 +386,11 @@ Best regards`);
                   <div>
                     <Label className="flex items-center gap-2 mb-2">
                       <MapPin className="w-4 h-4" />
-                      Countries
+                      Target Countries
                     </Label>
-                    <div className="flex flex-wrap gap-2 mb-2">
+                    <div className="flex flex-wrap gap-2 mb-3">
                       {countries.map(country => (
-                        <Badge key={country} variant="secondary" className="gap-1">
+                        <Badge key={country} variant="secondary" className="gap-1 py-1">
                           {country}
                           <X 
                             className="w-3 h-3 cursor-pointer hover:text-destructive" 
@@ -353,17 +400,28 @@ Best regards`);
                       ))}
                     </div>
                     <div className="flex gap-2">
+                      <Select onValueChange={(v) => addFromDropdown('country', v)}>
+                        <SelectTrigger className="flex-1">
+                          <SelectValue placeholder="Select a country..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {countryOptions.filter(c => !countries.includes(c)).map(country => (
+                            <SelectItem key={country} value={country}>{country}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <Input 
-                        placeholder="Add country..." 
-                        value={newCountry}
-                        onChange={(e) => setNewCountry(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && addTag('country', newCountry)}
+                        placeholder="Or type custom..." 
+                        value={customCountry}
+                        onChange={(e) => setCustomCountry(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && addCustomTag('country')}
+                        className="w-40"
                       />
                       <Button 
                         type="button" 
                         variant="outline" 
                         size="icon"
-                        onClick={() => addTag('country', newCountry)}
+                        onClick={() => addCustomTag('country')}
                       >
                         <Plus className="w-4 h-4" />
                       </Button>
@@ -374,11 +432,11 @@ Best regards`);
                   <div>
                     <Label className="flex items-center gap-2 mb-2">
                       <Briefcase className="w-4 h-4" />
-                      Job Titles
+                      Target Job Titles
                     </Label>
-                    <div className="flex flex-wrap gap-2 mb-2">
+                    <div className="flex flex-wrap gap-2 mb-3">
                       {jobTitles.map(title => (
-                        <Badge key={title} variant="secondary" className="gap-1">
+                        <Badge key={title} variant="secondary" className="gap-1 py-1">
                           {title}
                           <X 
                             className="w-3 h-3 cursor-pointer hover:text-destructive" 
@@ -388,17 +446,28 @@ Best regards`);
                       ))}
                     </div>
                     <div className="flex gap-2">
+                      <Select onValueChange={(v) => addFromDropdown('jobTitle', v)}>
+                        <SelectTrigger className="flex-1">
+                          <SelectValue placeholder="Select a job title..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {jobTitleOptions.filter(j => !jobTitles.includes(j)).map(title => (
+                            <SelectItem key={title} value={title}>{title}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <Input 
-                        placeholder="Add job title..." 
-                        value={newJobTitle}
-                        onChange={(e) => setNewJobTitle(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && addTag('jobTitle', newJobTitle)}
+                        placeholder="Or type custom..." 
+                        value={customJobTitle}
+                        onChange={(e) => setCustomJobTitle(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && addCustomTag('jobTitle')}
+                        className="w-40"
                       />
                       <Button 
                         type="button" 
                         variant="outline" 
                         size="icon"
-                        onClick={() => addTag('jobTitle', newJobTitle)}
+                        onClick={() => addCustomTag('jobTitle')}
                       >
                         <Plus className="w-4 h-4" />
                       </Button>
@@ -409,11 +478,11 @@ Best regards`);
                   <div>
                     <Label className="flex items-center gap-2 mb-2">
                       <Building2 className="w-4 h-4" />
-                      Industries
+                      Target Industries
                     </Label>
-                    <div className="flex flex-wrap gap-2 mb-2">
+                    <div className="flex flex-wrap gap-2 mb-3">
                       {industries.map(industry => (
-                        <Badge key={industry} variant="secondary" className="gap-1">
+                        <Badge key={industry} variant="secondary" className="gap-1 py-1">
                           {industry}
                           <X 
                             className="w-3 h-3 cursor-pointer hover:text-destructive" 
@@ -423,23 +492,35 @@ Best regards`);
                       ))}
                     </div>
                     <div className="flex gap-2">
+                      <Select onValueChange={(v) => addFromDropdown('industry', v)}>
+                        <SelectTrigger className="flex-1">
+                          <SelectValue placeholder="Select an industry..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {industryOptions.filter(i => !industries.includes(i)).map(industry => (
+                            <SelectItem key={industry} value={industry}>{industry}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <Input 
-                        placeholder="Add industry..." 
-                        value={newIndustry}
-                        onChange={(e) => setNewIndustry(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && addTag('industry', newIndustry)}
+                        placeholder="Or type custom..." 
+                        value={customIndustry}
+                        onChange={(e) => setCustomIndustry(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && addCustomTag('industry')}
+                        className="w-40"
                       />
                       <Button 
                         type="button" 
                         variant="outline" 
                         size="icon"
-                        onClick={() => addTag('industry', newIndustry)}
+                        onClick={() => addCustomTag('industry')}
                       >
                         <Plus className="w-4 h-4" />
                       </Button>
                     </div>
                   </div>
 
+                  {/* Summary */}
                   <div className="flex items-center gap-4 text-sm text-muted-foreground border-t pt-4">
                     <span className="flex items-center gap-1">
                       <MapPin className="w-4 h-4" />
@@ -455,11 +536,15 @@ Best regards`);
                     </span>
                   </div>
 
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-700">
+                    <strong>Tip:</strong> We prioritize finding leads with verified email addresses and LinkedIn profiles so you can reach out directly.
+                  </div>
+
                   <Button 
                     className="w-full gap-2" 
                     size="lg"
                     onClick={handleSearch}
-                    disabled={isSearching}
+                    disabled={isSearching || countries.length === 0 || jobTitles.length === 0 || industries.length === 0}
                   >
                     {isSearching ? (
                       <>
@@ -485,7 +570,7 @@ Best regards`);
                 <div className="flex items-center gap-4">
                   <Search className="w-6 h-6 text-primary animate-spin" />
                   <div>
-                    <p className="font-medium">Searching for leads...</p>
+                    <p className="font-medium">Searching for leads with verified contact info...</p>
                     <p className="text-sm text-muted-foreground">This may take a moment</p>
                   </div>
                 </div>
@@ -511,9 +596,8 @@ Best regards`);
                       <TableHead>Name</TableHead>
                       <TableHead>Title</TableHead>
                       <TableHead>Company</TableHead>
-                      <TableHead>Email</TableHead>
+                      <TableHead>Contact</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Links</TableHead>
                       <TableHead className="text-right">Action</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -524,48 +608,60 @@ Best regards`);
                         <TableCell className="text-muted-foreground">{lead.title || '-'}</TableCell>
                         <TableCell>{lead.company || '-'}</TableCell>
                         <TableCell>
-                          {lead.email ? (
-                            <a 
-                              href={`mailto:${lead.email}`}
-                              className="text-primary hover:underline flex items-center gap-1"
-                            >
-                              <Mail className="w-3 h-3" />
-                              {lead.email}
-                            </a>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={getStatusColor(lead.status)}>
-                            {lead.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
                           <div className="flex gap-2">
+                            {lead.email && (
+                              <a 
+                                href={`mailto:${lead.email}`}
+                                className="p-1.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                                title={lead.email}
+                              >
+                                <Mail className="w-4 h-4" />
+                              </a>
+                            )}
                             {lead.linkedin_url && (
                               <a 
                                 href={lead.linkedin_url} 
                                 target="_blank" 
                                 rel="noopener noreferrer"
                                 className="p-1.5 rounded bg-[#0077B5]/10 text-[#0077B5] hover:bg-[#0077B5]/20 transition-colors"
+                                title="LinkedIn Profile"
                               >
                                 <Linkedin className="w-4 h-4" />
                               </a>
                             )}
+                            {!lead.email && !lead.linkedin_url && (
+                              <span className="text-muted-foreground text-sm">No contact</span>
+                            )}
                           </div>
                         </TableCell>
+                        <TableCell>
+                          <Badge className={getStatusColor(lead.status)}>
+                            {lead.status}
+                          </Badge>
+                        </TableCell>
                         <TableCell className="text-right">
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            className="gap-1"
-                            onClick={() => handleReachOut(lead)}
-                            disabled={!lead.email}
-                          >
-                            <Send className="w-3 h-3" />
-                            Reach Out
-                          </Button>
+                          {lead.email ? (
+                            <Button 
+                              size="sm" 
+                              variant="default"
+                              className="gap-1"
+                              onClick={() => handleReachOut(lead)}
+                            >
+                              <Send className="w-3 h-3" />
+                              Reach Out
+                            </Button>
+                          ) : (
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              className="gap-1"
+                              disabled
+                              title="No email available"
+                            >
+                              <Send className="w-3 h-3" />
+                              No Email
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -589,7 +685,7 @@ Best regards`);
                   Find Your Ideal Customers
                 </h3>
                 <p className="text-muted-foreground text-center max-w-md mb-6">
-                  Use AI-powered search to discover potential leads based on your business profile and target audience.
+                  Use AI-powered search to discover potential leads with verified contact information.
                 </p>
                 <Button onClick={() => setShowDialog(true)} className="gap-2">
                   <Sparkles className="w-4 h-4" />
@@ -646,7 +742,7 @@ Best regards`);
 
             {selectedLead?.notes && (
               <div className="bg-muted/50 rounded-lg p-3">
-                <p className="text-xs text-muted-foreground mb-1">Lead Notes</p>
+                <p className="text-xs text-muted-foreground mb-1">Why they're a good fit</p>
                 <p className="text-sm">{selectedLead.notes}</p>
               </div>
             )}
