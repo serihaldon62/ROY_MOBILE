@@ -415,29 +415,33 @@ const Storefront = () => {
                     key={product.id}
                     className="group bg-card rounded-xl overflow-hidden border border-border hover:shadow-lg transition-all duration-300"
                   >
-                    <div className="aspect-square relative overflow-hidden bg-secondary">
-                      {product.images?.[0] ? (
-                        <img
-                          src={product.images[0]}
-                          alt={product.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <ShoppingCart className="w-12 h-12 text-muted-foreground" />
-                        </div>
-                      )}
-                      {product.compare_at_price && product.compare_at_price > product.price && (
-                        <span 
-                          className="absolute top-2 left-2 px-2 py-1 text-xs font-semibold rounded-full text-white"
-                          style={{ backgroundColor: primaryColor }}
-                        >
-                          Sale
-                        </span>
-                      )}
-                    </div>
+                    <Link to={`/${slug}/product/${product.id}${isPreview ? "?preview=true" : ""}`}>
+                      <div className="aspect-square relative overflow-hidden bg-secondary">
+                        {product.images?.[0] ? (
+                          <img
+                            src={product.images[0]}
+                            alt={product.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <ShoppingCart className="w-12 h-12 text-muted-foreground" />
+                          </div>
+                        )}
+                        {product.compare_at_price && product.compare_at_price > product.price && (
+                          <span 
+                            className="absolute top-2 left-2 px-2 py-1 text-xs font-semibold rounded-full text-white"
+                            style={{ backgroundColor: primaryColor }}
+                          >
+                            Sale
+                          </span>
+                        )}
+                      </div>
+                    </Link>
                     <div className="p-4">
-                      <h3 className="font-medium text-foreground mb-1 truncate">{product.name}</h3>
+                      <Link to={`/${slug}/product/${product.id}${isPreview ? "?preview=true" : ""}`}>
+                        <h3 className="font-medium text-foreground mb-1 truncate hover:underline">{product.name}</h3>
+                      </Link>
                       <div className="flex items-center gap-2 mb-3">
                         <span className="font-semibold" style={{ color: primaryColor }}>
                           ${product.price.toFixed(2)}

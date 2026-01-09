@@ -2,6 +2,7 @@ import { useParams, Navigate } from "react-router-dom";
 import Storefront from "@/pages/Storefront";
 import Checkout from "@/pages/Checkout";
 import OrderConfirmation from "@/pages/OrderConfirmation";
+import ProductDetail from "@/pages/ProductDetail";
 
 // Reserved routes that should NOT be treated as store slugs
 const RESERVED_ROUTES = [
@@ -64,4 +65,14 @@ export function OrderConfirmationRoute() {
   }
   
   return <OrderConfirmation />;
+}
+
+export function ProductDetailRoute() {
+  const { slug } = useParams<{ slug: string }>();
+  
+  if (!slug || RESERVED_ROUTES.includes(slug.toLowerCase())) {
+    return <Navigate to="/not-found" replace />;
+  }
+  
+  return <ProductDetail />;
 }

@@ -22,7 +22,7 @@ import Checkout from "./pages/Checkout";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import DemoStorefront from "./pages/DemoStorefront";
 import NotFound from "./pages/NotFound";
-import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute } from "@/components/StorefrontRoute";
+import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute, ProductDetailRoute } from "@/components/StorefrontRoute";
 
 const queryClient = new QueryClient();
 
@@ -58,6 +58,7 @@ const App = () => (
               <Route path="/store/:slug/order-confirmation" element={<OrderConfirmation />} />
               {/* Clean URL storefront routes - must be LAST and validate slug */}
               <Route path="/:slug" element={<StorefrontRoute />} />
+              <Route path="/:slug/product/:productId" element={<ProductDetailRoute />} />
               <Route path="/:slug/checkout" element={<CheckoutRoute />} />
               <Route path="/:slug/order-confirmation" element={<OrderConfirmationRoute />} />
               {/* Catch-all 404 */}
