@@ -20,6 +20,7 @@ import Ledger from "./pages/Ledger";
 import Storefront from "./pages/Storefront";
 import Checkout from "./pages/Checkout";
 import OrderConfirmation from "./pages/OrderConfirmation";
+import DemoStorefront from "./pages/DemoStorefront";
 import NotFound from "./pages/NotFound";
 import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute } from "@/components/StorefrontRoute";
 
@@ -49,6 +50,8 @@ const App = () => (
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/ledger" element={<Ledger />} />
               <Route path="/not-found" element={<NotFound />} />
+              {/* Demo storefront - no database required */}
+              <Route path="/demo-store" element={<DemoStorefront />} />
               {/* Legacy store routes for backwards compatibility */}
               <Route path="/store/:slug" element={<Storefront />} />
               <Route path="/store/:slug/checkout" element={<Checkout />} />
