@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, CreditCard, Lock, ShoppingBag } from "lucide-react";
+import { ArrowLeft, CreditCard, Lock, ShoppingBag, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
@@ -16,18 +17,33 @@ interface Store {
   slug: string;
   primary_color: string | null;
   stripe_connected: boolean | null;
+  cod_enabled: boolean | null;
+  user_id: string;
+}
+
+interface UserSettings {
+  stripe_publishable_key: string | null;
+  stripe_secret_key: string | null;
+  preferred_payment_gateway: string | null;
 }
 
 const Checkout = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const [store, setStore] = useState<Store | null>(null);
+  const [userSettings, setUserSettings] = useState<UserSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"stripe" | "cod">("stripe");
   
-  const cartItems = useCartStore((s) => s.getCartItems(slug || ""));
-  const cartTotal = useCartStore((s) => s.getCartTotal(slug || ""));
+  // Select stable state references to avoid infinite re-renders
+  const storeSlug = slug || "";
+  const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
+
+  // Derive cart values from stable state
+  const cartItems = items[storeSlug] || [];
+  const cartTotal = cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -43,19 +59,41 @@ const Checkout = () => {
     const fetchStore = async () => {
       if (!slug) return;
 
-      const { data } = await supabase
+      const { data: storeData } = await supabase
         .from("stores")
-        .select("id, name, slug, primary_color, stripe_connected")
+        .select("id, name, slug, primary_color, stripe_connected, cod_enabled, user_id")
         .eq("slug", slug)
         .eq("is_published", true)
         .maybeSingle();
 
-      setStore(data);
+      setStore(storeData);
+
+      // Fetch store owner's payment settings
+      if (storeData) {
+        const { data: settingsData } = await supabase
+          .from("user_settings")
+          .select("stripe_publishable_key, stripe_secret_key, preferred_payment_gateway")
+          .eq("user_id", storeData.user_id)
+          .maybeSingle();
+
+        setUserSettings(settingsData);
+        
+        // Set default payment method based on available options
+        if (settingsData?.stripe_publishable_key && settingsData?.stripe_secret_key) {
+          setPaymentMethod("stripe");
+        } else if (storeData.cod_enabled) {
+          setPaymentMethod("cod");
+        }
+      }
+
       setLoading(false);
     };
 
     fetchStore();
   }, [slug]);
+
+  const hasStripe = userSettings?.stripe_publishable_key && userSettings?.stripe_secret_key;
+  const hasCOD = store?.cod_enabled;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,13 +128,38 @@ const Checkout = () => {
           subtotal: cartTotal,
           total: cartTotal,
           status: "pending",
-          payment_status: "pending",
+          payment_status: paymentMethod === "cod" ? "pending" : "pending",
         })
         .select()
         .single();
 
       if (error) throw error;
 
+      // If Stripe payment, redirect to payment
+      if (paymentMethod === "stripe" && hasStripe) {
+        // Call edge function to create Stripe checkout session
+        const { data: checkoutData, error: checkoutError } = await supabase.functions.invoke("create-stripe-checkout", {
+          body: {
+            orderId: order.id,
+            storeId: store.id,
+            items: orderItems,
+            total: cartTotal,
+            customerEmail: formData.email,
+            successUrl: `${window.location.origin}/${slug}/order-confirmation?order=${order.id}`,
+            cancelUrl: `${window.location.origin}/${slug}/checkout`,
+          },
+        });
+
+        if (checkoutError) throw checkoutError;
+
+        if (checkoutData?.url) {
+          // Redirect to Stripe Checkout
+          window.location.href = checkoutData.url;
+          return;
+        }
+      }
+
+      // For COD or if Stripe isn't configured, complete order directly
       // Reduce inventory for each product
       for (const item of cartItems) {
         const { data: product } = await supabase
@@ -115,13 +178,13 @@ const Checkout = () => {
       }
 
       // Clear cart
-      clearCart(slug || "");
+      clearCart(storeSlug);
 
       toast.success("Order placed successfully!");
       navigate(`/${slug}/order-confirmation?order=${order.id}`);
     } catch (error: any) {
       console.error("Order error:", error);
-      toast.error("Failed to place order. Please try again.");
+      toast.error(error.message || "Failed to place order. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -192,13 +255,13 @@ const Checkout = () => {
         <main className="container mx-auto px-4 py-8">
           <div className="grid lg:grid-cols-2 gap-8">
             {/* Checkout Form */}
-            <div>
+            <div className="space-y-6">
               <Card>
                 <CardHeader>
                   <CardTitle>Shipping Information</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <form onSubmit={handleSubmit} className="space-y-4">
+                  <form id="checkout-form" onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="col-span-2">
                         <Label htmlFor="name">Full Name</Label>
@@ -266,32 +329,86 @@ const Checkout = () => {
                         />
                       </div>
                     </div>
-
-                    <div className="pt-4 border-t border-border">
-                      <Button
-                        type="submit"
-                        className="w-full text-white"
-                        style={{ backgroundColor: primaryColor }}
-                        disabled={submitting}
-                      >
-                        {submitting ? (
-                          "Placing Order..."
-                        ) : (
-                          <>
-                            <CreditCard className="w-4 h-4 mr-2" />
-                            Place Order (${cartTotal.toFixed(2)})
-                          </>
-                        )}
-                      </Button>
-                    </div>
                   </form>
+                </CardContent>
+              </Card>
+
+              {/* Payment Method */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Payment Method</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <RadioGroup
+                    value={paymentMethod}
+                    onValueChange={(value) => setPaymentMethod(value as "stripe" | "cod")}
+                    className="space-y-3"
+                  >
+                    {hasStripe && (
+                      <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-secondary/50 cursor-pointer">
+                        <RadioGroupItem value="stripe" id="stripe" />
+                        <Label htmlFor="stripe" className="flex-1 cursor-pointer">
+                          <div className="flex items-center gap-2">
+                            <CreditCard className="w-5 h-5" />
+                            <span className="font-medium">Pay with Card</span>
+                          </div>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Secure payment via Stripe
+                          </p>
+                        </Label>
+                      </div>
+                    )}
+                    {hasCOD && (
+                      <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-secondary/50 cursor-pointer">
+                        <RadioGroupItem value="cod" id="cod" />
+                        <Label htmlFor="cod" className="flex-1 cursor-pointer">
+                          <div className="flex items-center gap-2">
+                            <ShoppingBag className="w-5 h-5" />
+                            <span className="font-medium">Cash on Delivery</span>
+                          </div>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Pay when you receive your order
+                          </p>
+                        </Label>
+                      </div>
+                    )}
+                    {!hasStripe && !hasCOD && (
+                      <div className="p-4 bg-secondary/50 rounded-lg text-center">
+                        <p className="text-muted-foreground">
+                          No payment methods available. Contact the store owner.
+                        </p>
+                      </div>
+                    )}
+                  </RadioGroup>
+
+                  <div className="pt-6">
+                    <Button
+                      type="submit"
+                      form="checkout-form"
+                      className="w-full text-white"
+                      style={{ backgroundColor: primaryColor }}
+                      disabled={submitting || (!hasStripe && !hasCOD)}
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="w-4 h-4 mr-2" />
+                          {paymentMethod === "stripe" ? `Pay $${cartTotal.toFixed(2)}` : `Place Order ($${cartTotal.toFixed(2)})`}
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             </div>
 
             {/* Order Summary */}
             <div>
-              <Card>
+              <Card className="sticky top-8">
                 <CardHeader>
                   <CardTitle>Order Summary</CardTitle>
                 </CardHeader>

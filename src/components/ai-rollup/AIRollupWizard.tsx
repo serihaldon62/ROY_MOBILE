@@ -59,6 +59,7 @@ export function AIRollupWizard({
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [primaryColor, setPrimaryColor] = useState(existingStore?.primary_color || "#8B5CF6");
   const [slug, setSlug] = useState(existingStore?.slug || "");
+  const [whatsappNumber, setWhatsappNumber] = useState("");
   const [isSlugAvailable, setIsSlugAvailable] = useState<boolean | null>(existingStore ? true : null);
   const [isCheckingSlug, setIsCheckingSlug] = useState(false);
   const [isGeneratingLogo, setIsGeneratingLogo] = useState(false);
@@ -160,6 +161,7 @@ export function AIRollupWizard({
     logoUrl?: string | null; 
     primaryColor?: string;
     slug?: string;
+    whatsappNumber?: string;
   }) => {
     if (data.storeName !== undefined) setStoreName(data.storeName);
     if (data.tagline !== undefined) setTagline(data.tagline);
@@ -169,6 +171,7 @@ export function AIRollupWizard({
     }
     if (data.primaryColor !== undefined) setPrimaryColor(data.primaryColor);
     if (data.slug !== undefined) setSlug(data.slug);
+    if (data.whatsappNumber !== undefined) setWhatsappNumber(data.whatsappNumber);
   };
 
   const generateDescription = async (productId: string) => {
@@ -458,9 +461,29 @@ export function AIRollupWizard({
         }
       }
 
+      // Save WhatsApp number to user_settings
+      if (whatsappNumber.trim()) {
+        const { data: existingSettings } = await supabase
+          .from("user_settings")
+          .select("id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (existingSettings) {
+          await supabase
+            .from("user_settings")
+            .update({ whatsapp_phone_number: whatsappNumber.trim() })
+            .eq("user_id", user.id);
+        } else {
+          await supabase
+            .from("user_settings")
+            .insert({ user_id: user.id, whatsapp_phone_number: whatsappNumber.trim() });
+        }
+      }
+
       toast({
         title: "🚀 Store launched!",
-        description: `Your store is live at /shop/${finalSlug}`,
+        description: `Your store is live at /${finalSlug}`,
       });
 
       onOpenChange(false);
@@ -480,7 +503,7 @@ export function AIRollupWizard({
 
   const canProceed = () => {
     if (step === 0) {
-      return storeName.trim().length > 0 && slug.length >= 3 && isSlugAvailable === true;
+      return storeName.trim().length > 0 && slug.length >= 3 && isSlugAvailable === true && whatsappNumber.trim().length >= 10;
     }
     if (step === 1) return products.some((p) => p.name.trim() && p.price);
     return true;
@@ -496,6 +519,7 @@ export function AIRollupWizard({
             logoUrl={logoUrl}
             primaryColor={primaryColor}
             slug={slug}
+            whatsappNumber={whatsappNumber}
             isSlugAvailable={isSlugAvailable}
             isCheckingSlug={isCheckingSlug}
             isGeneratingLogo={isGeneratingLogo}

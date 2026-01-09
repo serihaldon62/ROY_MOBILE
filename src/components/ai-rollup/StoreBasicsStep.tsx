@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Upload, X, Sparkles, Check, AlertCircle, Loader2, Wand2 } from "lucide-react";
+import { Upload, X, Sparkles, Check, AlertCircle, Loader2, Wand2, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -12,6 +12,7 @@ interface StoreBasicsStepProps {
   logoUrl: string | null;
   primaryColor: string;
   slug: string;
+  whatsappNumber: string;
   isSlugAvailable: boolean | null;
   isCheckingSlug: boolean;
   isGeneratingLogo: boolean;
@@ -21,6 +22,7 @@ interface StoreBasicsStepProps {
     logoUrl?: string | null; 
     primaryColor?: string;
     slug?: string;
+    whatsappNumber?: string;
   }) => void;
   onLogoUpload: (file: File) => void;
   onCheckSlug: (slug: string) => void;
@@ -42,6 +44,7 @@ export function StoreBasicsStep({
   logoUrl,
   primaryColor,
   slug,
+  whatsappNumber,
   isSlugAvailable,
   isCheckingSlug,
   isGeneratingLogo,
@@ -153,6 +156,23 @@ export function StoreBasicsStep({
         {isSlugAvailable === true && (
           <p className="text-xs text-green-600">This URL is available!</p>
         )}
+      </div>
+
+      {/* WhatsApp Number */}
+      <div className="space-y-2">
+        <Label htmlFor="whatsapp" className="flex items-center gap-2">
+          <MessageCircle className="w-4 h-4 text-green-500" />
+          WhatsApp Number *
+        </Label>
+        <Input
+          id="whatsapp"
+          placeholder="e.g., +1 234 567 8900"
+          value={whatsappNumber}
+          onChange={(e) => onUpdate({ whatsappNumber: e.target.value })}
+        />
+        <p className="text-xs text-muted-foreground">
+          Customer enquiries and leads will be routed to this number
+        </p>
       </div>
 
       {/* Tagline */}
