@@ -8,6 +8,7 @@ interface Store {
   tagline: string | null;
   description: string | null;
   onboarding_completed: boolean | null;
+  ai_setup_completed: boolean | null;
   business_type: string | null;
   niches: string[] | null;
   catalog_method: string | null;

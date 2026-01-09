@@ -35,7 +35,7 @@ export const Hero = () => {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 animate-slide-up" style={{ animationDelay: "0.2s" }}>
             <Button variant="hero" size="xl" asChild>
-              <Link to="/onboarding">
+              <Link to="/create-store">
                 {t('heroCreateStore')}
                 <ArrowRight className="w-5 h-5" />
               </Link>

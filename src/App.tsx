@@ -8,6 +8,7 @@ import { SubdomainRouter } from "@/components/SubdomainRouter";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import CreateStore from "./pages/CreateStore";
 import Builder from "./pages/Builder";
 import Products from "./pages/Products";
 import AddProduct from "./pages/AddProduct";
@@ -38,6 +39,7 @@ const App = () => (
               {/* App routes - these take priority */}
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/create-store" element={<CreateStore />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/builder" element={<Builder />} />
               <Route path="/products" element={<Products />} />
