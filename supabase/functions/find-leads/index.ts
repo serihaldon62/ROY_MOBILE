@@ -160,17 +160,72 @@ Only return valid JSON, no markdown or other text.`
 
     // Save leads to database if storeId is provided
     if (storeId && parsedLeads.leads && parsedLeads.leads.length > 0) {
-      const leadsToInsert = parsedLeads.leads.map((lead: any) => ({
-        store_id: storeId,
-        name: lead.name || 'Unknown',
-        title: lead.title || null,
-        company: lead.company || null,
-        email: lead.contactInfo?.email || null,
-        linkedin_url: lead.contactInfo?.linkedin || null,
-        source: 'AI Search',
-        notes: lead.fitReason || null,
-        status: 'new',
-      }));
+      // Helper function to check if a value is a real contact (not placeholder text)
+      const isValidContact = (value: string | undefined | null): string | null => {
+        if (!value) return null;
+        const lowerVal = value.toLowerCase().trim();
+        // Check for common placeholder phrases
+        if (
+          lowerVal.includes('not publicly available') ||
+          lowerVal.includes('not available') ||
+          lowerVal.includes('n/a') ||
+          lowerVal.includes('unavailable') ||
+          lowerVal.includes('not found') ||
+          lowerVal.includes('no email') ||
+          lowerVal.includes('no linkedin') ||
+          lowerVal === '-' ||
+          lowerVal === ''
+        ) {
+          return null;
+        }
+        return value;
+      };
+
+      // Helper to validate URLs
+      const isValidUrl = (url: string | null): string | null => {
+        if (!url) return null;
+        try {
+          // Check if it starts with http/https or is a valid domain pattern
+          if (url.startsWith('http://') || url.startsWith('https://')) {
+            new URL(url);
+            return url;
+          }
+          // Try adding https
+          if (url.includes('.')) {
+            new URL('https://' + url);
+            return 'https://' + url;
+          }
+          return null;
+        } catch {
+          return null;
+        }
+      };
+
+      // Helper to validate email
+      const isValidEmail = (email: string | null): string | null => {
+        if (!email) return null;
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email) ? email : null;
+      };
+
+      const leadsToInsert = parsedLeads.leads.map((lead: any) => {
+        const rawEmail = isValidContact(lead.contactInfo?.email);
+        const rawLinkedin = isValidContact(lead.contactInfo?.linkedin);
+        const rawWebsite = isValidContact(lead.contactInfo?.website);
+
+        return {
+          store_id: storeId,
+          name: lead.name || 'Unknown',
+          title: lead.title || null,
+          company: lead.company || null,
+          email: isValidEmail(rawEmail),
+          linkedin_url: isValidUrl(rawLinkedin),
+          website_url: isValidUrl(rawWebsite),
+          source: 'AI Search',
+          notes: lead.fitReason || null,
+          status: 'new',
+        };
+      });
 
       const { data: insertedLeads, error: insertError } = await supabase
         .from('leads')

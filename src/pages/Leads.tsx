@@ -64,12 +64,44 @@ interface DBLead {
   company: string | null;
   email: string | null;
   linkedin_url: string | null;
+  website_url: string | null;
   source: string | null;
   notes: string | null;
   status: string;
   created_at: string;
   updated_at: string;
 }
+
+// Helper to check if a contact value is valid (not placeholder text)
+const isValidContact = (value: string | null | undefined): boolean => {
+  if (!value) return false;
+  const lowerVal = value.toLowerCase().trim();
+  if (
+    lowerVal.includes('not publicly available') ||
+    lowerVal.includes('not available') ||
+    lowerVal.includes('n/a') ||
+    lowerVal.includes('unavailable') ||
+    lowerVal.includes('not found') ||
+    lowerVal === '-' ||
+    lowerVal === ''
+  ) {
+    return false;
+  }
+  return true;
+};
+
+// Helper to check if it's a valid URL
+const isValidUrl = (url: string | null | undefined): boolean => {
+  if (!url || !isValidContact(url)) return false;
+  return url.startsWith('http://') || url.startsWith('https://') || url.includes('linkedin.com');
+};
+
+// Helper to check if it's a valid email
+const isValidEmail = (email: string | null | undefined): boolean => {
+  if (!email || !isValidContact(email)) return false;
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+};
 
 // Predefined options for dropdowns
 const countryOptions = [
@@ -609,18 +641,18 @@ Best regards`);
                         <TableCell>{lead.company || '-'}</TableCell>
                         <TableCell>
                           <div className="flex gap-2">
-                            {lead.email && (
+                            {isValidEmail(lead.email) && (
                               <a 
                                 href={`mailto:${lead.email}`}
                                 className="p-1.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                                title={lead.email}
+                                title={lead.email || ''}
                               >
                                 <Mail className="w-4 h-4" />
                               </a>
                             )}
-                            {lead.linkedin_url && (
+                            {isValidUrl(lead.linkedin_url) && (
                               <a 
-                                href={lead.linkedin_url} 
+                                href={lead.linkedin_url!.startsWith('http') ? lead.linkedin_url! : `https://${lead.linkedin_url}`} 
                                 target="_blank" 
                                 rel="noopener noreferrer"
                                 className="p-1.5 rounded bg-[#0077B5]/10 text-[#0077B5] hover:bg-[#0077B5]/20 transition-colors"
@@ -629,7 +661,18 @@ Best regards`);
                                 <Linkedin className="w-4 h-4" />
                               </a>
                             )}
-                            {!lead.email && !lead.linkedin_url && (
+                            {isValidUrl(lead.website_url) && (
+                              <a 
+                                href={lead.website_url!.startsWith('http') ? lead.website_url! : `https://${lead.website_url}`} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="p-1.5 rounded bg-muted hover:bg-muted/80 transition-colors"
+                                title="Website"
+                              >
+                                <Globe className="w-4 h-4" />
+                              </a>
+                            )}
+                            {!isValidEmail(lead.email) && !isValidUrl(lead.linkedin_url) && !isValidUrl(lead.website_url) && (
                               <span className="text-muted-foreground text-sm">No contact</span>
                             )}
                           </div>
@@ -640,7 +683,7 @@ Best regards`);
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          {lead.email ? (
+                          {isValidEmail(lead.email) ? (
                             <Button 
                               size="sm" 
                               variant="default"
@@ -653,10 +696,10 @@ Best regards`);
                           ) : (
                             <Button 
                               size="sm" 
-                              variant="outline"
-                              className="gap-1"
+                              variant="ghost"
+                              className="gap-1 opacity-50"
                               disabled
-                              title="No email available"
+                              title="No valid email available"
                             >
                               <Send className="w-3 h-3" />
                               No Email
