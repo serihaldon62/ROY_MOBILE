@@ -1,30 +1,40 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import {
-  Store,
   ArrowLeft,
   Eye,
   Save,
-  Undo,
-  Redo,
-  Monitor,
-  Tablet,
-  Smartphone,
-  Plus,
-  Palette,
-  Layers,
+  GripVertical,
+  ChevronDown,
+  ChevronUp,
+  Trash2,
   ExternalLink,
-  Globe,
+  Store,
+  Image,
+  ShoppingBag,
+  Star,
+  Mail,
+  Shield,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { DraggableSection } from "@/components/builder/DraggableSection";
-import { SectionSettings, SectionContent } from "@/components/builder/SectionSettings";
-import { StorefrontPreview } from "@/components/builder/StorefrontPreview";
-import { SECTION_TEMPLATES, SECTION_CATEGORIES, SectionTemplate } from "@/components/builder/SectionTemplates";
-import { ThemeCustomizer, defaultThemeSettings, ThemeSettings } from "@/components/builder/ThemeCustomizer";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+
+interface SectionContent {
+  title?: string;
+  subtitle?: string;
+  buttonText?: string;
+  description?: string;
+}
 
 interface Section {
   id: string;
@@ -43,23 +53,26 @@ interface StoreData {
   primary_color: string | null;
   is_published: boolean | null;
   custom_domain: string | null;
+  theme_config: unknown;
 }
+
+const SECTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  hero: Image,
+  products: ShoppingBag,
+  testimonials: Star,
+  newsletter: Mail,
+  trust: Shield,
+};
 
 const Builder = () => {
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const storeSlugParam = searchParams.get("store");
-  const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [sections, setSections] = useState<Section[]>([]);
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
-  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
   const [store, setStore] = useState<StoreData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [sidebarTab, setSidebarTab] = useState<"sections" | "theme">("sections");
-  const [themeSettings, setThemeSettings] = useState<ThemeSettings>(defaultThemeSettings);
-  const [selectedCategory, setSelectedCategory] = useState<string>("essential");
+  const [saving, setSaving] = useState(false);
+  const [openSections, setOpenSections] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const fetchStore = async () => {
@@ -70,7 +83,6 @@ const Builder = () => {
         return;
       }
 
-      // Build query - if store slug is specified, use it; otherwise get user's latest store
       let query = supabase
         .from("stores")
         .select("id, name, slug, tagline, description, logo_url, primary_color, is_published, custom_domain, theme_config")
@@ -87,428 +99,307 @@ const Builder = () => {
       if (storeData) {
         setStore(storeData);
         
-        // Load saved sections and theme from theme_config if available
+        // Load saved sections from theme_config
         if (storeData.theme_config && typeof storeData.theme_config === 'object') {
-          const config = storeData.theme_config as { sections?: Section[]; theme?: ThemeSettings };
-          
+          const config = storeData.theme_config as { sections?: Section[] };
           if (Array.isArray(config.sections) && config.sections.length > 0) {
             setSections(config.sections);
           } else {
-            // Initialize with default sections using real store data
-            setSections([
-              { 
-                id: "1", 
-                type: "hero", 
-                label: "Hero Banner",
-                content: {
-                  title: storeData.name,
-                  subtitle: storeData.tagline || storeData.description || "Welcome to our store",
-                  buttonText: "Shop Now"
-                }
-              },
-              { id: "2", type: "products", label: "Product Grid" },
-              { id: "3", type: "testimonials", label: "Testimonials" },
-            ]);
-          }
-
-          if (config.theme) {
-            setThemeSettings(config.theme);
-          } else if (storeData.primary_color) {
-            setThemeSettings({ ...defaultThemeSettings, primaryColor: storeData.primary_color });
+            initializeDefaultSections(storeData);
           }
         } else {
-          // Initialize with default sections using real store data
-          setSections([
-            { 
-              id: "1", 
-              type: "hero", 
-              label: "Hero Banner",
-              content: {
-                title: storeData.name,
-                subtitle: storeData.tagline || storeData.description || "Welcome to our store",
-                buttonText: "Shop Now"
-              }
-            },
-            { id: "2", type: "products", label: "Product Grid" },
-            { id: "3", type: "testimonials", label: "Testimonials" },
-          ]);
-          
-          if (storeData.primary_color) {
-            setThemeSettings({ ...defaultThemeSettings, primaryColor: storeData.primary_color });
-          }
+          initializeDefaultSections(storeData);
         }
       }
       setLoading(false);
     };
 
+    const initializeDefaultSections = (storeData: StoreData) => {
+      setSections([
+        { 
+          id: "1", 
+          type: "hero", 
+          label: "Hero Banner",
+          content: {
+            title: storeData.name,
+            subtitle: storeData.tagline || storeData.description || "Welcome to our store",
+            buttonText: "Shop Now"
+          }
+        },
+        { id: "2", type: "products", label: "Product Grid" },
+        { id: "3", type: "testimonials", label: "Testimonials" },
+      ]);
+    };
+
     fetchStore();
   }, [storeSlugParam]);
 
-  const addSection = (template: SectionTemplate) => {
-    const newSection: Section = {
-      id: Date.now().toString(),
-      type: template.type,
-      label: template.label,
-      content: template.defaultContent,
-    };
-    setSections([...sections, newSection]);
-    toast({
-      title: "Section added",
-      description: `${template.label} has been added to your store.`,
+  const toggleSection = (id: string) => {
+    setOpenSections(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
     });
+  };
+
+  const moveSection = (index: number, direction: 'up' | 'down') => {
+    const newIndex = direction === 'up' ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= sections.length) return;
+    
+    const newSections = [...sections];
+    [newSections[index], newSections[newIndex]] = [newSections[newIndex], newSections[index]];
+    setSections(newSections);
   };
 
   const removeSection = (id: string) => {
-    setSections(sections.filter((s) => s.id !== id));
-    if (selectedSectionId === id) {
-      setSelectedSectionId(null);
-    }
-    toast({
-      title: "Section removed",
-      description: "The section has been removed from your store.",
-    });
+    setSections(sections.filter(s => s.id !== id));
+    toast({ title: "Section removed" });
   };
 
-  const handleDragStart = useCallback((e: React.DragEvent, index: number) => {
-    setDraggedIndex(index);
-    e.dataTransfer.effectAllowed = "move";
-  }, []);
-
-  const handleDragOver = useCallback((e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    if (draggedIndex !== null && draggedIndex !== index) {
-      setDragOverIndex(index);
-    }
-  }, [draggedIndex]);
-
-  const handleDragEnd = useCallback(() => {
-    setDraggedIndex(null);
-    setDragOverIndex(null);
-  }, []);
-
-  const handleDrop = useCallback((e: React.DragEvent, dropIndex: number) => {
-    e.preventDefault();
-    if (draggedIndex === null || draggedIndex === dropIndex) {
-      handleDragEnd();
-      return;
-    }
-
-    const newSections = [...sections];
-    const [draggedSection] = newSections.splice(draggedIndex, 1);
-    newSections.splice(dropIndex, 0, draggedSection);
-    setSections(newSections);
-    handleDragEnd();
-
-    toast({
-      title: "Section moved",
-      description: "Section position has been updated.",
-    });
-  }, [draggedIndex, sections, handleDragEnd, toast]);
-
-  const handleSettingsClick = (sectionId: string) => {
-    setSelectedSectionId(selectedSectionId === sectionId ? null : sectionId);
-  };
-
-  const handleSectionUpdate = (sectionId: string, content: SectionContent) => {
-    setSections(
-      sections.map((s) => (s.id === sectionId ? { ...s, content } : s))
-    );
+  const updateSectionContent = (id: string, field: keyof SectionContent, value: string) => {
+    setSections(sections.map(s => 
+      s.id === id 
+        ? { ...s, content: { ...s.content, [field]: value } }
+        : s
+    ));
   };
 
   const handleSave = async () => {
     if (!store?.id) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Store not found. Please create a store first.",
-      });
+      toast({ variant: "destructive", title: "Store not found" });
       return;
     }
 
+    setSaving(true);
     try {
+      const existingConfig = store.theme_config && typeof store.theme_config === 'object' 
+        ? store.theme_config as Record<string, unknown>
+        : {};
+      
       const themeConfig = { 
-        sections: JSON.parse(JSON.stringify(sections)),
-        theme: JSON.parse(JSON.stringify(themeSettings))
+        ...existingConfig,
+        sections: JSON.parse(JSON.stringify(sections))
       };
 
       const { error } = await supabase
         .from("stores")
-        .update({
-          theme_config: themeConfig,
-          primary_color: themeSettings.primaryColor,
-        })
+        .update({ theme_config: themeConfig })
         .eq("id", store.id);
 
       if (error) throw error;
 
-      toast({
-        title: "Store saved!",
-        description: "Your changes have been saved successfully.",
-      });
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error saving",
-        description: error.message,
-      });
+      toast({ title: "Saved!", description: "Your changes have been saved." });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Failed to save";
+      toast({ variant: "destructive", title: "Error", description: message });
+    } finally {
+      setSaving(false);
     }
   };
 
-  const viewportWidth = {
-    desktop: "100%",
-    tablet: "768px",
-    mobile: "375px",
-  };
-
-  const selectedSection = sections.find((s) => s.id === selectedSectionId);
-  const filteredTemplates = SECTION_TEMPLATES.filter((t) => t.category === selectedCategory);
-  const storeUrl = store?.slug ? `${window.location.origin}/store/${store.slug}` : null;
+  const storePreviewUrl = store?.slug ? `/${store.slug}?preview=true` : null;
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-muted flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
       </div>
     );
   }
 
+  if (!store) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardContent className="pt-6 text-center">
+            <Store className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+            <h2 className="text-lg font-semibold mb-2">No Store Found</h2>
+            <p className="text-muted-foreground mb-4">Create a store first to start editing.</p>
+            <Button asChild>
+              <Link to="/dashboard">Go to Dashboard</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <>
-      <div className="min-h-screen bg-muted flex flex-col">
-        {/* Header */}
-        <header className="bg-card border-b border-border px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" asChild>
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-card border-b border-border px-4 py-3">
+        <div className="flex items-center justify-between max-w-2xl mx-auto">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" asChild>
               <Link to="/dashboard">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
+                <ArrowLeft className="w-5 h-5" />
               </Link>
             </Button>
-            <div className="h-6 w-px bg-border" />
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center">
-                <Store className="w-4 h-4 text-primary-foreground" />
-              </div>
-              <span className="font-display font-semibold text-foreground">Store Builder</span>
+            <div>
+              <h1 className="font-semibold text-foreground">{store.name}</h1>
+              <p className="text-xs text-muted-foreground">Edit Storefront</p>
             </div>
           </div>
-
-          {/* Viewport Switcher */}
-          <div className="flex items-center gap-1 bg-secondary rounded-lg p-1">
-            <button
-              onClick={() => setViewport("desktop")}
-              className={`p-2 rounded-md transition-colors ${
-                viewport === "desktop"
-                  ? "bg-background shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              title="Desktop view"
-            >
-              <Monitor className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewport("tablet")}
-              className={`p-2 rounded-md transition-colors ${
-                viewport === "tablet"
-                  ? "bg-background shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              title="Tablet view"
-            >
-              <Tablet className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewport("mobile")}
-              className={`p-2 rounded-md transition-colors ${
-                viewport === "mobile"
-                  ? "bg-background shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              title="Mobile view"
-            >
-              <Smartphone className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Actions */}
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm">
-              <Undo className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="sm">
-              <Redo className="w-4 h-4" />
-            </Button>
-            <div className="h-6 w-px bg-border mx-2" />
-            {storeUrl && store?.is_published && (
+            {storePreviewUrl && (
               <Button variant="outline" size="sm" asChild>
-                <a href={storeUrl} target="_blank" rel="noopener noreferrer">
-                  <Globe className="w-4 h-4 mr-2" />
-                  View Live
-                  <ExternalLink className="w-3 h-3 ml-1" />
-                </a>
+                <Link to={storePreviewUrl}>
+                  <Eye className="w-4 h-4 mr-1" />
+                  Preview
+                </Link>
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={() => setShowPreview(true)}>
-              <Eye className="w-4 h-4 mr-2" />
-              Preview
-            </Button>
-            <Button variant="hero" size="sm" onClick={handleSave}>
-              <Save className="w-4 h-4 mr-2" />
-              Save
+            <Button size="sm" onClick={handleSave} disabled={saving}>
+              <Save className="w-4 h-4 mr-1" />
+              {saving ? "Saving..." : "Save"}
             </Button>
           </div>
-        </header>
+        </div>
+      </header>
 
-        <div className="flex-1 flex">
-          {/* Left Sidebar - Sections Library & Theme */}
-          <aside className="w-80 bg-card border-r border-border flex flex-col">
-            <Tabs value={sidebarTab} onValueChange={(v) => setSidebarTab(v as "sections" | "theme")} className="flex flex-col flex-1">
-              <TabsList className="w-full grid grid-cols-2 m-2">
-                <TabsTrigger value="sections" className="gap-1.5">
-                  <Layers className="w-4 h-4" />
-                  Sections
-                </TabsTrigger>
-                <TabsTrigger value="theme" className="gap-1.5">
-                  <Palette className="w-4 h-4" />
-                  Theme
-                </TabsTrigger>
-              </TabsList>
+      {/* Content */}
+      <main className="max-w-2xl mx-auto p-4 space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Drag to reorder, tap to edit section content.
+        </p>
 
-              <TabsContent value="sections" className="flex-1 overflow-auto m-0 p-0">
-                {/* Category Pills */}
-                <div className="p-3 border-b border-border">
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {SECTION_CATEGORIES.map((cat) => (
-                      <button
-                        key={cat.id}
-                        onClick={() => setSelectedCategory(cat.id)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                          selectedCategory === cat.id
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                        }`}
+        {sections.map((section, index) => {
+          const Icon = SECTION_ICONS[section.type] || Store;
+          const isOpen = openSections.has(section.id);
+
+          return (
+            <Card key={section.id} className="overflow-hidden">
+              <Collapsible open={isOpen} onOpenChange={() => toggleSection(section.id)}>
+                <CardHeader className="p-3">
+                  <div className="flex items-center gap-3">
+                    <GripVertical className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <CardTitle className="text-sm font-medium">{section.label}</CardTitle>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8"
+                        onClick={(e) => { e.stopPropagation(); moveSection(index, 'up'); }}
+                        disabled={index === 0}
                       >
-                        <cat.icon className="w-3 h-3" />
-                        {cat.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Section Templates */}
-                <div className="p-3 space-y-2">
-                  {filteredTemplates.map((template) => (
-                    <button
-                      key={template.id}
-                      onClick={() => addSection(template)}
-                      className="w-full flex items-start gap-3 p-3 rounded-lg border border-border bg-background hover:border-primary/50 hover:shadow-soft transition-all duration-200 text-left group"
-                    >
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:bg-primary/20 transition-colors">
-                        <template.icon className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm text-foreground">
-                          {template.label}
-                        </p>
-                        <p className="text-xs text-muted-foreground line-clamp-2">
-                          {template.description}
-                        </p>
-                      </div>
-                      <Plus className="w-4 h-4 text-muted-foreground group-hover:text-primary flex-shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              </TabsContent>
-
-              <TabsContent value="theme" className="flex-1 overflow-auto m-0 p-4">
-                <ThemeCustomizer 
-                  settings={themeSettings} 
-                  onUpdate={setThemeSettings} 
-                />
-              </TabsContent>
-            </Tabs>
-          </aside>
-
-          {/* Canvas */}
-          <main className="flex-1 p-6 overflow-auto bg-muted/50">
-            <div
-              className="mx-auto transition-all duration-300 bg-background rounded-xl shadow-elevated overflow-hidden"
-              style={{ maxWidth: viewportWidth[viewport] }}
-            >
-              {/* Store Preview */}
-              <div className="min-h-[600px]">
-                {sections.length === 0 ? (
-                  <div className="h-[600px] flex items-center justify-center border-2 border-dashed border-border/50 m-4 rounded-lg">
-                    <div className="text-center">
-                      <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                        <Plus className="w-8 h-8 text-primary" />
-                      </div>
-                      <p className="text-lg font-medium text-foreground mb-2">
-                        Start building your store
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Add sections from the left panel
-                      </p>
+                        <ChevronUp className="w-4 h-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8"
+                        onClick={(e) => { e.stopPropagation(); moveSection(index, 'down'); }}
+                        disabled={index === sections.length - 1}
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </Button>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                        </Button>
+                      </CollapsibleTrigger>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 text-destructive hover:text-destructive"
+                        onClick={(e) => { e.stopPropagation(); removeSection(section.id); }}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
-                ) : (
-                  <div className="divide-y divide-border">
-                    {sections.map((section, index) => (
-                      <DraggableSection
-                        key={section.id}
-                        section={section}
-                        index={index}
-                        isDragging={draggedIndex === index}
-                        dragOverIndex={dragOverIndex}
-                        onDragStart={handleDragStart}
-                        onDragOver={handleDragOver}
-                        onDragEnd={handleDragEnd}
-                        onDrop={handleDrop}
-                        onSettingsClick={handleSettingsClick}
-                        onRemove={removeSection}
-                        isSelected={selectedSectionId === section.id}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </main>
+                </CardHeader>
+                
+                <CollapsibleContent>
+                  <CardContent className="p-3 pt-0 border-t border-border mt-2">
+                    <div className="space-y-3 pt-3">
+                      {section.type === 'hero' && (
+                        <>
+                          <div>
+                            <Label className="text-xs">Title</Label>
+                            <Input
+                              value={section.content?.title || ''}
+                              onChange={(e) => updateSectionContent(section.id, 'title', e.target.value)}
+                              placeholder="Store name"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Subtitle</Label>
+                            <Textarea
+                              value={section.content?.subtitle || ''}
+                              onChange={(e) => updateSectionContent(section.id, 'subtitle', e.target.value)}
+                              placeholder="Tagline or description"
+                              rows={2}
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Button Text</Label>
+                            <Input
+                              value={section.content?.buttonText || ''}
+                              onChange={(e) => updateSectionContent(section.id, 'buttonText', e.target.value)}
+                              placeholder="Shop Now"
+                            />
+                          </div>
+                        </>
+                      )}
+                      {section.type === 'products' && (
+                        <p className="text-sm text-muted-foreground">
+                          This section automatically displays your products.
+                        </p>
+                      )}
+                      {section.type === 'testimonials' && (
+                        <p className="text-sm text-muted-foreground">
+                          Customer testimonials will appear here.
+                        </p>
+                      )}
+                      {section.type === 'newsletter' && (
+                        <p className="text-sm text-muted-foreground">
+                          Email signup form for your customers.
+                        </p>
+                      )}
+                      {section.type === 'trust' && (
+                        <p className="text-sm text-muted-foreground">
+                          Trust badges and guarantees.
+                        </p>
+                      )}
+                    </div>
+                  </CardContent>
+                </CollapsibleContent>
+              </Collapsible>
+            </Card>
+          );
+        })}
 
-          {/* Right Sidebar - Properties */}
-          <aside className="w-72 bg-card border-l border-border overflow-y-auto">
-            <div className="p-4 border-b border-border">
-              <h2 className="font-semibold text-foreground">Properties</h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                {selectedSection ? "Edit section settings" : "Select a section to edit"}
-              </p>
-            </div>
-            <div className="p-4">
-              {selectedSection ? (
-                <SectionSettings
-                  section={selectedSection}
-                  onClose={() => setSelectedSectionId(null)}
-                  onUpdate={(content) => handleSectionUpdate(selectedSection.id, content)}
-                />
-              ) : (
-                <div className="text-center text-muted-foreground text-sm py-8">
-                  <p>Click the ⚙️ icon on any section to edit its properties</p>
-                </div>
-              )}
-            </div>
-          </aside>
-        </div>
-      </div>
+        {sections.length === 0 && (
+          <Card className="p-8 text-center">
+            <Store className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+            <p className="text-muted-foreground">No sections yet. Use AI Rollup to generate your store.</p>
+          </Card>
+        )}
 
-      {/* Preview Modal */}
-      {showPreview && (
-        <StorefrontPreview
-          sections={sections}
-          onClose={() => setShowPreview(false)}
-        />
-      )}
-    </>
+        {/* View Store Link */}
+        {storePreviewUrl && (
+          <Card className="p-4">
+            <Link 
+              to={storePreviewUrl}
+              className="flex items-center justify-between text-primary hover:underline"
+            >
+              <span className="font-medium">View your store</span>
+              <ExternalLink className="w-4 h-4" />
+            </Link>
+          </Card>
+        )}
+      </main>
+    </div>
   );
 };
 
