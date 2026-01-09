@@ -335,6 +335,7 @@ export type Database = {
           tagline: string | null
           theme_config: Json | null
           updated_at: string
+          use_platform_payments: boolean | null
           user_id: string
           webhook_url: string | null
           whatsapp_community_link: string | null
@@ -374,6 +375,7 @@ export type Database = {
           tagline?: string | null
           theme_config?: Json | null
           updated_at?: string
+          use_platform_payments?: boolean | null
           user_id: string
           webhook_url?: string | null
           whatsapp_community_link?: string | null
@@ -413,6 +415,7 @@ export type Database = {
           tagline?: string | null
           theme_config?: Json | null
           updated_at?: string
+          use_platform_payments?: boolean | null
           user_id?: string
           webhook_url?: string | null
           whatsapp_community_link?: string | null
