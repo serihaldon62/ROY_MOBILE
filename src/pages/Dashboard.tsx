@@ -189,11 +189,16 @@ const Dashboard = () => {
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
-                    <h2 className="text-xl font-bold text-foreground">Roll Up My AI Store</h2>
-                    <span className="px-2 py-0.5 text-xs font-semibold bg-primary text-primary-foreground rounded-full">NEW</span>
+                    <h2 className="text-xl font-bold text-foreground">
+                      {hasStore ? "Edit Your AI Store" : "Roll Up My AI Store"}
+                    </h2>
+                    {!hasStore && <span className="px-2 py-0.5 text-xs font-semibold bg-primary text-primary-foreground rounded-full">NEW</span>}
                   </div>
                   <p className="text-muted-foreground mb-4">
-                    Launch your complete store in seconds. Just add your products - AI handles the rest: descriptions, SEO, and a beautiful storefront.
+                    {hasStore 
+                      ? "Update your store details, products, and branding. All your existing data is pre-loaded."
+                      : "Launch your complete store in seconds. Just add your products - AI handles the rest: descriptions, SEO, and a beautiful storefront."
+                    }
                   </p>
                   <Button 
                     variant="hero" 
@@ -202,7 +207,7 @@ const Dashboard = () => {
                     className="shadow-lg"
                   >
                     <Sparkles className="w-4 h-4 mr-2" />
-                    Create AI Store Now
+                    {hasStore ? "Edit AI Store" : "Create AI Store Now"}
                   </Button>
                 </div>
               </div>
@@ -386,6 +391,7 @@ const Dashboard = () => {
           tagline: store.tagline,
           logo_url: store.logo_url,
           primary_color: store.primary_color,
+          use_platform_payments: store.use_platform_payments,
         } : null}
         onComplete={refetch}
       />

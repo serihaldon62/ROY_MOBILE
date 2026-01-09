@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Dialog,
@@ -25,6 +25,7 @@ interface AIRollupWizardProps {
     tagline: string | null;
     logo_url: string | null;
     primary_color: string | null;
+    use_platform_payments?: boolean | null;
   } | null;
   onComplete: () => void;
 }
@@ -51,17 +52,18 @@ export function AIRollupWizard({
   const [step, setStep] = useState(0);
   const [isLaunching, setIsLaunching] = useState(false);
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(false);
 
   // Store basics
-  const [storeName, setStoreName] = useState(existingStore?.name || "");
-  const [tagline, setTagline] = useState(existingStore?.tagline || "");
-  const [logoUrl, setLogoUrl] = useState<string | null>(existingStore?.logo_url || null);
+  const [storeName, setStoreName] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [primaryColor, setPrimaryColor] = useState(existingStore?.primary_color || "#8B5CF6");
-  const [slug, setSlug] = useState(existingStore?.slug || "");
+  const [primaryColor, setPrimaryColor] = useState("#8B5CF6");
+  const [slug, setSlug] = useState("");
   const [whatsappNumber, setWhatsappNumber] = useState("");
-  const [usePlatformPayments, setUsePlatformPayments] = useState(true); // Default to platform payments
-  const [isSlugAvailable, setIsSlugAvailable] = useState<boolean | null>(existingStore ? true : null);
+  const [usePlatformPayments, setUsePlatformPayments] = useState(true);
+  const [isSlugAvailable, setIsSlugAvailable] = useState<boolean | null>(null);
   const [isCheckingSlug, setIsCheckingSlug] = useState(false);
   const [isGeneratingLogo, setIsGeneratingLogo] = useState(false);
 
@@ -69,6 +71,85 @@ export function AIRollupWizard({
   const [products, setProducts] = useState<ProductRow[]>([
     { id: crypto.randomUUID(), name: "", description: "", price: "", imageFile: null, imagePreview: null },
   ]);
+
+  // Load existing store data when dialog opens
+  useEffect(() => {
+    if (!open) return;
+    
+    const loadExistingData = async () => {
+      if (existingStore) {
+        setIsLoadingData(true);
+        try {
+          // Set store basics from props
+          setStoreName(existingStore.name || "");
+          setTagline(existingStore.tagline || "");
+          setLogoUrl(existingStore.logo_url || null);
+          setPrimaryColor(existingStore.primary_color || "#8B5CF6");
+          setSlug(existingStore.slug || "");
+          setUsePlatformPayments(existingStore.use_platform_payments ?? true);
+          setIsSlugAvailable(true); // Existing slug is always valid
+
+          // Load WhatsApp number from user_settings
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.user) {
+            const { data: settings } = await supabase
+              .from("user_settings")
+              .select("whatsapp_phone_number")
+              .eq("user_id", session.user.id)
+              .maybeSingle();
+            
+            if (settings?.whatsapp_phone_number) {
+              setWhatsappNumber(settings.whatsapp_phone_number);
+            }
+          }
+
+          // Load existing products
+          const { data: existingProducts, error } = await supabase
+            .from("products")
+            .select("id, name, description, price, images")
+            .eq("store_id", existingStore.id)
+            .order("created_at", { ascending: true });
+
+          if (!error && existingProducts && existingProducts.length > 0) {
+            setProducts(existingProducts.map(p => ({
+              id: p.id,
+              name: p.name,
+              description: p.description || "",
+              price: p.price.toString(),
+              imageFile: null,
+              imagePreview: p.images?.[0] || null,
+            })));
+          } else {
+            // Reset to empty product if no existing products
+            setProducts([
+              { id: crypto.randomUUID(), name: "", description: "", price: "", imageFile: null, imagePreview: null },
+            ]);
+          }
+        } catch (error) {
+          console.error("Error loading existing data:", error);
+        } finally {
+          setIsLoadingData(false);
+        }
+      } else {
+        // Reset to defaults for new store
+        setStoreName("");
+        setTagline("");
+        setLogoUrl(null);
+        setLogoFile(null);
+        setPrimaryColor("#8B5CF6");
+        setSlug("");
+        setWhatsappNumber("");
+        setUsePlatformPayments(true);
+        setIsSlugAvailable(null);
+        setProducts([
+          { id: crypto.randomUUID(), name: "", description: "", price: "", imageFile: null, imagePreview: null },
+        ]);
+      }
+      setStep(0);
+    };
+
+    loadExistingData();
+  }, [open, existingStore]);
 
   // Debounced slug check
   const checkSlugAvailability = useCallback(async (slugToCheck: string) => {

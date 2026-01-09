@@ -20,6 +20,7 @@ interface Store {
   is_published: boolean | null;
   custom_domain: string | null;
   domain_verified: boolean | null;
+  use_platform_payments: boolean | null;
 }
 
 interface UseStoreDataReturn {
