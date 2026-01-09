@@ -167,7 +167,7 @@ const Dashboard = () => {
                 </Link>
               </Button>
               <Button variant="hero" size="sm" asChild>
-                <Link to="/builder">
+                <Link to={store?.slug ? `/builder?store=${store.slug}` : "/builder"}>
                   <Plus className="w-4 h-4 mr-2" />
                   Edit Store
                 </Link>
@@ -357,7 +357,7 @@ const Dashboard = () => {
                     </Link>
                   </Button>
                   <Button variant="outline" size="sm" className="w-full justify-start" asChild>
-                    <Link to="/builder">
+                    <Link to={store?.slug ? `/builder?store=${store.slug}` : "/builder"}>
                       <Sparkles className="w-4 h-4 mr-2" />
                       Edit Storefront
                     </Link>

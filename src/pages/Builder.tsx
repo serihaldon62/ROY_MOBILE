@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -47,6 +47,8 @@ interface StoreData {
 
 const Builder = () => {
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const storeSlugParam = searchParams.get("store");
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [sections, setSections] = useState<Section[]>([]);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -68,11 +70,19 @@ const Builder = () => {
         return;
       }
 
-      const { data: storeData } = await supabase
+      // Build query - if store slug is specified, use it; otherwise get user's latest store
+      let query = supabase
         .from("stores")
         .select("id, name, slug, tagline, description, logo_url, primary_color, is_published, custom_domain, theme_config")
-        .eq("user_id", user.id)
-        .maybeSingle();
+        .eq("user_id", user.id);
+
+      if (storeSlugParam) {
+        query = query.eq("slug", storeSlugParam);
+      } else {
+        query = query.order("created_at", { ascending: false });
+      }
+
+      const { data: storeData } = await query.maybeSingle();
 
       if (storeData) {
         setStore(storeData);
@@ -132,7 +142,7 @@ const Builder = () => {
     };
 
     fetchStore();
-  }, []);
+  }, [storeSlugParam]);
 
   const addSection = (template: SectionTemplate) => {
     const newSection: Section = {

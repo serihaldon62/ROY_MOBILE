@@ -439,6 +439,18 @@ export function AIRollupWizard({
 
       if (!storeId) throw new Error("Failed to create store");
 
+      // If editing existing store, delete ALL old products first to start fresh
+      if (existingStore?.id) {
+        const { error: deleteError } = await supabase
+          .from("products")
+          .delete()
+          .eq("store_id", storeId);
+        
+        if (deleteError) {
+          console.error("Failed to clear old products:", deleteError);
+        }
+      }
+
       // Upload product images and create products
       for (const product of validProducts) {
         let imageUrls: string[] = [];
@@ -493,7 +505,8 @@ export function AIRollupWizard({
 
       onOpenChange(false);
       onComplete();
-      navigate(`/${finalSlug}?preview=true`);
+      // Navigate to builder with the specific store slug so it opens the right store
+      navigate(`/builder?store=${finalSlug}`);
     } catch (error: any) {
       console.error("Launch error:", error);
       toast({
