@@ -105,22 +105,51 @@ Only return valid JSON, no markdown or other text.`
     }
 
     // Extract the content from Perplexity response
-    const content = data.choices?.[0]?.message?.content;
+    let content = data.choices?.[0]?.message?.content || '';
     const citations = data.citations || [];
+
+    // Strip markdown code blocks if present
+    content = content.trim();
+    if (content.startsWith('```json')) {
+      content = content.slice(7);
+    } else if (content.startsWith('```')) {
+      content = content.slice(3);
+    }
+    if (content.endsWith('```')) {
+      content = content.slice(0, -3);
+    }
+    content = content.trim();
 
     let parsedLeads;
     try {
       // Try to parse the JSON response
       parsedLeads = JSON.parse(content);
+      console.log('Successfully parsed leads JSON');
     } catch (e) {
-      // If parsing fails, return raw content
-      console.log('Could not parse leads as JSON, returning raw content');
-      parsedLeads = { 
-        rawContent: content,
-        idealCustomerProfile: "Unable to parse structured data",
-        leads: [],
-        searchSummary: { totalFound: 0, countries: [], industries: [], jobTitles: [] }
-      };
+      console.log('Could not parse leads as JSON:', e);
+      // Try to extract JSON from the content
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try {
+          parsedLeads = JSON.parse(jsonMatch[0]);
+          console.log('Successfully extracted and parsed JSON from content');
+        } catch (e2) {
+          console.log('Failed to extract JSON:', e2);
+          parsedLeads = { 
+            rawContent: content,
+            idealCustomerProfile: "Unable to parse structured data",
+            leads: [],
+            searchSummary: { totalFound: 0, countries: [], industries: [], jobTitles: [] }
+          };
+        }
+      } else {
+        parsedLeads = { 
+          rawContent: content,
+          idealCustomerProfile: "Unable to parse structured data",
+          leads: [],
+          searchSummary: { totalFound: 0, countries: [], industries: [], jobTitles: [] }
+        };
+      }
     }
 
     // Save leads to database if storeId is provided
