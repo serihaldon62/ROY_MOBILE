@@ -38,16 +38,22 @@ serve(async (req) => {
     Looking for: ${jobTitleList} in ${industryList} industries, located in ${countryList}.
     ${storeDescription ? `Business description: ${storeDescription}` : ''}
     
-    Provide a list of 10 potential leads with:
-    - Name (company or individual if publicly available)
-    - Title/Role
-    - Company
-    - Industry
-    - Location
-    - Why they're a good fit
-    - Public contact info if available (LinkedIn profile URL, company website, or public email)
+    IMPORTANT: Only include leads where you can find at least ONE of these contact methods:
+    - Public email address (strongly preferred)
+    - LinkedIn profile URL
+    - Company website with contact form
     
-    Focus on finding real, publicly available information from business directories, company websites, and professional networks.`;
+    Provide a list of 10 potential leads with VERIFIED contact information:
+    - Name (real person or company name that is publicly available)
+    - Title/Role (their actual job title)
+    - Company (company they work for or own)
+    - Industry
+    - Location (City, Country)
+    - Why they're a good fit for ${storeName}
+    - Contact info: MUST include at least one of: email address, LinkedIn URL, or company website
+    
+    Search business directories, company About Us pages, LinkedIn public profiles, Crunchbase, and professional networks. 
+    Prioritize leads with publicly listed email addresses.`;
 
     console.log('Searching for leads with query:', searchQuery.substring(0, 200));
 
