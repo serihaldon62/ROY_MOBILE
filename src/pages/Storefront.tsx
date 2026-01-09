@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
-import { ShoppingCart, Menu, X, Plus, Minus, Trash2, ArrowRight } from "lucide-react";
+import { useParams, Link, useSearchParams } from "react-router-dom";
+import { ShoppingCart, Menu, X, Plus, Minus, Trash2, ArrowRight, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,7 @@ interface Store {
   logo_url: string | null;
   primary_color: string | null;
   theme_config: any;
+  user_id: string;
 }
 
 interface Product {
@@ -32,12 +33,15 @@ interface Product {
 
 const Storefront = () => {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
+  const isPreview = searchParams.get("preview") === "true";
   const [store, setStore] = useState<Store | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [sellerWhatsApp, setSellerWhatsApp] = useState<string | null>(null);
 
   const cartItems = useCartStore((s) => s.getCartItems(slug || ""));
   const cartTotal = useCartStore((s) => s.getCartTotal(slug || ""));
@@ -50,13 +54,14 @@ const Storefront = () => {
     const fetchStoreAndProducts = async () => {
       if (!slug) return;
 
-      // Fetch store
-      const { data: storeData, error: storeError } = await supabase
-        .from("stores")
-        .select("*")
-        .eq("slug", slug)
-        .eq("is_published", true)
-        .maybeSingle();
+      // Fetch store - allow preview mode to bypass published check
+      let query = supabase.from("stores").select("*").eq("slug", slug);
+      
+      if (!isPreview) {
+        query = query.eq("is_published", true);
+      }
+      
+      const { data: storeData, error: storeError } = await query.maybeSingle();
 
       if (storeError || !storeData) {
         setLoading(false);
@@ -64,6 +69,17 @@ const Storefront = () => {
       }
 
       setStore(storeData);
+
+      // Fetch seller's WhatsApp number from user_settings
+      const { data: settingsData } = await supabase
+        .from("user_settings")
+        .select("whatsapp_phone_number")
+        .eq("user_id", storeData.user_id)
+        .maybeSingle();
+
+      if (settingsData?.whatsapp_phone_number) {
+        setSellerWhatsApp(settingsData.whatsapp_phone_number);
+      }
 
       // Fetch products
       const { data: productsData } = await supabase
@@ -77,7 +93,7 @@ const Storefront = () => {
     };
 
     fetchStoreAndProducts();
-  }, [slug]);
+  }, [slug, isPreview]);
 
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
   const filteredProducts = selectedCategory
@@ -93,6 +109,17 @@ const Storefront = () => {
       image: product.images?.[0],
     });
     toast.success(`${product.name} added to cart`);
+  };
+
+  const handleEnquire = (product: Product) => {
+    const phone = sellerWhatsApp?.replace(/\D/g, "") || "";
+    const message = encodeURIComponent(
+      `Hi! I'm interested in "${product.name}" priced at $${product.price.toFixed(2)} from ${store?.name}. Could you please share more details?`
+    );
+    const whatsappUrl = phone 
+      ? `https://wa.me/${phone}?text=${message}`
+      : `https://wa.me/?text=${message}`;
+    window.open(whatsappUrl, "_blank");
   };
 
   const primaryColor = store?.primary_color || "#10B981";
@@ -391,15 +418,26 @@ const Storefront = () => {
                           </span>
                         )}
                       </div>
-                      <Button
-                        className="w-full text-white"
-                        size="sm"
-                        style={{ backgroundColor: primaryColor }}
-                        onClick={() => handleAddToCart(product)}
-                        disabled={product.inventory_quantity <= 0}
-                      >
-                        {product.inventory_quantity <= 0 ? "Out of Stock" : "Add to Cart"}
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          className="flex-1 text-white"
+                          size="sm"
+                          style={{ backgroundColor: primaryColor }}
+                          onClick={() => handleAddToCart(product)}
+                          disabled={product.inventory_quantity <= 0}
+                        >
+                          {product.inventory_quantity <= 0 ? "Out of Stock" : "Buy"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => handleEnquire(product)}
+                        >
+                          <MessageCircle className="w-4 h-4 mr-1" />
+                          Enquire
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ))}
