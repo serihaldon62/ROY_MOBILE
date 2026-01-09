@@ -19,6 +19,7 @@ interface Store {
   stripe_connected: boolean | null;
   cod_enabled: boolean | null;
   user_id: string;
+  use_platform_payments: boolean | null;
 }
 
 interface UserSettings {
@@ -61,7 +62,7 @@ const Checkout = () => {
 
       const { data: storeData } = await supabase
         .from("stores")
-        .select("id, name, slug, primary_color, stripe_connected, cod_enabled, user_id")
+        .select("id, name, slug, primary_color, stripe_connected, cod_enabled, user_id, use_platform_payments")
         .eq("slug", slug)
         .eq("is_published", true)
         .maybeSingle();
@@ -79,7 +80,9 @@ const Checkout = () => {
         setUserSettings(settingsData);
         
         // Set default payment method based on available options
-        if (settingsData?.stripe_publishable_key && settingsData?.stripe_secret_key) {
+        // Platform payments or merchant's own Stripe
+        const hasMerchantStripe = settingsData?.stripe_publishable_key && settingsData?.stripe_secret_key;
+        if (storeData.use_platform_payments || hasMerchantStripe) {
           setPaymentMethod("stripe");
         } else if (storeData.cod_enabled) {
           setPaymentMethod("cod");
@@ -92,7 +95,8 @@ const Checkout = () => {
     fetchStore();
   }, [slug]);
 
-  const hasStripe = userSettings?.stripe_publishable_key && userSettings?.stripe_secret_key;
+  // Platform payments OR merchant's own Stripe
+  const hasStripe = store?.use_platform_payments || (userSettings?.stripe_publishable_key && userSettings?.stripe_secret_key);
   const hasCOD = store?.cod_enabled;
 
   const handleSubmit = async (e: React.FormEvent) => {

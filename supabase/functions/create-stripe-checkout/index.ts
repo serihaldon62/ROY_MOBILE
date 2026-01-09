@@ -25,10 +25,10 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Get store owner's Stripe key
+    // Get store info including platform payment preference
     const { data: store, error: storeError } = await supabase
       .from("stores")
-      .select("user_id")
+      .select("user_id, use_platform_payments, name")
       .eq("id", storeId)
       .single();
 
@@ -36,19 +36,35 @@ serve(async (req) => {
       throw new Error("Store not found");
     }
 
-    const { data: settings, error: settingsError } = await supabase
-      .from("user_settings")
-      .select("stripe_secret_key")
-      .eq("user_id", store.user_id)
-      .single();
+    let stripeSecretKey: string;
 
-    if (settingsError || !settings?.stripe_secret_key) {
-      throw new Error("Stripe not configured for this store");
+    // Check if using platform payments (GrowGlobal collects on behalf)
+    if (store.use_platform_payments) {
+      // Use GrowGlobal's platform Stripe key
+      const platformStripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+      if (!platformStripeKey) {
+        throw new Error("Platform payments not configured. Please contact support.");
+      }
+      stripeSecretKey = platformStripeKey;
+      console.log(`Using platform Stripe for store: ${store.name}`);
+    } else {
+      // Use merchant's own Stripe key
+      const { data: settings, error: settingsError } = await supabase
+        .from("user_settings")
+        .select("stripe_secret_key")
+        .eq("user_id", store.user_id)
+        .single();
+
+      if (settingsError || !settings?.stripe_secret_key) {
+        throw new Error("Stripe not configured. Please add your Stripe keys in Settings.");
+      }
+      stripeSecretKey = settings.stripe_secret_key;
+      console.log(`Using merchant Stripe for store: ${store.name}`);
     }
 
     // Import Stripe dynamically
     const Stripe = (await import("https://esm.sh/stripe@14.21.0")).default;
-    const stripe = new Stripe(settings.stripe_secret_key, {
+    const stripe = new Stripe(stripeSecretKey, {
       apiVersion: "2023-10-16",
     });
 
@@ -66,7 +82,7 @@ serve(async (req) => {
     }));
 
     // Create Stripe Checkout Session
-    const session = await stripe.checkout.sessions.create({
+    const sessionConfig: any = {
       payment_method_types: ["card"],
       line_items: lineItems,
       mode: "payment",
@@ -76,8 +92,15 @@ serve(async (req) => {
       metadata: {
         orderId,
         storeId,
+        usePlatformPayments: store.use_platform_payments ? "true" : "false",
       },
-    });
+    };
+
+    // Add application fee for platform payments (GrowGlobal takes a cut)
+    // This would require Connect setup, but for now we just collect the full amount
+    // and settle with merchants manually
+
+    const session = await stripe.checkout.sessions.create(sessionConfig);
 
     // Update order with Stripe session ID
     await supabase
