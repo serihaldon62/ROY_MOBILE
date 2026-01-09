@@ -16,7 +16,7 @@ export const Pricing = () => {
         t('pricing1Store'),
         t('pricingUpTo2Products'),
         t('pricingBasicAnalytics'),
-        t('pricingWhatsAppNotifications'),
+        t('pricingAISetup'),
         t('pricingStripeCheckout'),
         t('pricingCommunitySupport'),
       ],
@@ -25,7 +25,7 @@ export const Pricing = () => {
     },
     {
       name: t('pricingGrowth'),
-      price: "₹499",
+      price: "€4.99",
       period: t('pricingMonth'),
       description: t('pricingGrowthDesc'),
       features: [
@@ -33,7 +33,7 @@ export const Pricing = () => {
         t('pricing10ProductsIncluded'),
         t('pricingMore10Products'),
         t('pricingAdvancedAnalytics'),
-        t('pricingWhatsAppBotCommands'),
+        t('pricingSocialSuite'),
         t('pricingPrioritySupport'),
         t('pricingCustomDomain'),
         t('pricingRemoveBadge'),
@@ -64,7 +64,6 @@ export const Pricing = () => {
   return (
     <section id="pricing" className="py-24 bg-background relative overflow-hidden">
       <div className="container mx-auto px-4">
-        {/* Section header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
           <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
             {t('pricing')}
@@ -78,7 +77,6 @@ export const Pricing = () => {
           </p>
         </div>
 
-        {/* Pricing cards */}
         <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
           {plans.map((plan) => (
             <div
@@ -140,7 +138,6 @@ export const Pricing = () => {
           ))}
         </div>
 
-        {/* FAQ teaser */}
         <div className="mt-16 text-center">
           <p className="text-muted-foreground">
             {t('pricingFaq')}{" "}

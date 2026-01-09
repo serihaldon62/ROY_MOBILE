@@ -31,8 +31,8 @@ export const Navbar = () => {
             <Link to="#pricing" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
               {t('pricing')}
             </Link>
-            <Link to="#whatsapp" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
-              {t('whatsappBot')}
+            <Link to="#audience" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
+              {t('targetAudience')}
             </Link>
           </div>
 
@@ -69,8 +69,8 @@ export const Navbar = () => {
               <Link to="#pricing" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
                 {t('pricing')}
               </Link>
-              <Link to="#whatsapp" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
-                {t('whatsappBot')}
+              <Link to="#audience" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
+                {t('targetAudience')}
               </Link>
               <div className="flex flex-col gap-2 pt-4 border-t border-border/50">
                 <Button variant="outline" asChild>
