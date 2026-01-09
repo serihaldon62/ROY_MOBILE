@@ -13,12 +13,25 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { OnboardingChecklist } from "./OnboardingChecklist";
 
 interface DashboardSidebarProps {
   onboardingCompleted?: boolean;
   onboardingPercentage?: number;
   storeName?: string;
   storeSlug?: string;
+  store?: {
+    business_type: string | null;
+    niches: string[] | null;
+    catalog_method: string | null;
+    payment_methods: string[] | null;
+    delivery_partners: string[] | null;
+    gst_registered: boolean | null;
+    logo_url: string | null;
+    primary_color: string | null;
+    social_connections_configured: boolean | null;
+    ai_setup_completed: boolean | null;
+  } | null;
 }
 
 const sidebarItems = [
@@ -36,11 +49,15 @@ export function DashboardSidebar({
   onboardingCompleted = false, 
   onboardingPercentage = 0,
   storeName,
-  storeSlug
+  storeSlug,
+  store
 }: DashboardSidebarProps) {
   const location = useLocation();
   const currentPath = location.pathname;
   const storeUrl = storeSlug ? `https://${storeSlug}.growglobal.cloud` : undefined;
+
+  // Show checklist if AI setup done but onboarding not completed
+  const showChecklist = store?.ai_setup_completed && !onboardingCompleted;
 
   return (
     <aside className="w-64 bg-card border-r border-border hidden lg:flex flex-col">
@@ -56,8 +73,8 @@ export function DashboardSidebar({
         </Link>
       </div>
 
-      {/* Onboarding Progress */}
-      {!onboardingCompleted && (
+      {/* Onboarding Progress - show if not using AI flow */}
+      {!onboardingCompleted && !showChecklist && (
         <div className="p-4 border-b border-border">
           <Link to="/onboarding" className="block">
             <div className="bg-primary/10 rounded-lg p-4 hover:bg-primary/15 transition-colors">
@@ -73,6 +90,9 @@ export function DashboardSidebar({
           </Link>
         </div>
       )}
+
+      {/* Checklist for AI-created stores */}
+      {showChecklist && <OnboardingChecklist store={store} />}
 
       {/* Navigation */}
       <nav className="flex-1 p-4">

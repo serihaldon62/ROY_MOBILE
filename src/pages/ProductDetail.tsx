@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
+import { ProductAIChat } from "@/components/product/ProductAIChat";
 
 interface Store {
   id: string;
@@ -355,6 +356,18 @@ const ProductDetail = () => {
                 <MessageCircle className="w-4 h-4 mr-2" />
                 Enquire on WhatsApp
               </Button>
+
+              {/* AI Chat Section */}
+              <ProductAIChat
+                productContext={{
+                  name: product.name,
+                  description: product.description,
+                  price: product.price,
+                  category: product.category,
+                  storeName: store.name,
+                }}
+                primaryColor={primaryColor}
+              />
             </div>
           </div>
 

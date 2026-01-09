@@ -121,6 +121,7 @@ const Dashboard = () => {
         onboardingPercentage={onboardingPercentage}
         storeName={store?.name}
         storeSlug={store?.slug}
+        store={store}
       />
 
       {/* Main content */}
