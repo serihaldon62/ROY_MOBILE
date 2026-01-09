@@ -9,7 +9,8 @@ import {
   MessageCircle,
   ExternalLink,
   Sparkles,
-  BookOpen
+  BookOpen,
+  Users
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -39,6 +40,7 @@ const sidebarItems = [
   { icon: Rocket, label: "Store Builder", href: "/builder" },
   { icon: Package, label: "Products", href: "/products" },
   { icon: ShoppingCart, label: "Orders", href: "/orders" },
+  { icon: Users, label: "Find Leads", href: "/leads" },
   { icon: BookOpen, label: "Ledger", href: "/ledger" },
   { icon: BarChart3, label: "Analytics", href: "/analytics" },
   { icon: MessageCircle, label: "WhatsApp", href: "/settings" },

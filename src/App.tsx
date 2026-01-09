@@ -18,6 +18,7 @@ import Orders from "./pages/Orders";
 import Onboarding from "./pages/Onboarding";
 import Analytics from "./pages/Analytics";
 import Ledger from "./pages/Ledger";
+import Leads from "./pages/Leads";
 import Storefront from "./pages/Storefront";
 import Checkout from "./pages/Checkout";
 import OrderConfirmation from "./pages/OrderConfirmation";
@@ -51,6 +52,8 @@ const App = () => (
               <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/ledger" element={<Ledger />} />
+              <Route path="/leads" element={<Leads />} />
+              <Route path="/not-found" element={<NotFound />} />
               <Route path="/not-found" element={<NotFound />} />
               {/* Demo storefront - no database required */}
               <Route path="/demo-store" element={<DemoStorefront />} />
