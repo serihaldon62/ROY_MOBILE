@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -20,6 +22,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -28,7 +31,11 @@ import {
   ShoppingCart, 
   Search,
   Eye,
-  RefreshCw
+  RefreshCw,
+  Truck,
+  MessageCircle,
+  Mail,
+  Package
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -72,6 +79,12 @@ interface Order {
   created_at: string;
   updated_at: string;
   store_id: string;
+  delivery_partner: string | null;
+  tracking_number: string | null;
+  delivery_notes: string | null;
+  shipped_at: string | null;
+  delivered_at: string | null;
+  shipping_address: Record<string, string> | null;
 }
 
 const Orders = () => {
@@ -83,6 +96,13 @@ const Orders = () => {
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
+  const [showShippingDialog, setShowShippingDialog] = useState(false);
+  const [sendingNotification, setSendingNotification] = useState(false);
+  const [shippingForm, setShippingForm] = useState({
+    delivery_partner: "",
+    tracking_number: "",
+    delivery_notes: "",
+  });
   const { toast } = useToast();
 
   const fetchOrders = async () => {
@@ -116,7 +136,8 @@ const Orders = () => {
       // Parse items JSON for each order
       const parsedOrders = (data || []).map(order => ({
         ...order,
-        items: Array.isArray(order.items) ? order.items : JSON.parse(order.items as string || '[]')
+        items: Array.isArray(order.items) ? order.items : JSON.parse(order.items as string || '[]'),
+        shipping_address: order.shipping_address as Record<string, string> | null,
       })) as Order[];
 
       setOrders(parsedOrders);
@@ -139,15 +160,23 @@ const Orders = () => {
   const updateOrderStatus = async (orderId: string, newStatus: string) => {
     try {
       setUpdatingStatus(orderId);
+      const updateData: Record<string, unknown> = { status: newStatus };
+      
+      if (newStatus === "shipped") {
+        updateData.shipped_at = new Date().toISOString();
+      } else if (newStatus === "delivered") {
+        updateData.delivered_at = new Date().toISOString();
+      }
+
       const { error } = await supabase
         .from("orders")
-        .update({ status: newStatus })
+        .update(updateData)
         .eq("id", orderId);
 
       if (error) throw error;
 
       setOrders(prev => prev.map(order => 
-        order.id === orderId ? { ...order, status: newStatus } : order
+        order.id === orderId ? { ...order, ...updateData, status: newStatus } : order
       ));
 
       toast({
@@ -163,6 +192,85 @@ const Orders = () => {
       });
     } finally {
       setUpdatingStatus(null);
+    }
+  };
+
+  const updateShippingInfo = async () => {
+    if (!selectedOrder) return;
+
+    try {
+      const { error } = await supabase
+        .from("orders")
+        .update({
+          delivery_partner: shippingForm.delivery_partner,
+          tracking_number: shippingForm.tracking_number,
+          delivery_notes: shippingForm.delivery_notes,
+          status: "shipped",
+          shipped_at: new Date().toISOString(),
+        })
+        .eq("id", selectedOrder.id);
+
+      if (error) throw error;
+
+      setOrders(prev =>
+        prev.map(order =>
+          order.id === selectedOrder.id
+            ? { ...order, ...shippingForm, status: "shipped", shipped_at: new Date().toISOString() }
+            : order
+        )
+      );
+
+      toast({ title: "Shipping Updated", description: "Tracking information saved and order marked as shipped" });
+      setShowShippingDialog(false);
+      setShippingForm({ delivery_partner: "", tracking_number: "", delivery_notes: "" });
+    } catch (error) {
+      console.error("Error updating shipping:", error);
+      toast({ title: "Error", description: "Failed to update shipping", variant: "destructive" });
+    }
+  };
+
+  const sendWhatsAppMessage = (order: Order) => {
+    if (!order.customer_phone) {
+      toast({ title: "Error", description: "Customer phone number not available", variant: "destructive" });
+      return;
+    }
+
+    const phone = order.customer_phone.replace(/\D/g, "");
+    const message = encodeURIComponent(
+      `Hi ${order.customer_name}! 🎉\n\n` +
+      `Your order #${order.id.slice(0, 8)} has been updated.\n\n` +
+      `Status: ${order.status.toUpperCase()}\n` +
+      (order.tracking_number ? `Tracking: ${order.tracking_number}\n` : "") +
+      (order.delivery_partner ? `Carrier: ${order.delivery_partner}\n` : "") +
+      `\nThank you for shopping with ${store?.name}!`
+    );
+
+    window.open(`https://wa.me/${phone}?text=${message}`, "_blank");
+  };
+
+  const sendOrderEmail = async (order: Order, type: "status_update" | "shipped") => {
+    setSendingNotification(true);
+    try {
+      const { error } = await supabase.functions.invoke("send-order-notification", {
+        body: {
+          orderId: order.id,
+          storeId: store?.id,
+          type,
+          customerEmail: order.customer_email,
+          customerName: order.customer_name,
+          orderStatus: order.status,
+          trackingNumber: order.tracking_number,
+          deliveryPartner: order.delivery_partner,
+        },
+      });
+
+      if (error) throw error;
+      toast({ title: "Email Sent", description: "Notification sent to customer" });
+    } catch (error) {
+      console.error("Error sending email:", error);
+      toast({ title: "Error", description: "Failed to send email. Check SMTP settings.", variant: "destructive" });
+    } finally {
+      setSendingNotification(false);
     }
   };
 
@@ -265,10 +373,9 @@ const Orders = () => {
                   <TableRow>
                     <TableHead>Order</TableHead>
                     <TableHead>Customer</TableHead>
-                    <TableHead>Items</TableHead>
                     <TableHead>Total</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Payment</TableHead>
+                    <TableHead>Tracking</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -277,7 +384,7 @@ const Orders = () => {
                   {filteredOrders.map((order) => (
                     <TableRow key={order.id}>
                       <TableCell className="font-mono text-sm">
-                        {order.id.slice(0, 8)}...
+                        #{order.id.slice(0, 8)}
                       </TableCell>
                       <TableCell>
                         <div>
@@ -285,11 +392,8 @@ const Orders = () => {
                           <p className="text-sm text-muted-foreground">{order.customer_email}</p>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        {order.items.length} item{order.items.length !== 1 ? 's' : ''}
-                      </TableCell>
                       <TableCell className="font-medium">
-                        ${Number(order.total).toFixed(2)}
+                        €{Number(order.total).toFixed(2)}
                       </TableCell>
                       <TableCell>
                         <Select
@@ -311,21 +415,65 @@ const Orders = () => {
                         </Select>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={paymentStatusColors[order.payment_status] || ''}>
-                          {order.payment_status}
-                        </Badge>
+                        {order.tracking_number ? (
+                          <div className="text-xs">
+                            <p className="font-mono">{order.tracking_number}</p>
+                            {order.delivery_partner && (
+                              <p className="text-muted-foreground">{order.delivery_partner}</p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-sm">-</span>
+                        )}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="text-muted-foreground text-sm">
                         {format(new Date(order.created_at), "MMM d, yyyy")}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setSelectedOrder(order)}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedOrder(order)}
+                            title="View details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setSelectedOrder(order);
+                              setShippingForm({
+                                delivery_partner: order.delivery_partner || "",
+                                tracking_number: order.tracking_number || "",
+                                delivery_notes: order.delivery_notes || "",
+                              });
+                              setShowShippingDialog(true);
+                            }}
+                            title="Update shipping"
+                          >
+                            <Truck className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => sendWhatsAppMessage(order)}
+                            title="Send WhatsApp"
+                            className="text-green-600 hover:text-green-700"
+                          >
+                            <MessageCircle className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => sendOrderEmail(order, "status_update")}
+                            disabled={sendingNotification}
+                            title="Send email"
+                          >
+                            <Mail className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -337,48 +485,67 @@ const Orders = () => {
       </main>
 
       {/* Order Details Dialog */}
-      <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
-        <DialogContent className="max-w-lg">
+      <Dialog open={!!selectedOrder && !showShippingDialog} onOpenChange={() => setSelectedOrder(null)}>
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Order Details</DialogTitle>
+            <DialogTitle>Order #{selectedOrder?.id.slice(0, 8)}</DialogTitle>
+            <DialogDescription>
+              Placed on {selectedOrder && format(new Date(selectedOrder.created_at), "PPP")}
+            </DialogDescription>
           </DialogHeader>
           {selectedOrder && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm text-muted-foreground">Order ID</p>
-                  <p className="font-mono text-sm">{selectedOrder.id}</p>
+                  <h4 className="font-medium mb-2">Customer</h4>
+                  <p className="text-foreground">{selectedOrder.customer_name}</p>
+                  <p className="text-sm text-muted-foreground">{selectedOrder.customer_email}</p>
+                  {selectedOrder.customer_phone && (
+                    <p className="text-sm text-muted-foreground">{selectedOrder.customer_phone}</p>
+                  )}
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Date</p>
-                  <p>{format(new Date(selectedOrder.created_at), "PPp")}</p>
+                  <h4 className="font-medium mb-2">Shipping Address</h4>
+                  {selectedOrder.shipping_address ? (
+                    <div className="text-sm text-muted-foreground">
+                      <p>{selectedOrder.shipping_address.address}</p>
+                      <p>{selectedOrder.shipping_address.city}, {selectedOrder.shipping_address.state}</p>
+                      <p>{selectedOrder.shipping_address.pincode}</p>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground text-sm">Not provided</p>
+                  )}
                 </div>
-              </div>
-
-              <div className="border-t border-border pt-4">
-                <h4 className="font-semibold mb-2">Customer</h4>
-                <p className="text-foreground">{selectedOrder.customer_name}</p>
-                <p className="text-sm text-muted-foreground">{selectedOrder.customer_email}</p>
-                {selectedOrder.customer_phone && (
-                  <p className="text-sm text-muted-foreground">{selectedOrder.customer_phone}</p>
-                )}
               </div>
 
               <div className="border-t border-border pt-4">
                 <h4 className="font-semibold mb-2">Items</h4>
                 <div className="space-y-2">
                   {selectedOrder.items.map((item, idx) => (
-                    <div key={idx} className="flex justify-between text-sm">
+                    <div key={idx} className="flex justify-between text-sm p-2 bg-muted/50 rounded">
                       <span>{item.name} × {item.quantity}</span>
-                      <span className="font-medium">${(item.price * item.quantity).toFixed(2)}</span>
+                      <span className="font-medium">€{(item.price * item.quantity).toFixed(2)}</span>
                     </div>
                   ))}
                 </div>
                 <div className="border-t border-border mt-3 pt-3 flex justify-between font-semibold">
                   <span>Total</span>
-                  <span>${Number(selectedOrder.total).toFixed(2)}</span>
+                  <span>€{Number(selectedOrder.total).toFixed(2)}</span>
                 </div>
               </div>
+
+              {selectedOrder.tracking_number && (
+                <div className="border-t border-border pt-4">
+                  <h4 className="font-semibold mb-2">Shipping Details</h4>
+                  <div className="p-3 bg-muted/50 rounded text-sm">
+                    <p><span className="text-muted-foreground">Carrier:</span> {selectedOrder.delivery_partner}</p>
+                    <p><span className="text-muted-foreground">Tracking:</span> {selectedOrder.tracking_number}</p>
+                    {selectedOrder.shipped_at && (
+                      <p><span className="text-muted-foreground">Shipped:</span> {format(new Date(selectedOrder.shipped_at), "PPP")}</p>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="border-t border-border pt-4 grid grid-cols-2 gap-4">
                 <div>
@@ -394,8 +561,99 @@ const Orders = () => {
                   </Badge>
                 </div>
               </div>
+
+              <div className="flex gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => sendWhatsAppMessage(selectedOrder)}
+                  className="flex-1"
+                >
+                  <MessageCircle className="w-4 h-4 mr-2" />
+                  WhatsApp Customer
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => sendOrderEmail(selectedOrder, "status_update")}
+                  disabled={sendingNotification}
+                  className="flex-1"
+                >
+                  <Mail className="w-4 h-4 mr-2" />
+                  Send Email Update
+                </Button>
+              </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Shipping Update Dialog */}
+      <Dialog open={showShippingDialog} onOpenChange={setShowShippingDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Shipping Information</DialogTitle>
+            <DialogDescription>
+              Add tracking details for order #{selectedOrder?.id.slice(0, 8)}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="delivery_partner">Delivery Partner</Label>
+              <Input
+                id="delivery_partner"
+                placeholder="e.g., DHL, FedEx, Posti"
+                value={shippingForm.delivery_partner}
+                onChange={(e) => setShippingForm({ ...shippingForm, delivery_partner: e.target.value })}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="tracking_number">Tracking Number</Label>
+              <Input
+                id="tracking_number"
+                placeholder="Enter tracking number"
+                value={shippingForm.tracking_number}
+                onChange={(e) => setShippingForm({ ...shippingForm, tracking_number: e.target.value })}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="delivery_notes">Delivery Notes (Optional)</Label>
+              <Textarea
+                id="delivery_notes"
+                placeholder="Any special delivery instructions..."
+                value={shippingForm.delivery_notes}
+                onChange={(e) => setShippingForm({ ...shippingForm, delivery_notes: e.target.value })}
+                className="mt-1.5"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowShippingDialog(false)} className="flex-1">
+                Cancel
+              </Button>
+              <Button onClick={updateShippingInfo} className="flex-1">
+                <Truck className="w-4 h-4 mr-2" />
+                Update & Mark Shipped
+              </Button>
+            </div>
+
+            <div className="pt-2 border-t">
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  if (selectedOrder) {
+                    updateShippingInfo();
+                    sendWhatsAppMessage({ ...selectedOrder, ...shippingForm, status: "shipped" });
+                  }
+                }}
+              >
+                <MessageCircle className="w-4 h-4 mr-2" />
+                Update & Notify via WhatsApp
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
