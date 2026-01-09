@@ -202,14 +202,23 @@ export function AIRollupWizard({
     setIsLaunching(true);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        toast({
+          variant: "destructive",
+          title: "Not authenticated",
+          description: "Please sign in to create a store.",
+        });
+        return;
+      }
 
-      // Generate slug from store name
-      const slug = storeName
+      // Generate unique slug from store name with random suffix
+      const baseSlug = storeName
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "");
+      const uniqueSuffix = Math.random().toString(36).substring(2, 7);
+      const slug = `${baseSlug}-${uniqueSuffix}`;
 
       // Upload logo if provided
       let finalLogoUrl = logoUrl;
@@ -243,7 +252,10 @@ export function AIRollupWizard({
             },
           })
           .eq("id", existingStore.id);
-        if (error) throw error;
+        if (error) {
+          console.error("Store update error:", error);
+          throw new Error(error.message);
+        }
       } else {
         const { data: newStore, error } = await supabase
           .from("stores")
@@ -267,7 +279,10 @@ export function AIRollupWizard({
           })
           .select()
           .single();
-        if (error) throw error;
+        if (error) {
+          console.error("Store insert error:", error);
+          throw new Error(error.message);
+        }
         storeId = newStore.id;
       }
 
@@ -285,7 +300,7 @@ export function AIRollupWizard({
           if (uploadedUrl) imageUrls = [uploadedUrl];
         }
 
-        await supabase.from("products").insert({
+        const { error: productError } = await supabase.from("products").insert({
           store_id: storeId,
           name: product.name,
           description: product.description || null,
@@ -294,22 +309,26 @@ export function AIRollupWizard({
           is_active: true,
           inventory_quantity: 100,
         });
+        
+        if (productError) {
+          console.error("Product insert error:", productError);
+        }
       }
 
       toast({
         title: "🚀 Store launched!",
-        description: "Your AI-powered store is now live.",
+        description: `Your store is live at /${slug}`,
       });
 
       onOpenChange(false);
       onComplete();
-      navigate("/dashboard");
-    } catch (error) {
+      navigate(`/${slug}`);
+    } catch (error: any) {
       console.error("Launch error:", error);
       toast({
         variant: "destructive",
         title: "Launch failed",
-        description: "Could not create your store. Please try again.",
+        description: error.message || "Could not create your store. Please try again.",
       });
     } finally {
       setIsLaunching(false);
