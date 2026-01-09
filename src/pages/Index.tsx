@@ -4,6 +4,7 @@ import { TargetAudience } from "@/components/landing/TargetAudience";
 import { Features } from "@/components/landing/Features";
 import { Pricing } from "@/components/landing/Pricing";
 import { Footer } from "@/components/landing/Footer";
+import { CookieConsent } from "@/components/gdpr/CookieConsent";
 
 const Index = () => {
   return (
@@ -14,6 +15,7 @@ const Index = () => {
       <Features />
       <Pricing />
       <Footer />
+      <CookieConsent />
     </div>
   );
 };

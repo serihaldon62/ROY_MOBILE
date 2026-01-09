@@ -1,21 +1,50 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations, Language, TranslationKey } from './translations';
 
-// Finland detection for Finnish language
+export type Currency = 'EUR' | 'INR' | 'USD';
+export type Region = 'EU' | 'IN' | 'BD' | 'OTHER';
+
+interface RegionInfo {
+  region: Region;
+  currency: Currency;
+  currencySymbol: string;
+  isEU: boolean;
+  countryCode: string;
+}
 
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: TranslationKey) => string;
   isLoading: boolean;
+  regionInfo: RegionInfo;
+  formatPrice: (amount: number) => string;
 }
+
+const defaultRegionInfo: RegionInfo = {
+  region: 'EU',
+  currency: 'EUR',
+  currencySymbol: '€',
+  isEU: true,
+  countryCode: 'FI',
+};
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-// Geo-IP based language detection
-async function detectLanguageFromLocation(): Promise<Language> {
+// EU country codes
+const EU_COUNTRIES = [
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 
+  'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 
+  'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
+  // EEA countries
+  'IS', 'LI', 'NO',
+  // UK (still uses GDPR-equivalent)
+  'GB'
+];
+
+// Geo-IP based detection for language and region
+async function detectLocationInfo(): Promise<{ language: Language; regionInfo: RegionInfo }> {
   try {
-    // Use a free geo-IP service
     const response = await fetch('https://ipapi.co/json/', { 
       signal: AbortSignal.timeout(3000) 
     });
@@ -23,42 +52,73 @@ async function detectLanguageFromLocation(): Promise<Language> {
     if (!response.ok) throw new Error('Failed to fetch location');
     
     const data = await response.json();
-    const countryCode = data.country_code?.toUpperCase();
+    const countryCode = data.country_code?.toUpperCase() || 'FI';
     
-    // Map Indian states/regions to languages
-    // Hindi speaking regions (Northern/Central India)
-    const hindiRegions = ['UP', 'MP', 'RJ', 'HR', 'BR', 'JH', 'CG', 'UK', 'HP', 'DL'];
-    // Bengali speaking regions (Eastern India)
-    const bengaliRegions = ['WB', 'TR'];
+    // Determine region and currency
+    const isEU = EU_COUNTRIES.includes(countryCode);
+    let region: Region = 'OTHER';
+    let currency: Currency = 'EUR';
+    let currencySymbol = '€';
     
-    // Finland - Finnish
-    if (countryCode === 'FI') {
-      return 'fi';
+    if (isEU || countryCode === 'FI') {
+      region = 'EU';
+      currency = 'EUR';
+      currencySymbol = '€';
+    } else if (countryCode === 'IN') {
+      region = 'IN';
+      currency = 'INR';
+      currencySymbol = '₹';
+    } else if (countryCode === 'BD') {
+      region = 'BD';
+      currency = 'INR'; // Use INR for Bangladesh as well
+      currencySymbol = '৳';
+    } else {
+      region = 'OTHER';
+      currency = 'EUR'; // Default to EUR
+      currencySymbol = '€';
     }
     
-    if (countryCode === 'IN') {
+    const regionInfo: RegionInfo = {
+      region,
+      currency,
+      currencySymbol,
+      isEU,
+      countryCode,
+    };
+    
+    // Determine language
+    let language: Language = 'en';
+    
+    if (countryCode === 'FI') {
+      language = 'fi';
+    } else if (isEU) {
+      // For other EU countries, default to English
+      language = 'en';
+    } else if (countryCode === 'IN') {
       const regionCode = data.region_code?.toUpperCase();
+      const hindiRegions = ['UP', 'MP', 'RJ', 'HR', 'BR', 'JH', 'CG', 'UK', 'HP', 'DL'];
+      const bengaliRegions = ['WB', 'TR'];
       
       if (bengaliRegions.includes(regionCode)) {
-        return 'bn';
+        language = 'bn';
+      } else if (hindiRegions.includes(regionCode)) {
+        language = 'hi';
+      } else {
+        language = 'hi';
       }
-      if (hindiRegions.includes(regionCode)) {
-        return 'hi';
-      }
-      // Default to Hindi for other Indian regions
-      return 'hi';
+    } else if (countryCode === 'BD') {
+      language = 'bn';
+    } else {
+      language = 'en';
     }
     
-    // Bangladesh - Bengali
-    if (countryCode === 'BD') {
-      return 'bn';
-    }
-    
-    // Default to Finnish for this Finnish company
-    return 'fi';
+    return { language, regionInfo };
   } catch (error) {
-    console.warn('Could not detect location, defaulting to English:', error);
-    return 'en';
+    console.warn('Could not detect location, defaulting to EU/English:', error);
+    return { 
+      language: 'en', 
+      regionInfo: defaultRegionInfo 
+    };
   }
 }
 
@@ -68,41 +128,66 @@ interface LanguageProviderProps {
 
 export function LanguageProvider({ children }: LanguageProviderProps) {
   const [language, setLanguageState] = useState<Language>(() => {
-    // Initialize from localStorage synchronously to prevent hydration mismatch
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('growglobal-language') as Language;
       if (saved && ['en', 'hi', 'bn', 'fi'].includes(saved)) {
         return saved;
       }
     }
-    return 'fi'; // Default to Finnish
+    return 'en';
   });
+  
+  const [regionInfo, setRegionInfo] = useState<RegionInfo>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('growglobal-region');
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch {
+          return defaultRegionInfo;
+        }
+      }
+    }
+    return defaultRegionInfo;
+  });
+  
   const [isLoading, setIsLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
     if (initialized) return;
     
-    const initLanguage = async () => {
-      // Check localStorage first
+    const initLocation = async () => {
       const savedLanguage = localStorage.getItem('growglobal-language') as Language;
+      const savedRegion = localStorage.getItem('growglobal-region');
       
-      if (savedLanguage && ['en', 'hi', 'bn', 'fi'].includes(savedLanguage)) {
+      if (savedLanguage && savedRegion) {
         setLanguageState(savedLanguage);
+        try {
+          setRegionInfo(JSON.parse(savedRegion));
+        } catch {
+          // If parse fails, detect from location
+        }
         setIsLoading(false);
         setInitialized(true);
         return;
       }
       
-      // If no saved preference, detect from location
-      const detectedLanguage = await detectLanguageFromLocation();
-      setLanguageState(detectedLanguage);
-      localStorage.setItem('growglobal-language', detectedLanguage);
+      const { language: detectedLanguage, regionInfo: detectedRegion } = await detectLocationInfo();
+      
+      if (!savedLanguage) {
+        setLanguageState(detectedLanguage);
+        localStorage.setItem('growglobal-language', detectedLanguage);
+      }
+      
+      setRegionInfo(detectedRegion);
+      localStorage.setItem('growglobal-region', JSON.stringify(detectedRegion));
+      
       setIsLoading(false);
       setInitialized(true);
     };
 
-    initLanguage();
+    initLocation();
   }, [initialized]);
 
   const setLanguage = (lang: Language) => {
@@ -114,8 +199,21 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
     return translations[language][key] || translations.en[key] || key;
   };
 
+  const formatPrice = (amount: number): string => {
+    const { currency, currencySymbol } = regionInfo;
+    
+    // Convert EUR to INR (approximate rate)
+    const convertedAmount = currency === 'INR' ? amount * 90 : amount;
+    
+    if (currency === 'INR') {
+      return `${currencySymbol}${Math.round(convertedAmount)}`;
+    }
+    
+    return `${currencySymbol}${convertedAmount.toFixed(2)}`;
+  };
+
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, isLoading }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, isLoading, regionInfo, formatPrice }}>
       {children}
     </LanguageContext.Provider>
   );

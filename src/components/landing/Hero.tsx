@@ -4,7 +4,7 @@ import { ArrowRight, Sparkles, Globe, CreditCard } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export const Hero = () => {
-  const { t } = useLanguage();
+  const { t, formatPrice } = useLanguage();
 
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden gradient-hero pt-16">
@@ -106,7 +106,7 @@ export const Hero = () => {
                   <CreditCard className="w-5 h-5 text-accent" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-foreground">€249.00</p>
+                  <p className="text-xs font-medium text-foreground">{formatPrice(249)}</p>
                   <p className="text-xs text-muted-foreground">{t('heroPaymentReceived')}</p>
                 </div>
               </div>
