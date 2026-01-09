@@ -38,15 +38,11 @@ const RESERVED_ROUTES = [
 export function StorefrontRoute() {
   const { slug } = useParams<{ slug: string }>();
   
-  console.log("[StorefrontRoute] slug:", slug);
-  
   // If slug is empty or matches a reserved route, redirect to 404
   if (!slug || RESERVED_ROUTES.includes(slug.toLowerCase())) {
-    console.log("[StorefrontRoute] Redirecting to 404 - slug is reserved or empty");
     return <Navigate to="/not-found" replace />;
   }
   
-  console.log("[StorefrontRoute] Rendering Storefront for:", slug);
   return <Storefront />;
 }
 

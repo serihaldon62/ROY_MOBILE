@@ -32,6 +32,10 @@ interface Product {
 }
 
 const Storefront = () => {
+  const params = useParams<{ slug: string }>();
+  
+  // Debug: log to verify component is mounting
+  console.log("[Storefront] Component mounted, params:", params);
   const { slug } = useParams<{ slug: string }>();
   const [searchParams] = useSearchParams();
   const isPreview = searchParams.get("preview") === "true";
@@ -53,65 +57,65 @@ const Storefront = () => {
   useEffect(() => {
     const fetchStoreAndProducts = async () => {
       if (!slug) {
-        console.log("[Storefront] No slug provided");
         setLoading(false);
         return;
       }
 
-      console.log("[Storefront] Fetching store for slug:", slug, "isPreview:", isPreview);
+      try {
+        // Fetch store - RLS allows public to view published stores
+        const { data: storeData, error: storeError } = await supabase
+          .from("stores")
+          .select("*")
+          .eq("slug", slug)
+          .maybeSingle();
 
-      // Fetch store - RLS handles published check, we just filter for non-preview
-      const { data: storeData, error: storeError } = await supabase
-        .from("stores")
-        .select("*")
-        .eq("slug", slug)
-        .maybeSingle();
+        if (storeError) {
+          console.error("[Storefront] Store error:", storeError);
+          setLoading(false);
+          return;
+        }
 
-      console.log("[Storefront] Store query result:", { storeData, storeError });
+        if (!storeData) {
+          setLoading(false);
+          return;
+        }
 
-      if (storeError) {
-        console.error("[Storefront] Store query error:", storeError);
+        // For non-preview mode, check if store is published
+        if (!isPreview && !storeData.is_published) {
+          setLoading(false);
+          return;
+        }
+
+        setStore(storeData);
+
+        // Fetch seller's WhatsApp number from user_settings
+        const { data: settingsData } = await supabase
+          .from("user_settings")
+          .select("whatsapp_phone_number")
+          .eq("user_id", storeData.user_id)
+          .maybeSingle();
+
+        if (settingsData?.whatsapp_phone_number) {
+          setSellerWhatsApp(settingsData.whatsapp_phone_number);
+        }
+
+        // Fetch products - RLS allows public to view active products in published stores
+        const { data: productsData, error: productsError } = await supabase
+          .from("products")
+          .select("*")
+          .eq("store_id", storeData.id)
+          .eq("is_active", true);
+
+        if (productsError) {
+          console.error("[Storefront] Products error:", productsError);
+        }
+
+        setProducts(productsData || []);
+      } catch (error) {
+        console.error("[Storefront] Unexpected error:", error);
+      } finally {
         setLoading(false);
-        return;
       }
-
-      if (!storeData) {
-        console.log("[Storefront] No store found for slug:", slug);
-        setLoading(false);
-        return;
-      }
-
-      // For non-preview mode, check if store is published
-      if (!isPreview && !storeData.is_published) {
-        console.log("[Storefront] Store not published:", slug);
-        setLoading(false);
-        return;
-      }
-
-      setStore(storeData);
-
-      // Fetch seller's WhatsApp number from user_settings
-      const { data: settingsData } = await supabase
-        .from("user_settings")
-        .select("whatsapp_phone_number")
-        .eq("user_id", storeData.user_id)
-        .maybeSingle();
-
-      if (settingsData?.whatsapp_phone_number) {
-        setSellerWhatsApp(settingsData.whatsapp_phone_number);
-      }
-
-      // Fetch products
-      const { data: productsData, error: productsError } = await supabase
-        .from("products")
-        .select("*")
-        .eq("store_id", storeData.id)
-        .eq("is_active", true);
-
-      console.log("[Storefront] Products query result:", { productsData, productsError });
-
-      setProducts(productsData || []);
-      setLoading(false);
     };
 
     fetchStoreAndProducts();
@@ -148,8 +152,11 @@ const Storefront = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4" />
+          <p className="text-gray-600">Loading store...</p>
+        </div>
       </div>
     );
   }
