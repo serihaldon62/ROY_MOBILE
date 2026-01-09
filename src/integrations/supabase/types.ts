@@ -475,6 +475,13 @@ export type Database = {
           salesforce_connected: boolean | null
           salesforce_instance_url: string | null
           salesforce_refresh_token: string | null
+          smtp_enabled: boolean | null
+          smtp_from_email: string | null
+          smtp_from_name: string | null
+          smtp_host: string | null
+          smtp_password: string | null
+          smtp_port: number | null
+          smtp_username: string | null
           stripe_publishable_key: string | null
           stripe_secret_key: string | null
           updated_at: string
@@ -495,6 +502,13 @@ export type Database = {
           salesforce_connected?: boolean | null
           salesforce_instance_url?: string | null
           salesforce_refresh_token?: string | null
+          smtp_enabled?: boolean | null
+          smtp_from_email?: string | null
+          smtp_from_name?: string | null
+          smtp_host?: string | null
+          smtp_password?: string | null
+          smtp_port?: number | null
+          smtp_username?: string | null
           stripe_publishable_key?: string | null
           stripe_secret_key?: string | null
           updated_at?: string
@@ -515,6 +529,13 @@ export type Database = {
           salesforce_connected?: boolean | null
           salesforce_instance_url?: string | null
           salesforce_refresh_token?: string | null
+          smtp_enabled?: boolean | null
+          smtp_from_email?: string | null
+          smtp_from_name?: string | null
+          smtp_host?: string | null
+          smtp_password?: string | null
+          smtp_port?: number | null
+          smtp_username?: string | null
           stripe_publishable_key?: string | null
           stripe_secret_key?: string | null
           updated_at?: string
