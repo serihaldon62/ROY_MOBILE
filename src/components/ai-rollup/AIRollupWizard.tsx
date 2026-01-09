@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Dialog,
@@ -31,6 +31,15 @@ interface AIRollupWizardProps {
 
 const STEPS = ["Store Basics", "Products", "Launch"];
 
+// Reserved slugs that cannot be used
+const RESERVED_SLUGS = [
+  'auth', 'dashboard', 'builder', 'products', 'settings', 'orders',
+  'onboarding', 'analytics', 'ledger', 'store', 'api', 'admin',
+  'login', 'signup', 'register', 'checkout', 'cart', 'account',
+  'profile', 'help', 'support', 'about', 'contact', 'terms',
+  'privacy', 'blog', 'pricing', 'features', 'shop'
+];
+
 export function AIRollupWizard({
   open,
   onOpenChange,
@@ -49,22 +58,117 @@ export function AIRollupWizard({
   const [logoUrl, setLogoUrl] = useState<string | null>(existingStore?.logo_url || null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [primaryColor, setPrimaryColor] = useState(existingStore?.primary_color || "#8B5CF6");
+  const [slug, setSlug] = useState(existingStore?.slug || "");
+  const [isSlugAvailable, setIsSlugAvailable] = useState<boolean | null>(existingStore ? true : null);
+  const [isCheckingSlug, setIsCheckingSlug] = useState(false);
+  const [isGeneratingLogo, setIsGeneratingLogo] = useState(false);
 
   // Products
   const [products, setProducts] = useState<ProductRow[]>([
     { id: crypto.randomUUID(), name: "", description: "", price: "", imageFile: null, imagePreview: null },
   ]);
 
+  // Debounced slug check
+  const checkSlugAvailability = useCallback(async (slugToCheck: string) => {
+    if (!slugToCheck || slugToCheck.length < 3) {
+      setIsSlugAvailable(null);
+      return;
+    }
+
+    // Check reserved slugs
+    if (RESERVED_SLUGS.includes(slugToCheck.toLowerCase())) {
+      setIsSlugAvailable(false);
+      return;
+    }
+
+    setIsCheckingSlug(true);
+    try {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("id")
+        .eq("slug", slugToCheck)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Slug check error:", error);
+        setIsSlugAvailable(null);
+        return;
+      }
+
+      // If we're editing an existing store, the same slug is available
+      if (existingStore?.slug === slugToCheck) {
+        setIsSlugAvailable(true);
+      } else {
+        setIsSlugAvailable(data === null);
+      }
+    } catch (err) {
+      console.error("Slug check error:", err);
+      setIsSlugAvailable(null);
+    } finally {
+      setIsCheckingSlug(false);
+    }
+  }, [existingStore?.slug]);
+
   const handleLogoUpload = (file: File) => {
     setLogoFile(file);
     setLogoUrl(URL.createObjectURL(file));
   };
 
-  const handleStoreUpdate = (data: { storeName?: string; tagline?: string; logoUrl?: string | null; primaryColor?: string }) => {
+  const handleGenerateLogo = async () => {
+    if (!storeName.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Store name required",
+        description: "Please enter a store name first.",
+      });
+      return;
+    }
+
+    setIsGeneratingLogo(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-logo", {
+        body: { storeName, primaryColor },
+      });
+
+      if (error) throw error;
+
+      if (data?.logoUrl) {
+        setLogoUrl(data.logoUrl);
+        setLogoFile(null); // Clear any uploaded file since we're using generated
+        toast({
+          title: "Logo generated!",
+          description: "Your AI-generated logo is ready.",
+        });
+      } else {
+        throw new Error("No logo generated");
+      }
+    } catch (error: any) {
+      console.error("Logo generation error:", error);
+      toast({
+        variant: "destructive",
+        title: "Logo generation failed",
+        description: error.message || "Could not generate logo. Please try again or upload one.",
+      });
+    } finally {
+      setIsGeneratingLogo(false);
+    }
+  };
+
+  const handleStoreUpdate = (data: { 
+    storeName?: string; 
+    tagline?: string; 
+    logoUrl?: string | null; 
+    primaryColor?: string;
+    slug?: string;
+  }) => {
     if (data.storeName !== undefined) setStoreName(data.storeName);
     if (data.tagline !== undefined) setTagline(data.tagline);
-    if (data.logoUrl !== undefined) setLogoUrl(data.logoUrl);
+    if (data.logoUrl !== undefined) {
+      setLogoUrl(data.logoUrl);
+      if (data.logoUrl === null) setLogoFile(null);
+    }
     if (data.primaryColor !== undefined) setPrimaryColor(data.primaryColor);
+    if (data.slug !== undefined) setSlug(data.slug);
   };
 
   const generateDescription = async (productId: string) => {
@@ -178,12 +282,44 @@ export function AIRollupWizard({
     return urlData.publicUrl;
   };
 
+  // Convert base64 data URL to File for upload
+  const base64ToFile = async (dataUrl: string, filename: string): Promise<File | null> => {
+    try {
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      return new File([blob], filename, { type: blob.type || "image/png" });
+    } catch (e) {
+      console.error("Base64 conversion error:", e);
+      return null;
+    }
+  };
+
   const handleLaunch = async () => {
     if (!storeName.trim()) {
       toast({
         variant: "destructive",
         title: "Store name required",
         description: "Please enter a name for your store.",
+      });
+      setStep(0);
+      return;
+    }
+
+    if (!slug || slug.length < 3) {
+      toast({
+        variant: "destructive",
+        title: "Store URL required",
+        description: "Please enter a valid store URL (at least 3 characters).",
+      });
+      setStep(0);
+      return;
+    }
+
+    if (isSlugAvailable === false) {
+      toast({
+        variant: "destructive",
+        title: "URL not available",
+        description: "Please choose a different store URL.",
       });
       setStep(0);
       return;
@@ -213,16 +349,10 @@ export function AIRollupWizard({
         return;
       }
 
-      // Generate slug for new store; for existing store, keep the current slug
-      const baseSlug = storeName
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
-      const uniqueSuffix = Math.random().toString(36).substring(2, 7);
-      const generatedSlug = `${baseSlug}-${uniqueSuffix}`;
-      const slug = existingStore?.slug || generatedSlug;
+      // Use the user-selected slug
+      const finalSlug = slug;
 
-      // Upload logo if provided
+      // Upload logo if provided (file or base64)
       let finalLogoUrl = logoUrl;
       if (logoFile) {
         finalLogoUrl = await uploadImage(
@@ -230,6 +360,16 @@ export function AIRollupWizard({
           "product-images",
           `logos/${user.id}/${Date.now()}-${logoFile.name}`
         );
+      } else if (logoUrl && logoUrl.startsWith("data:")) {
+        // It's a base64 AI-generated logo, convert and upload
+        const logoFileFromBase64 = await base64ToFile(logoUrl, `logo-${Date.now()}.png`);
+        if (logoFileFromBase64) {
+          finalLogoUrl = await uploadImage(
+            logoFileFromBase64,
+            "product-images",
+            `logos/${user.id}/${Date.now()}-generated-logo.png`
+          );
+        }
       }
 
       // Create or update store
@@ -239,6 +379,7 @@ export function AIRollupWizard({
           .from("stores")
           .update({
             name: storeName,
+            slug: finalSlug,
             tagline,
             logo_url: finalLogoUrl,
             primary_color: primaryColor,
@@ -264,7 +405,7 @@ export function AIRollupWizard({
           .insert({
             user_id: user.id,
             name: storeName,
-            slug,
+            slug: finalSlug,
             tagline,
             logo_url: finalLogoUrl,
             primary_color: primaryColor,
@@ -319,12 +460,12 @@ export function AIRollupWizard({
 
       toast({
         title: "🚀 Store launched!",
-        description: `Open /${slug}?preview=true`,
+        description: `Your store is live at /shop/${finalSlug}`,
       });
 
       onOpenChange(false);
       onComplete();
-      navigate(`/${slug}?preview=true`);
+      navigate(`/${finalSlug}?preview=true`);
     } catch (error: any) {
       console.error("Launch error:", error);
       toast({
@@ -338,7 +479,9 @@ export function AIRollupWizard({
   };
 
   const canProceed = () => {
-    if (step === 0) return storeName.trim().length > 0;
+    if (step === 0) {
+      return storeName.trim().length > 0 && slug.length >= 3 && isSlugAvailable === true;
+    }
     if (step === 1) return products.some((p) => p.name.trim() && p.price);
     return true;
   };
@@ -352,8 +495,14 @@ export function AIRollupWizard({
             tagline={tagline}
             logoUrl={logoUrl}
             primaryColor={primaryColor}
+            slug={slug}
+            isSlugAvailable={isSlugAvailable}
+            isCheckingSlug={isCheckingSlug}
+            isGeneratingLogo={isGeneratingLogo}
             onUpdate={handleStoreUpdate}
             onLogoUpload={handleLogoUpload}
+            onCheckSlug={checkSlugAvailability}
+            onGenerateLogo={handleGenerateLogo}
           />
         );
       case 1:

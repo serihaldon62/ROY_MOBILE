@@ -1,16 +1,30 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Upload, X, Sparkles } from "lucide-react";
+import { Upload, X, Sparkles, Check, AlertCircle, Loader2, Wand2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface StoreBasicsStepProps {
   storeName: string;
   tagline: string;
   logoUrl: string | null;
   primaryColor: string;
-  onUpdate: (data: { storeName?: string; tagline?: string; logoUrl?: string | null; primaryColor?: string }) => void;
+  slug: string;
+  isSlugAvailable: boolean | null;
+  isCheckingSlug: boolean;
+  isGeneratingLogo: boolean;
+  onUpdate: (data: { 
+    storeName?: string; 
+    tagline?: string; 
+    logoUrl?: string | null; 
+    primaryColor?: string;
+    slug?: string;
+  }) => void;
   onLogoUpload: (file: File) => void;
+  onCheckSlug: (slug: string) => void;
+  onGenerateLogo: () => void;
 }
 
 const COLOR_PRESETS = [
@@ -27,8 +41,14 @@ export function StoreBasicsStep({
   tagline,
   logoUrl,
   primaryColor,
+  slug,
+  isSlugAvailable,
+  isCheckingSlug,
+  isGeneratingLogo,
   onUpdate,
   onLogoUpload,
+  onCheckSlug,
+  onGenerateLogo,
 }: StoreBasicsStepProps) {
   const [dragOver, setDragOver] = useState(false);
 
@@ -47,6 +67,33 @@ export function StoreBasicsStep({
       onLogoUpload(file);
     }
   };
+
+  const handleSlugChange = (value: string) => {
+    // Sanitize slug: lowercase, alphanumeric and hyphens only
+    const sanitized = value
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
+    onUpdate({ slug: sanitized });
+    if (sanitized.length >= 3) {
+      onCheckSlug(sanitized);
+    }
+  };
+
+  // Auto-generate slug from store name
+  useEffect(() => {
+    if (storeName && !slug) {
+      const generated = storeName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+      if (generated.length >= 3) {
+        onUpdate({ slug: generated });
+        onCheckSlug(generated);
+      }
+    }
+  }, [storeName]);
 
   return (
     <div className="space-y-6">
@@ -70,6 +117,44 @@ export function StoreBasicsStep({
         />
       </div>
 
+      {/* Store Slug / URL */}
+      <div className="space-y-2">
+        <Label htmlFor="slug">Store URL *</Label>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground whitespace-nowrap">growglobal.fi/shop/</span>
+          <div className="relative flex-1">
+            <Input
+              id="slug"
+              placeholder="your-store-name"
+              value={slug}
+              onChange={(e) => handleSlugChange(e.target.value)}
+              className={`pr-10 ${
+                isSlugAvailable === true ? "border-green-500 focus-visible:ring-green-500" : 
+                isSlugAvailable === false ? "border-destructive focus-visible:ring-destructive" : ""
+              }`}
+            />
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              {isCheckingSlug ? (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              ) : isSlugAvailable === true ? (
+                <Check className="w-4 h-4 text-green-500" />
+              ) : isSlugAvailable === false ? (
+                <AlertCircle className="w-4 h-4 text-destructive" />
+              ) : null}
+            </div>
+          </div>
+        </div>
+        {slug.length > 0 && slug.length < 3 && (
+          <p className="text-xs text-muted-foreground">Slug must be at least 3 characters</p>
+        )}
+        {isSlugAvailable === false && (
+          <p className="text-xs text-destructive">This URL is already taken. Try a different one.</p>
+        )}
+        {isSlugAvailable === true && (
+          <p className="text-xs text-green-600">This URL is available!</p>
+        )}
+      </div>
+
       {/* Tagline */}
       <div className="space-y-2">
         <Label htmlFor="tagline">
@@ -86,7 +171,7 @@ export function StoreBasicsStep({
       {/* Logo Upload */}
       <div className="space-y-2">
         <Label>
-          Logo <span className="text-muted-foreground text-sm">(optional)</span>
+          Logo <span className="text-muted-foreground text-sm">(optional - AI will generate if empty)</span>
         </Label>
         {logoUrl ? (
           <div className="flex items-center gap-4">
@@ -103,29 +188,54 @@ export function StoreBasicsStep({
             </Button>
           </div>
         ) : (
-          <div
-            className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
-              dragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
-            }`}
-            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={handleDrop}
-          >
-            <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground mb-2">
-              Drag and drop your logo, or click to browse
-            </p>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="hidden"
-              id="logo-upload"
-            />
-            <Button variant="outline" size="sm" asChild>
-              <label htmlFor="logo-upload" className="cursor-pointer">
-                Choose File
-              </label>
+          <div className="space-y-3">
+            <div
+              className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors ${
+                dragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
+              }`}
+              onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={handleDrop}
+            >
+              <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground mb-2">
+                Drag and drop your logo, or click to browse
+              </p>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+                id="logo-upload"
+              />
+              <Button variant="outline" size="sm" asChild>
+                <label htmlFor="logo-upload" className="cursor-pointer">
+                  Choose File
+                </label>
+              </Button>
+            </div>
+            
+            {/* AI Logo Generation */}
+            <div className="text-center">
+              <span className="text-sm text-muted-foreground">or</span>
+            </div>
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={onGenerateLogo}
+              disabled={!storeName.trim() || isGeneratingLogo}
+            >
+              {isGeneratingLogo ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Generating Logo...
+                </>
+              ) : (
+                <>
+                  <Wand2 className="w-4 h-4 mr-2" />
+                  Generate Logo with AI
+                </>
+              )}
             </Button>
           </div>
         )}
