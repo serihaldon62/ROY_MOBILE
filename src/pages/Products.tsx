@@ -383,7 +383,7 @@ const Products = () => {
                     <p className="text-sm text-muted-foreground truncate mb-2">
                       {product.description || "No description"}
                     </p>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between mb-2">
                       <div className="flex items-baseline gap-2">
                         <span className="text-lg font-bold text-primary">
                           ${product.price.toFixed(2)}
@@ -394,7 +394,10 @@ const Products = () => {
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-muted-foreground">
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      {product.sku && <span>SKU: {product.sku}</span>}
+                      <span className={`${product.inventory_quantity <= 0 ? 'text-destructive' : product.inventory_quantity <= 5 ? 'text-yellow-600' : ''}`}>
                         Stock: {product.inventory_quantity}
                       </span>
                     </div>
@@ -428,10 +431,13 @@ const Products = () => {
                       <p className="text-sm text-muted-foreground truncate">
                         {product.description || "No description"}
                       </p>
+                      {product.sku && (
+                        <p className="text-xs text-muted-foreground mt-1">SKU: {product.sku}</p>
+                      )}
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-primary">${product.price.toFixed(2)}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className={`text-xs ${product.inventory_quantity <= 0 ? 'text-destructive' : product.inventory_quantity <= 5 ? 'text-yellow-600' : 'text-muted-foreground'}`}>
                         Stock: {product.inventory_quantity}
                       </p>
                     </div>
