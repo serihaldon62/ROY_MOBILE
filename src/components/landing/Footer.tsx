@@ -1,4 +1,4 @@
-import { Rocket } from "lucide-react";
+import { Rocket, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
@@ -9,7 +9,7 @@ export const Footer = () => {
     [t('footerProduct')]: [
       { label: t('features'), href: "#features" },
       { label: t('pricing'), href: "#pricing" },
-      { label: t('whatsappBot'), href: "#whatsapp" },
+      { label: t('targetAudience'), href: "#audience" },
       { label: t('footerTemplates'), href: "#" },
     ],
     [t('footerCompany')]: [
@@ -35,7 +35,6 @@ export const Footer = () => {
     <footer className="bg-foreground text-primary-foreground py-16">
       <div className="container mx-auto px-4">
         <div className="grid md:grid-cols-2 lg:grid-cols-6 gap-12 mb-12">
-          {/* Brand */}
           <div className="lg:col-span-2">
             <Link to="/" className="flex items-center gap-2 mb-4">
               <div className="w-9 h-9 gradient-primary rounded-lg flex items-center justify-center">
@@ -45,12 +44,18 @@ export const Footer = () => {
                 GrowGlobal
               </span>
             </Link>
-            <p className="text-primary-foreground/60 text-sm max-w-xs">
+            <p className="text-primary-foreground/60 text-sm max-w-xs mb-4">
               {t('footerDescription')}
+            </p>
+            <div className="flex items-center gap-2 text-primary-foreground/60 text-sm">
+              <MapPin className="w-4 h-4" />
+              <span>{t('footerHeadquarters')} {t('companyLocation')}</span>
+            </div>
+            <p className="text-primary-foreground/60 text-sm mt-1">
+              {t('companyName')}
             </p>
           </div>
 
-          {/* Links */}
           {Object.entries(footerLinks).map(([title, links]) => (
             <div key={title}>
               <h4 className="font-semibold text-sm mb-4">{title}</h4>
@@ -70,10 +75,9 @@ export const Footer = () => {
           ))}
         </div>
 
-        {/* Bottom bar */}
         <div className="pt-8 border-t border-primary-foreground/10 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-sm text-primary-foreground/60">
-            © {new Date().getFullYear()} GrowGlobal. {t('footerAllRightsReserved')}
+            © {new Date().getFullYear()} {t('companyName')}. {t('footerAllRightsReserved')}
           </p>
           <div className="flex items-center gap-6">
             <a href="#" className="text-primary-foreground/60 hover:text-primary-foreground transition-colors">

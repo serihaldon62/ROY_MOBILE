@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations, Language, TranslationKey } from './translations';
 
+// Finland detection for Finnish language
+
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
@@ -29,6 +31,11 @@ async function detectLanguageFromLocation(): Promise<Language> {
     // Bengali speaking regions (Eastern India)
     const bengaliRegions = ['WB', 'TR'];
     
+    // Finland - Finnish
+    if (countryCode === 'FI') {
+      return 'fi';
+    }
+    
     if (countryCode === 'IN') {
       const regionCode = data.region_code?.toUpperCase();
       
@@ -47,8 +54,8 @@ async function detectLanguageFromLocation(): Promise<Language> {
       return 'bn';
     }
     
-    // Default to English
-    return 'en';
+    // Default to Finnish for this Finnish company
+    return 'fi';
   } catch (error) {
     console.warn('Could not detect location, defaulting to English:', error);
     return 'en';
@@ -64,11 +71,11 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
     // Initialize from localStorage synchronously to prevent hydration mismatch
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('growglobal-language') as Language;
-      if (saved && ['en', 'hi', 'bn'].includes(saved)) {
+      if (saved && ['en', 'hi', 'bn', 'fi'].includes(saved)) {
         return saved;
       }
     }
-    return 'en';
+    return 'fi'; // Default to Finnish
   });
   const [isLoading, setIsLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
@@ -80,7 +87,7 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
       // Check localStorage first
       const savedLanguage = localStorage.getItem('growglobal-language') as Language;
       
-      if (savedLanguage && ['en', 'hi', 'bn'].includes(savedLanguage)) {
+      if (savedLanguage && ['en', 'hi', 'bn', 'fi'].includes(savedLanguage)) {
         setLanguageState(savedLanguage);
         setIsLoading(false);
         setInitialized(true);

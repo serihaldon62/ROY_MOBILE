@@ -1,12 +1,12 @@
 import { 
-  MousePointer2, 
-  Layers, 
-  MessageCircle, 
+  Sparkles, 
   CreditCard, 
   Package, 
   BarChart3,
   Smartphone,
-  Zap
+  Share2,
+  PiggyBank,
+  Link2
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
@@ -15,27 +15,27 @@ export const Features = () => {
 
   const features = [
     {
-      icon: MousePointer2,
-      title: t('featureDragDrop'),
-      description: t('featureDragDropDesc'),
-      color: "primary",
-    },
-    {
-      icon: Layers,
-      title: t('featureReadyMade'),
-      description: t('featureReadyMadeDesc'),
-      color: "accent",
-    },
-    {
-      icon: MessageCircle,
-      title: t('featureWhatsApp'),
-      description: t('featureWhatsAppDesc'),
+      icon: Sparkles,
+      title: t('featureAISetup'),
+      description: t('featureAISetupDesc'),
       color: "primary",
     },
     {
       icon: CreditCard,
-      title: t('featureStripe'),
-      description: t('featureStripeDesc'),
+      title: t('featurePayments'),
+      description: t('featurePaymentsDesc'),
+      color: "accent",
+    },
+    {
+      icon: Share2,
+      title: t('featureSocialSuite'),
+      description: t('featureSocialSuiteDesc'),
+      color: "primary",
+    },
+    {
+      icon: PiggyBank,
+      title: t('featureFinance'),
+      description: t('featureFinancesDesc'),
       color: "accent",
     },
     {
@@ -57,22 +57,20 @@ export const Features = () => {
       color: "primary",
     },
     {
-      icon: Zap,
-      title: t('featureFast'),
-      description: t('featureFastDesc'),
+      icon: Link2,
+      title: t('featureBlockchain'),
+      description: t('featureBlockchainDesc'),
       color: "accent",
     },
   ];
 
   return (
     <section id="features" className="py-24 bg-background relative overflow-hidden">
-      {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-border to-transparent" />
       </div>
 
       <div className="container mx-auto px-4">
-        {/* Section header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
           <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
             {t('features')}
@@ -86,7 +84,6 @@ export const Features = () => {
           </p>
         </div>
 
-        {/* Features grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
           {features.map((feature, index) => (
             <div
