@@ -628,7 +628,8 @@ Best regards`);
                       <TableHead>Name</TableHead>
                       <TableHead>Title</TableHead>
                       <TableHead>Company</TableHead>
-                      <TableHead>Contact</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>LinkedIn</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Action</TableHead>
                     </TableRow>
@@ -640,42 +641,32 @@ Best regards`);
                         <TableCell className="text-muted-foreground">{lead.title || '-'}</TableCell>
                         <TableCell>{lead.company || '-'}</TableCell>
                         <TableCell>
-                          <div className="flex gap-2">
-                            {isValidEmail(lead.email) && (
-                              <a 
-                                href={`mailto:${lead.email}`}
-                                className="p-1.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                                title={lead.email || ''}
-                              >
-                                <Mail className="w-4 h-4" />
-                              </a>
-                            )}
-                            {isValidUrl(lead.linkedin_url) && (
-                              <a 
-                                href={lead.linkedin_url!.startsWith('http') ? lead.linkedin_url! : `https://${lead.linkedin_url}`} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="p-1.5 rounded bg-[#0077B5]/10 text-[#0077B5] hover:bg-[#0077B5]/20 transition-colors"
-                                title="LinkedIn Profile"
-                              >
-                                <Linkedin className="w-4 h-4" />
-                              </a>
-                            )}
-                            {isValidUrl(lead.website_url) && (
-                              <a 
-                                href={lead.website_url!.startsWith('http') ? lead.website_url! : `https://${lead.website_url}`} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="p-1.5 rounded bg-muted hover:bg-muted/80 transition-colors"
-                                title="Website"
-                              >
-                                <Globe className="w-4 h-4" />
-                              </a>
-                            )}
-                            {!isValidEmail(lead.email) && !isValidUrl(lead.linkedin_url) && !isValidUrl(lead.website_url) && (
-                              <span className="text-muted-foreground text-sm">No contact</span>
-                            )}
-                          </div>
+                          {isValidEmail(lead.email) ? (
+                            <a 
+                              href={`mailto:${lead.email}`}
+                              className="text-primary hover:underline text-sm"
+                              title={lead.email || ''}
+                            >
+                              {lead.email}
+                            </a>
+                          ) : (
+                            <span className="text-muted-foreground text-sm">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {isValidUrl(lead.linkedin_url) ? (
+                            <a 
+                              href={lead.linkedin_url!.startsWith('http') ? lead.linkedin_url! : `https://${lead.linkedin_url}`} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-[#0077B5] hover:underline text-sm"
+                            >
+                              <Linkedin className="w-4 h-4" />
+                              Profile
+                            </a>
+                          ) : (
+                            <span className="text-muted-foreground text-sm">-</span>
+                          )}
                         </TableCell>
                         <TableCell>
                           <Badge className={getStatusColor(lead.status)}>
