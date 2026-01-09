@@ -131,6 +131,7 @@ export type Database = {
           store_id: string
           title: string | null
           updated_at: string
+          website_url: string | null
         }
         Insert: {
           company?: string | null
@@ -145,6 +146,7 @@ export type Database = {
           store_id: string
           title?: string | null
           updated_at?: string
+          website_url?: string | null
         }
         Update: {
           company?: string | null
@@ -159,6 +161,7 @@ export type Database = {
           store_id?: string
           title?: string | null
           updated_at?: string
+          website_url?: string | null
         }
         Relationships: [
           {
