@@ -158,13 +158,12 @@ Only return valid JSON, no markdown or other text.`
       }
     }
 
-    // Save leads to database if storeId is provided
-    if (storeId && parsedLeads.leads && parsedLeads.leads.length > 0) {
+    // Process leads for frontend (don't auto-save, let user select)
+    if (parsedLeads.leads && parsedLeads.leads.length > 0) {
       // Helper function to check if a value is a real contact (not placeholder text)
       const isValidContact = (value: string | undefined | null): string | null => {
         if (!value) return null;
         const lowerVal = value.toLowerCase().trim();
-        // Check for common placeholder phrases
         if (
           lowerVal.includes('not publicly available') ||
           lowerVal.includes('not available') ||
@@ -185,12 +184,10 @@ Only return valid JSON, no markdown or other text.`
       const isValidUrl = (url: string | null): string | null => {
         if (!url) return null;
         try {
-          // Check if it starts with http/https or is a valid domain pattern
           if (url.startsWith('http://') || url.startsWith('https://')) {
             new URL(url);
             return url;
           }
-          // Try adding https
           if (url.includes('.')) {
             new URL('https://' + url);
             return 'https://' + url;
@@ -208,13 +205,13 @@ Only return valid JSON, no markdown or other text.`
         return emailRegex.test(email) ? email : null;
       };
 
-      const leadsToInsert = parsedLeads.leads.map((lead: any) => {
+      // Return processed leads for user selection (not saved yet)
+      parsedLeads.processedLeads = parsedLeads.leads.map((lead: any) => {
         const rawEmail = isValidContact(lead.contactInfo?.email);
         const rawLinkedin = isValidContact(lead.contactInfo?.linkedin);
         const rawWebsite = isValidContact(lead.contactInfo?.website);
 
         return {
-          store_id: storeId,
           name: lead.name || 'Unknown',
           title: lead.title || null,
           company: lead.company || null,
@@ -223,25 +220,13 @@ Only return valid JSON, no markdown or other text.`
           website_url: isValidUrl(rawWebsite),
           source: 'AI Search',
           notes: lead.fitReason || null,
-          status: 'new',
+          industry: lead.industry || null,
+          location: lead.location || null,
         };
       });
-
-      const { data: insertedLeads, error: insertError } = await supabase
-        .from('leads')
-        .insert(leadsToInsert)
-        .select();
-
-      if (insertError) {
-        console.error('Error saving leads to database:', insertError);
-      } else {
-        console.log(`Saved ${insertedLeads?.length || 0} leads to database`);
-        // Include saved lead IDs in response
-        parsedLeads.savedLeads = insertedLeads;
-      }
     }
 
-    console.log('Lead search successful');
+    console.log('Lead search successful, returning for user selection');
     return new Response(
       JSON.stringify({ 
         success: true, 
