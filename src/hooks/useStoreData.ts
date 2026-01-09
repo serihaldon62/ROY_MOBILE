@@ -7,6 +7,7 @@ interface Store {
   slug: string;
   tagline: string | null;
   description: string | null;
+  ai_generated_description: string | null;
   onboarding_completed: boolean | null;
   ai_setup_completed: boolean | null;
   business_type: string | null;
