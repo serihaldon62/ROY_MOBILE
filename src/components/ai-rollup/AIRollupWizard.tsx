@@ -345,8 +345,10 @@ export function AIRollupWizard({
     setIsLaunching(true);
 
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) {
+      // Use getSession for more reliable auth check
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) {
         toast({
           variant: "destructive",
           title: "Not authenticated",
