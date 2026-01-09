@@ -32,10 +32,6 @@ interface Product {
 }
 
 const Storefront = () => {
-  const params = useParams<{ slug: string }>();
-  
-  // Debug: log to verify component is mounting
-  console.log("[Storefront] Component mounted, params:", params);
   const { slug } = useParams<{ slug: string }>();
   const [searchParams] = useSearchParams();
   const isPreview = searchParams.get("preview") === "true";
@@ -152,10 +148,10 @@ const Storefront = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+      <div className="min-h-screen flex items-center justify-center bg-secondary/30">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4" />
-          <p className="text-gray-600">Loading store...</p>
+          <p className="text-muted-foreground">Loading store...</p>
         </div>
       </div>
     );
