@@ -4,7 +4,13 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export const Pricing = () => {
-  const { t } = useLanguage();
+  const { t, formatPrice, regionInfo } = useLanguage();
+
+  // Base prices in EUR
+  const basePrices = {
+    growth: 4.99,
+    additional: 4.99,
+  };
 
   const plans = [
     {
@@ -25,13 +31,13 @@ export const Pricing = () => {
     },
     {
       name: t('pricingGrowth'),
-      price: "€4.99",
+      price: formatPrice(basePrices.growth),
       period: t('pricingMonth'),
       description: t('pricingGrowthDesc'),
       features: [
         t('pricingUnlimitedStores'),
         t('pricing10ProductsIncluded'),
-        t('pricingMore10Products'),
+        `+${formatPrice(basePrices.additional)}/10 ${regionInfo.currency === 'INR' ? 'और प्रोडक्ट' : 'more products'}`,
         t('pricingAdvancedAnalytics'),
         t('pricingSocialSuite'),
         t('pricingPrioritySupport'),
@@ -75,6 +81,11 @@ export const Pricing = () => {
           <p className="text-lg text-muted-foreground">
             {t('pricingSubtitle')}
           </p>
+          {regionInfo.isEU && (
+            <p className="text-sm text-muted-foreground mt-2">
+              Prices shown in {regionInfo.currency}. VAT may apply based on your location.
+            </p>
+          )}
         </div>
 
         <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
