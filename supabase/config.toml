@@ -14,3 +14,6 @@ verify_jwt = true
 
 [functions.salesforce-oauth-callback]
 verify_jwt = false
+
+[functions.ai-generate-product-content]
+verify_jwt = true

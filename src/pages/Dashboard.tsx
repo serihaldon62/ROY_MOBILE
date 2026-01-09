@@ -14,7 +14,8 @@ import {
   Sparkles,
   Rocket,
   Globe,
-  Loader2
+  Loader2,
+  Wand2
 } from "lucide-react";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { StoreUrlBanner } from "@/components/layout/StoreUrlBanner";
@@ -26,11 +27,13 @@ import { Switch } from "@/components/ui/switch";
 import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { AIRollupWizard } from "@/components/ai-rollup/AIRollupWizard";
 
 const Dashboard = () => {
   const { store, loading, onboardingPercentage, hasStore, refetch } = useStoreData();
   const { toast } = useToast();
   const [publishing, setPublishing] = useState(false);
+  const [showAIRollup, setShowAIRollup] = useState(false);
   const { stats: dashboardStats, recentOrders, loading: statsLoading } = useDashboardStats(store?.id || null);
 
   const formatCurrency = (amount: number) => {
@@ -174,35 +177,66 @@ const Dashboard = () => {
         </header>
 
         <div className="p-8">
+          {/* AI Rollup CTA - Show prominently */}
+          <Card className="mb-8 border-2 border-primary/30 bg-gradient-to-r from-primary/10 via-accent/10 to-primary/5 overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+            <CardContent className="p-6 relative">
+              <div className="flex flex-col lg:flex-row items-start lg:items-center gap-6">
+                <div className="flex-shrink-0">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg">
+                    <Wand2 className="w-8 h-8 text-white" />
+                  </div>
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    <h2 className="text-xl font-bold text-foreground">Roll Up My AI Store</h2>
+                    <span className="px-2 py-0.5 text-xs font-semibold bg-primary text-primary-foreground rounded-full">NEW</span>
+                  </div>
+                  <p className="text-muted-foreground mb-4">
+                    Launch your complete store in seconds. Just add your products - AI handles the rest: descriptions, SEO, and a beautiful storefront.
+                  </p>
+                  <Button 
+                    variant="hero" 
+                    size="lg" 
+                    onClick={() => setShowAIRollup(true)}
+                    className="shadow-lg"
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Create AI Store Now
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Onboarding CTA - Show if no store or not completed */}
           {(!hasStore || !store?.onboarding_completed) && (
-            <Card className="mb-8 border-primary/20 bg-gradient-to-r from-primary/5 via-primary/10 to-accent/5">
+            <Card className="mb-8 border-border bg-secondary/30">
               <CardContent className="p-6">
                 <div className="flex flex-col lg:flex-row items-start lg:items-center gap-6">
                   <div className="flex-shrink-0">
-                    <div className="w-16 h-16 rounded-2xl bg-primary/20 flex items-center justify-center">
-                      <Rocket className="w-8 h-8 text-primary" />
+                    <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
+                      <Rocket className="w-6 h-6 text-muted-foreground" />
                     </div>
                   </div>
                   <div className="flex-1">
-                    <h2 className="text-xl font-bold text-foreground mb-2">
-                      {hasStore ? "Complete Your Store Setup" : "Set Up Your Store"}
+                    <h2 className="text-lg font-semibold text-foreground mb-1">
+                      {hasStore ? "Manual Store Setup" : "Or set up manually"}
                     </h2>
-                    <p className="text-muted-foreground mb-4">
+                    <p className="text-sm text-muted-foreground mb-3">
                       {hasStore 
-                        ? `You're ${onboardingPercentage}% done! Complete the setup to unlock all features and start selling.`
-                        : "Get started with our guided wizard to configure your business, payments, and branding."
+                        ? `You're ${onboardingPercentage}% done with manual setup.`
+                        : "Configure your store step-by-step with our detailed wizard."
                       }
                     </p>
                     {hasStore && (
-                      <div className="max-w-md mb-4">
-                        <Progress value={onboardingPercentage} className="h-2" />
+                      <div className="max-w-md mb-3">
+                        <Progress value={onboardingPercentage} className="h-1.5" />
                       </div>
                     )}
-                    <Button asChild size="lg">
+                    <Button variant="outline" size="sm" asChild>
                       <Link to="/onboarding">
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        {hasStore ? "Continue Setup" : "Start Onboarding"}
+                        {hasStore ? "Continue Setup" : "Start Manual Setup"}
                       </Link>
                     </Button>
                   </div>
@@ -340,6 +374,20 @@ const Dashboard = () => {
           </div>
         </div>
       </main>
+
+      {/* AI Rollup Wizard */}
+      <AIRollupWizard
+        open={showAIRollup}
+        onOpenChange={setShowAIRollup}
+        existingStore={store ? {
+          id: store.id,
+          name: store.name,
+          tagline: store.tagline,
+          logo_url: store.logo_url,
+          primary_color: store.primary_color,
+        } : null}
+        onComplete={refetch}
+      />
     </div>
   );
 };
