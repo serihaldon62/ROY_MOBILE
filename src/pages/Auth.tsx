@@ -106,14 +106,27 @@ const Auth = () => {
 
   const handleGoogleSignIn = async () => {
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
+      // In embedded previews (especially on mobile), force OAuth to open at the top-level
+      // so the redirect lands on the actual app origin and the session persists.
+      const redirectTo = `${window.location.origin}/onboarding`;
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/onboarding`
-        }
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
       });
-      
+
       if (error) throw error;
+      if (!data?.url) throw new Error("Failed to start Google sign-in");
+
+      // Try to navigate the top frame (works when running inside an iframe)
+      try {
+        window.open(data.url, "_top");
+      } catch {
+        window.location.assign(data.url);
+      }
     } catch (error: any) {
       console.error("Google sign-in error:", error);
       toast({

@@ -77,13 +77,24 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
 
   const handleGoogleSignIn = async () => {
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const redirectTo = `${window.location.origin}/onboarding?resume=true`;
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/onboarding?resume=true`,
+          redirectTo,
+          skipBrowserRedirect: true,
         },
       });
+
       if (error) throw error;
+      if (!data?.url) throw new Error("Failed to start Google sign-in");
+
+      try {
+        window.open(data.url, "_top");
+      } catch {
+        window.location.assign(data.url);
+      }
     } catch (error: any) {
       toast.error(error.message || "Google sign-in failed");
     }
