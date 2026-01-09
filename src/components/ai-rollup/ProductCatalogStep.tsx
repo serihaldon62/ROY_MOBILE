@@ -12,6 +12,7 @@ export interface ProductRow {
   price: string;
   imageFile: File | null;
   imagePreview: string | null;
+  existingImageUrl?: string | null; // For existing products loaded from DB
   isGenerating?: boolean;
 }
 
@@ -144,20 +145,20 @@ export function ProductCatalogStep({
                 />
               </div>
 
-              {/* Image */}
+            {/* Image */}
               <div className="space-y-2">
                 <Label>Image</Label>
-                {product.imagePreview ? (
+                {(product.imagePreview || product.existingImageUrl) ? (
                   <div className="flex items-center gap-3">
                     <img
-                      src={product.imagePreview}
+                      src={product.imagePreview || product.existingImageUrl || ''}
                       alt="Preview"
                       className="w-12 h-12 rounded-lg object-cover border border-border"
                     />
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => updateProduct(product.id, { imageFile: null, imagePreview: null })}
+                      onClick={() => updateProduct(product.id, { imageFile: null, imagePreview: null, existingImageUrl: null })}
                     >
                       Remove
                     </Button>

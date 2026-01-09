@@ -117,7 +117,8 @@ export function AIRollupWizard({
               description: p.description || "",
               price: p.price.toString(),
               imageFile: null,
-              imagePreview: p.images?.[0] || null,
+              imagePreview: null,
+              existingImageUrl: p.images?.[0] || null,
             })));
           } else {
             // Reset to empty product if no existing products
@@ -538,12 +539,16 @@ export function AIRollupWizard({
       for (const product of validProducts) {
         let imageUrls: string[] = [];
         if (product.imageFile) {
+          // New file uploaded - upload it
           const uploadedUrl = await uploadImage(
             product.imageFile,
             "product-images",
             `products/${storeId}/${Date.now()}-${product.imageFile.name}`
           );
           if (uploadedUrl) imageUrls = [uploadedUrl];
+        } else if (product.existingImageUrl) {
+          // Use existing image URL from database
+          imageUrls = [product.existingImageUrl];
         }
 
         const { error: productError } = await supabase.from("products").insert({
