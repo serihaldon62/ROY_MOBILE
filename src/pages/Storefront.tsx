@@ -52,18 +52,38 @@ const Storefront = () => {
 
   useEffect(() => {
     const fetchStoreAndProducts = async () => {
-      if (!slug) return;
-
-      // Fetch store - allow preview mode to bypass published check
-      let query = supabase.from("stores").select("*").eq("slug", slug);
-      
-      if (!isPreview) {
-        query = query.eq("is_published", true);
+      if (!slug) {
+        console.log("[Storefront] No slug provided");
+        setLoading(false);
+        return;
       }
-      
-      const { data: storeData, error: storeError } = await query.maybeSingle();
 
-      if (storeError || !storeData) {
+      console.log("[Storefront] Fetching store for slug:", slug, "isPreview:", isPreview);
+
+      // Fetch store - RLS handles published check, we just filter for non-preview
+      const { data: storeData, error: storeError } = await supabase
+        .from("stores")
+        .select("*")
+        .eq("slug", slug)
+        .maybeSingle();
+
+      console.log("[Storefront] Store query result:", { storeData, storeError });
+
+      if (storeError) {
+        console.error("[Storefront] Store query error:", storeError);
+        setLoading(false);
+        return;
+      }
+
+      if (!storeData) {
+        console.log("[Storefront] No store found for slug:", slug);
+        setLoading(false);
+        return;
+      }
+
+      // For non-preview mode, check if store is published
+      if (!isPreview && !storeData.is_published) {
+        console.log("[Storefront] Store not published:", slug);
         setLoading(false);
         return;
       }
@@ -82,11 +102,13 @@ const Storefront = () => {
       }
 
       // Fetch products
-      const { data: productsData } = await supabase
+      const { data: productsData, error: productsError } = await supabase
         .from("products")
         .select("*")
         .eq("store_id", storeData.id)
         .eq("is_active", true);
+
+      console.log("[Storefront] Products query result:", { productsData, productsError });
 
       setProducts(productsData || []);
       setLoading(false);
