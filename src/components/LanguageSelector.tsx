@@ -10,6 +10,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { Language } from "@/lib/i18n/translations";
 
 const languages: { code: Language; label: string; flag: string }[] = [
+  { code: 'fi', label: 'Suomi', flag: '🇫🇮' },
   { code: 'en', label: 'English', flag: '🇬🇧' },
   { code: 'hi', label: 'हिंदी', flag: '🇮🇳' },
   { code: 'bn', label: 'বাংলা', flag: '🇮🇳' },
@@ -21,7 +22,7 @@ interface LanguageSelectorProps {
 }
 
 export function LanguageSelector({ variant = 'ghost', showLabel = false }: LanguageSelectorProps) {
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage } = useLanguage();
   
   const currentLang = languages.find(l => l.code === language);
 
