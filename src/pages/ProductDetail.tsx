@@ -15,6 +15,7 @@ interface Store {
   logo_url: string | null;
   primary_color: string | null;
   user_id: string;
+  tagline: string | null;
 }
 
 interface Product {
@@ -36,12 +37,19 @@ const ProductDetail = () => {
   const [store, setStore] = useState<Store | null>(null);
   const [product, setProduct] = useState<Product | null>(null);
   const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [sellerWhatsApp, setSellerWhatsApp] = useState<string | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
 
+  const storeSlug = slug || "";
+  const items = useCartStore((s) => s.items);
   const addItem = useCartStore((s) => s.addItem);
+  const cartItems = items[storeSlug] || [];
+  const cartCount = cartItems.reduce((count, item) => count + item.quantity, 0);
+
 
   useEffect(() => {
     const fetchProductData = async () => {
@@ -54,7 +62,7 @@ const ProductDetail = () => {
         // Fetch store
         const { data: storeData, error: storeError } = await supabase
           .from("stores")
-          .select("id, name, slug, logo_url, primary_color, user_id")
+          .select("id, name, slug, logo_url, primary_color, user_id, tagline")
           .eq("slug", slug)
           .maybeSingle();
 
@@ -111,6 +119,13 @@ const ProductDetail = () => {
         const otherCat = similarData?.filter(p => p.category !== productData.category) || [];
         setSimilarProducts([...sameCat, ...otherCat].slice(0, 6));
 
+        // Get unique categories from all products
+        const allCategories = [...new Set(similarData?.map(p => p.category).filter(Boolean) || [])];
+        if (productData.category && !allCategories.includes(productData.category)) {
+          allCategories.unshift(productData.category);
+        }
+        setCategories(allCategories as string[]);
+
       } catch (error) {
         console.error("[ProductDetail] Error:", error);
       } finally {
@@ -132,6 +147,7 @@ const ProductDetail = () => {
       });
     }
     toast.success(`Added ${quantity} × ${product.name} to cart`);
+    setCartOpen(true);
   };
 
   const handleBuyNow = () => {
@@ -188,28 +204,98 @@ const ProductDetail = () => {
       </Helmet>
 
       <div className="min-h-screen bg-background">
-        {/* Header */}
+        {/* Announcement Bar */}
+        <div 
+          className="text-center py-2 text-sm font-medium text-white"
+          style={{ backgroundColor: primaryColor }}
+        >
+          🎉 Free shipping on orders over $50!
+        </div>
+
+        {/* Header - Matching Storefront */}
         <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
           <div className="container mx-auto px-4">
-            <div className="flex items-center justify-between h-14">
+            <div className="flex items-center justify-between h-16">
+              {/* Logo */}
               <Link
                 to={`/${slug}${isPreview ? "?preview=true" : ""}`}
-                className="flex items-center gap-2 text-foreground hover:text-muted-foreground transition-colors"
+                className="flex items-center gap-3"
               >
-                <ArrowLeft className="w-5 h-5" />
-                <span className="font-medium">{store.name}</span>
+                {store.logo_url ? (
+                  <img src={store.logo_url} alt={store.name} className="h-10 w-auto" />
+                ) : (
+                  <div 
+                    className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    {store.name.charAt(0)}
+                  </div>
+                )}
+                <span className="font-display font-bold text-xl text-foreground hidden sm:block">
+                  {store.name}
+                </span>
               </Link>
-              <Link
-                to={`/${slug}/checkout`}
-                className="p-2 hover:bg-secondary rounded-lg transition-colors"
-              >
-                <ShoppingCart className="w-5 h-5" />
-              </Link>
+
+              {/* Desktop Nav - Categories */}
+              {categories.length > 0 && (
+                <nav className="hidden md:flex items-center gap-6">
+                  <Link
+                    to={`/${slug}${isPreview ? "?preview=true" : ""}`}
+                    className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    All Products
+                  </Link>
+                  {categories.slice(0, 4).map((cat) => (
+                    <Link
+                      key={cat}
+                      to={`/${slug}${isPreview ? "?preview=true" : ""}`}
+                      className={`text-sm font-medium transition-colors ${
+                        product.category === cat ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {cat}
+                    </Link>
+                  ))}
+                </nav>
+              )}
+
+              {/* Actions */}
+              <div className="flex items-center gap-4">
+                <Link
+                  to={`/${slug}/checkout`}
+                  className="relative p-2 hover:bg-secondary rounded-lg transition-colors"
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  {cartCount > 0 && (
+                    <span 
+                      className="absolute -top-1 -right-1 w-5 h-5 rounded-full text-xs flex items-center justify-center text-white"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      {cartCount}
+                    </span>
+                  )}
+                </Link>
+              </div>
             </div>
           </div>
         </header>
 
         <main className="container mx-auto px-4 py-6">
+          {/* Breadcrumb */}
+          <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
+            <Link to={`/${slug}${isPreview ? "?preview=true" : ""}`} className="hover:text-foreground transition-colors">
+              {store.name}
+            </Link>
+            <span>/</span>
+            {product.category && (
+              <>
+                <span className="hover:text-foreground transition-colors capitalize">{product.category}</span>
+                <span>/</span>
+              </>
+            )}
+            <span className="text-foreground font-medium truncate max-w-[200px]">{product.name}</span>
+          </nav>
+
           {/* Product Section */}
           <div className="grid md:grid-cols-2 gap-8 mb-12">
             {/* Images */}
@@ -271,7 +357,12 @@ const ProductDetail = () => {
             {/* Product Info */}
             <div className="space-y-6">
               {product.category && (
-                <span className="text-sm text-muted-foreground">{product.category}</span>
+                <Link 
+                  to={`/${slug}${isPreview ? "?preview=true" : ""}`}
+                  className="inline-block text-sm text-muted-foreground hover:text-foreground transition-colors capitalize px-3 py-1 bg-secondary rounded-full"
+                >
+                  {product.category}
+                </Link>
               )}
               <h1 className="text-2xl md:text-3xl font-bold text-foreground">{product.name}</h1>
 
