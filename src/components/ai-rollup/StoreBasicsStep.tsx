@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Upload, X, Sparkles, Check, AlertCircle, Loader2, Wand2, MessageCircle } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Upload, X, Sparkles, Check, AlertCircle, Loader2, Wand2, MessageCircle, CreditCard, Building2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -13,6 +14,7 @@ interface StoreBasicsStepProps {
   primaryColor: string;
   slug: string;
   whatsappNumber: string;
+  usePlatformPayments: boolean;
   isSlugAvailable: boolean | null;
   isCheckingSlug: boolean;
   isGeneratingLogo: boolean;
@@ -23,6 +25,7 @@ interface StoreBasicsStepProps {
     primaryColor?: string;
     slug?: string;
     whatsappNumber?: string;
+    usePlatformPayments?: boolean;
   }) => void;
   onLogoUpload: (file: File) => void;
   onCheckSlug: (slug: string) => void;
@@ -45,6 +48,7 @@ export function StoreBasicsStep({
   primaryColor,
   slug,
   whatsappNumber,
+  usePlatformPayments,
   isSlugAvailable,
   isCheckingSlug,
   isGeneratingLogo,
@@ -288,6 +292,59 @@ export function StoreBasicsStep({
             />
           </div>
         </div>
+      </div>
+
+      {/* Payment Collection Preference */}
+      <div className="space-y-3">
+        <Label className="flex items-center gap-2">
+          <CreditCard className="w-4 h-4" />
+          Payment Collection
+        </Label>
+        <RadioGroup
+          value={usePlatformPayments ? "platform" : "own"}
+          onValueChange={(value) => onUpdate({ usePlatformPayments: value === "platform" })}
+          className="space-y-3"
+        >
+          <div 
+            className={`flex items-start space-x-3 p-4 border rounded-lg cursor-pointer transition-colors ${
+              usePlatformPayments ? "border-primary bg-primary/5" : "border-border hover:bg-secondary/50"
+            }`}
+            onClick={() => onUpdate({ usePlatformPayments: true })}
+          >
+            <RadioGroupItem value="platform" id="platform" className="mt-1" />
+            <div className="flex-1">
+              <Label htmlFor="platform" className="cursor-pointer">
+                <div className="flex items-center gap-2 font-medium">
+                  <Building2 className="w-4 h-4 text-primary" />
+                  Let Grow Global collect payments
+                </div>
+              </Label>
+              <p className="text-sm text-muted-foreground mt-1">
+                We'll receive payments on your behalf and settle with you. Perfect for getting started quickly!
+              </p>
+            </div>
+          </div>
+          
+          <div 
+            className={`flex items-start space-x-3 p-4 border rounded-lg cursor-pointer transition-colors ${
+              !usePlatformPayments ? "border-primary bg-primary/5" : "border-border hover:bg-secondary/50"
+            }`}
+            onClick={() => onUpdate({ usePlatformPayments: false })}
+          >
+            <RadioGroupItem value="own" id="own" className="mt-1" />
+            <div className="flex-1">
+              <Label htmlFor="own" className="cursor-pointer">
+                <div className="flex items-center gap-2 font-medium">
+                  <CreditCard className="w-4 h-4" />
+                  I have my own Stripe account
+                </div>
+              </Label>
+              <p className="text-sm text-muted-foreground mt-1">
+                Receive payments directly to your Stripe account. You can configure your keys in Settings later.
+              </p>
+            </div>
+          </div>
+        </RadioGroup>
       </div>
     </div>
   );

@@ -60,6 +60,7 @@ export function AIRollupWizard({
   const [primaryColor, setPrimaryColor] = useState(existingStore?.primary_color || "#8B5CF6");
   const [slug, setSlug] = useState(existingStore?.slug || "");
   const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [usePlatformPayments, setUsePlatformPayments] = useState(true); // Default to platform payments
   const [isSlugAvailable, setIsSlugAvailable] = useState<boolean | null>(existingStore ? true : null);
   const [isCheckingSlug, setIsCheckingSlug] = useState(false);
   const [isGeneratingLogo, setIsGeneratingLogo] = useState(false);
@@ -162,6 +163,7 @@ export function AIRollupWizard({
     primaryColor?: string;
     slug?: string;
     whatsappNumber?: string;
+    usePlatformPayments?: boolean;
   }) => {
     if (data.storeName !== undefined) setStoreName(data.storeName);
     if (data.tagline !== undefined) setTagline(data.tagline);
@@ -172,6 +174,7 @@ export function AIRollupWizard({
     if (data.primaryColor !== undefined) setPrimaryColor(data.primaryColor);
     if (data.slug !== undefined) setSlug(data.slug);
     if (data.whatsappNumber !== undefined) setWhatsappNumber(data.whatsappNumber);
+    if (data.usePlatformPayments !== undefined) setUsePlatformPayments(data.usePlatformPayments);
   };
 
   const generateDescription = async (productId: string) => {
@@ -388,6 +391,7 @@ export function AIRollupWizard({
             primary_color: primaryColor,
             onboarding_completed: true,
             is_published: true,
+            use_platform_payments: usePlatformPayments,
             theme_config: {
               sections: [
                 { id: "1", type: "hero", label: "Hero Banner", content: { title: storeName, subtitle: tagline || "Welcome to our store", buttonText: "Shop Now" } },
@@ -414,6 +418,7 @@ export function AIRollupWizard({
             primary_color: primaryColor,
             onboarding_completed: true,
             is_published: true,
+            use_platform_payments: usePlatformPayments,
             theme_config: {
               sections: [
                 { id: "1", type: "hero", label: "Hero Banner", content: { title: storeName, subtitle: tagline || "Welcome to our store", buttonText: "Shop Now" } },
@@ -520,6 +525,7 @@ export function AIRollupWizard({
             primaryColor={primaryColor}
             slug={slug}
             whatsappNumber={whatsappNumber}
+            usePlatformPayments={usePlatformPayments}
             isSlugAvailable={isSlugAvailable}
             isCheckingSlug={isCheckingSlug}
             isGeneratingLogo={isGeneratingLogo}
