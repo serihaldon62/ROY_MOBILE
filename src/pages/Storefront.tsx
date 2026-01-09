@@ -43,12 +43,17 @@ const Storefront = () => {
   const [cartOpen, setCartOpen] = useState(false);
   const [sellerWhatsApp, setSellerWhatsApp] = useState<string | null>(null);
 
-  const cartItems = useCartStore((s) => s.getCartItems(slug || ""));
-  const cartTotal = useCartStore((s) => s.getCartTotal(slug || ""));
-  const cartCount = useCartStore((s) => s.getCartCount(slug || ""));
+  // Select stable state references to avoid infinite re-renders
+  const storeSlug = slug || "";
+  const items = useCartStore((s) => s.items);
   const addItem = useCartStore((s) => s.addItem);
   const removeItem = useCartStore((s) => s.removeItem);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
+
+  // Derive cart values from stable state
+  const cartItems = items[storeSlug] || [];
+  const cartTotal = cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
+  const cartCount = cartItems.reduce((count, item) => count + item.quantity, 0);
 
   useEffect(() => {
     const fetchStoreAndProducts = async () => {
