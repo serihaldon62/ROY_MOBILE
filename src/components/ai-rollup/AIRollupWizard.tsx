@@ -1,0 +1,433 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { ArrowLeft, ArrowRight, Loader2, Rocket, Sparkles } from "lucide-react";
+import { StoreBasicsStep } from "./StoreBasicsStep";
+import { ProductCatalogStep, ProductRow } from "./ProductCatalogStep";
+import { PreviewLaunchStep } from "./PreviewLaunchStep";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+interface AIRollupWizardProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  existingStore?: {
+    id: string;
+    name: string;
+    tagline: string | null;
+    logo_url: string | null;
+    primary_color: string | null;
+  } | null;
+  onComplete: () => void;
+}
+
+const STEPS = ["Store Basics", "Products", "Launch"];
+
+export function AIRollupWizard({
+  open,
+  onOpenChange,
+  existingStore,
+  onComplete,
+}: AIRollupWizardProps) {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [step, setStep] = useState(0);
+  const [isLaunching, setIsLaunching] = useState(false);
+  const [isGeneratingAll, setIsGeneratingAll] = useState(false);
+
+  // Store basics
+  const [storeName, setStoreName] = useState(existingStore?.name || "");
+  const [tagline, setTagline] = useState(existingStore?.tagline || "");
+  const [logoUrl, setLogoUrl] = useState<string | null>(existingStore?.logo_url || null);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [primaryColor, setPrimaryColor] = useState(existingStore?.primary_color || "#8B5CF6");
+
+  // Products
+  const [products, setProducts] = useState<ProductRow[]>([
+    { id: crypto.randomUUID(), name: "", description: "", price: "", imageFile: null, imagePreview: null },
+  ]);
+
+  const handleLogoUpload = (file: File) => {
+    setLogoFile(file);
+    setLogoUrl(URL.createObjectURL(file));
+  };
+
+  const handleStoreUpdate = (data: { storeName?: string; tagline?: string; logoUrl?: string | null; primaryColor?: string }) => {
+    if (data.storeName !== undefined) setStoreName(data.storeName);
+    if (data.tagline !== undefined) setTagline(data.tagline);
+    if (data.logoUrl !== undefined) setLogoUrl(data.logoUrl);
+    if (data.primaryColor !== undefined) setPrimaryColor(data.primaryColor);
+  };
+
+  const generateDescription = async (productId: string) => {
+    const product = products.find((p) => p.id === productId);
+    if (!product || !product.name.trim()) return;
+
+    setProducts((prev) =>
+      prev.map((p) => (p.id === productId ? { ...p, isGenerating: true } : p))
+    );
+
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-generate-product-content", {
+        body: {
+          products: [{ name: product.name, price: parseFloat(product.price) || undefined }],
+          storeContext: { storeName, tagline },
+        },
+      });
+
+      if (error) throw error;
+
+      const generatedProduct = data?.products?.[0];
+      if (generatedProduct?.description) {
+        setProducts((prev) =>
+          prev.map((p) =>
+            p.id === productId
+              ? { ...p, description: generatedProduct.description, isGenerating: false }
+              : p
+          )
+        );
+      }
+    } catch (error) {
+      console.error("Failed to generate description:", error);
+      toast({
+        variant: "destructive",
+        title: "Generation failed",
+        description: "Could not generate description. Please try again.",
+      });
+      setProducts((prev) =>
+        prev.map((p) => (p.id === productId ? { ...p, isGenerating: false } : p))
+      );
+    }
+  };
+
+  const generateAllDescriptions = async () => {
+    const productsToGenerate = products.filter((p) => p.name.trim() && !p.description.trim());
+    if (productsToGenerate.length === 0) return;
+
+    setIsGeneratingAll(true);
+    setProducts((prev) =>
+      prev.map((p) =>
+        productsToGenerate.some((pg) => pg.id === p.id) ? { ...p, isGenerating: true } : p
+      )
+    );
+
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-generate-product-content", {
+        body: {
+          products: productsToGenerate.map((p) => ({
+            name: p.name,
+            price: parseFloat(p.price) || undefined,
+          })),
+          storeContext: { storeName, tagline },
+        },
+      });
+
+      if (error) throw error;
+
+      const generatedProducts = data?.products || [];
+      setProducts((prev) =>
+        prev.map((p) => {
+          const generated = generatedProducts.find(
+            (g: { name: string; description: string }) =>
+              g.name.toLowerCase() === p.name.toLowerCase()
+          );
+          if (generated?.description) {
+            return { ...p, description: generated.description, isGenerating: false };
+          }
+          return { ...p, isGenerating: false };
+        })
+      );
+
+      toast({
+        title: "Descriptions generated!",
+        description: `Created ${generatedProducts.length} product descriptions.`,
+      });
+    } catch (error) {
+      console.error("Failed to generate descriptions:", error);
+      toast({
+        variant: "destructive",
+        title: "Generation failed",
+        description: "Could not generate descriptions. Please try again.",
+      });
+      setProducts((prev) => prev.map((p) => ({ ...p, isGenerating: false })));
+    } finally {
+      setIsGeneratingAll(false);
+    }
+  };
+
+  const uploadImage = async (file: File, bucket: string, path: string): Promise<string | null> => {
+    const { data, error } = await supabase.storage.from(bucket).upload(path, file, {
+      cacheControl: "3600",
+      upsert: true,
+    });
+
+    if (error) {
+      console.error("Upload error:", error);
+      return null;
+    }
+
+    const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(data.path);
+    return urlData.publicUrl;
+  };
+
+  const handleLaunch = async () => {
+    if (!storeName.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Store name required",
+        description: "Please enter a name for your store.",
+      });
+      setStep(0);
+      return;
+    }
+
+    const validProducts = products.filter((p) => p.name.trim() && p.price);
+    if (validProducts.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Add at least one product",
+        description: "Please add at least one product with a name and price.",
+      });
+      setStep(1);
+      return;
+    }
+
+    setIsLaunching(true);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      // Generate slug from store name
+      const slug = storeName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+
+      // Upload logo if provided
+      let finalLogoUrl = logoUrl;
+      if (logoFile) {
+        finalLogoUrl = await uploadImage(
+          logoFile,
+          "product-images",
+          `logos/${user.id}/${Date.now()}-${logoFile.name}`
+        );
+      }
+
+      // Create or update store
+      let storeId = existingStore?.id;
+      if (existingStore?.id) {
+        const { error } = await supabase
+          .from("stores")
+          .update({
+            name: storeName,
+            tagline,
+            logo_url: finalLogoUrl,
+            primary_color: primaryColor,
+            onboarding_completed: true,
+            is_published: true,
+            theme_config: {
+              sections: [
+                { id: "1", type: "hero", label: "Hero Banner", content: { title: storeName, subtitle: tagline || "Welcome to our store", buttonText: "Shop Now" } },
+                { id: "2", type: "products", label: "Featured Products" },
+                { id: "3", type: "trust-badges", label: "Trust Badges" },
+              ],
+              theme: { primaryColor, fontFamily: "Inter", borderRadius: "8px" },
+            },
+          })
+          .eq("id", existingStore.id);
+        if (error) throw error;
+      } else {
+        const { data: newStore, error } = await supabase
+          .from("stores")
+          .insert({
+            user_id: user.id,
+            name: storeName,
+            slug,
+            tagline,
+            logo_url: finalLogoUrl,
+            primary_color: primaryColor,
+            onboarding_completed: true,
+            is_published: true,
+            theme_config: {
+              sections: [
+                { id: "1", type: "hero", label: "Hero Banner", content: { title: storeName, subtitle: tagline || "Welcome to our store", buttonText: "Shop Now" } },
+                { id: "2", type: "products", label: "Featured Products" },
+                { id: "3", type: "trust-badges", label: "Trust Badges" },
+              ],
+              theme: { primaryColor, fontFamily: "Inter", borderRadius: "8px" },
+            },
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        storeId = newStore.id;
+      }
+
+      if (!storeId) throw new Error("Failed to create store");
+
+      // Upload product images and create products
+      for (const product of validProducts) {
+        let imageUrls: string[] = [];
+        if (product.imageFile) {
+          const uploadedUrl = await uploadImage(
+            product.imageFile,
+            "product-images",
+            `products/${storeId}/${Date.now()}-${product.imageFile.name}`
+          );
+          if (uploadedUrl) imageUrls = [uploadedUrl];
+        }
+
+        await supabase.from("products").insert({
+          store_id: storeId,
+          name: product.name,
+          description: product.description || null,
+          price: parseFloat(product.price),
+          images: imageUrls.length > 0 ? imageUrls : null,
+          is_active: true,
+          inventory_quantity: 100,
+        });
+      }
+
+      toast({
+        title: "🚀 Store launched!",
+        description: "Your AI-powered store is now live.",
+      });
+
+      onOpenChange(false);
+      onComplete();
+      navigate("/dashboard");
+    } catch (error) {
+      console.error("Launch error:", error);
+      toast({
+        variant: "destructive",
+        title: "Launch failed",
+        description: "Could not create your store. Please try again.",
+      });
+    } finally {
+      setIsLaunching(false);
+    }
+  };
+
+  const canProceed = () => {
+    if (step === 0) return storeName.trim().length > 0;
+    if (step === 1) return products.some((p) => p.name.trim() && p.price);
+    return true;
+  };
+
+  const renderStep = () => {
+    switch (step) {
+      case 0:
+        return (
+          <StoreBasicsStep
+            storeName={storeName}
+            tagline={tagline}
+            logoUrl={logoUrl}
+            primaryColor={primaryColor}
+            onUpdate={handleStoreUpdate}
+            onLogoUpload={handleLogoUpload}
+          />
+        );
+      case 1:
+        return (
+          <ProductCatalogStep
+            products={products}
+            onProductsChange={setProducts}
+            onGenerateDescription={generateDescription}
+            onGenerateAllDescriptions={generateAllDescriptions}
+            isGeneratingAll={isGeneratingAll}
+          />
+        );
+      case 2:
+        return (
+          <PreviewLaunchStep
+            storeName={storeName}
+            tagline={tagline}
+            logoUrl={logoUrl}
+            primaryColor={primaryColor}
+            products={products}
+          />
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-primary" />
+            AI Store Rollup
+          </DialogTitle>
+        </DialogHeader>
+
+        {/* Progress */}
+        <div className="space-y-2">
+          <div className="flex justify-between text-sm text-muted-foreground">
+            {STEPS.map((s, i) => (
+              <span
+                key={s}
+                className={i === step ? "text-primary font-medium" : ""}
+              >
+                {s}
+              </span>
+            ))}
+          </div>
+          <Progress value={((step + 1) / STEPS.length) * 100} className="h-2" />
+        </div>
+
+        {/* Step Content */}
+        <div className="py-4">{renderStep()}</div>
+
+        {/* Navigation */}
+        <div className="flex justify-between pt-4 border-t border-border">
+          <Button
+            variant="outline"
+            onClick={() => setStep((s) => s - 1)}
+            disabled={step === 0}
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
+
+          {step < STEPS.length - 1 ? (
+            <Button
+              onClick={() => setStep((s) => s + 1)}
+              disabled={!canProceed()}
+            >
+              Next
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          ) : (
+            <Button
+              variant="hero"
+              onClick={handleLaunch}
+              disabled={isLaunching || !canProceed()}
+            >
+              {isLaunching ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Launching...
+                </>
+              ) : (
+                <>
+                  <Rocket className="w-4 h-4 mr-2" />
+                  Launch My Store
+                </>
+              )}
+            </Button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
