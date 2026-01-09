@@ -1,29 +1,44 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useStoreData } from "@/hooks/useStoreData";
 import { supabase } from "@/integrations/supabase/client";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { 
   Users, 
   Search, 
   MapPin, 
   Briefcase, 
   Building2, 
-  Globe, 
   Linkedin, 
   Mail, 
-  ExternalLink,
   Sparkles,
   Target,
   X,
-  Plus
+  Plus,
+  Send,
+  ExternalLink
 } from "lucide-react";
 import {
   Dialog,
@@ -34,30 +49,19 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-interface Lead {
+interface DBLead {
+  id: string;
+  store_id: string;
   name: string;
-  title: string;
-  company: string;
-  industry: string;
-  location: string;
-  fitReason: string;
-  contactInfo: {
-    linkedin?: string;
-    website?: string;
-    email?: string;
-  };
-}
-
-interface LeadSearchResult {
-  idealCustomerProfile: string;
-  leads: Lead[];
-  searchSummary: {
-    totalFound: number;
-    countries: string[];
-    industries: string[];
-    jobTitles: string[];
-  };
-  rawContent?: string;
+  title: string | null;
+  company: string | null;
+  email: string | null;
+  linkedin_url: string | null;
+  source: string | null;
+  notes: string | null;
+  status: string;
+  created_at: string;
+  updated_at: string;
 }
 
 const defaultCountries = ["India", "United States", "United Kingdom"];
@@ -65,13 +69,19 @@ const defaultJobTitles = ["Business Owner", "Entrepreneur", "CEO", "Founder"];
 const defaultIndustries = ["E-commerce", "Retail", "Technology", "Fashion"];
 
 export default function Leads() {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const { store, loading: storeLoading } = useStoreData();
   
   const [isSearching, setIsSearching] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
-  const [searchResults, setSearchResults] = useState<LeadSearchResult | null>(null);
+  const [leads, setLeads] = useState<DBLead[]>([]);
+  const [loadingLeads, setLoadingLeads] = useState(true);
+  
+  // Email drawer state
+  const [selectedLead, setSelectedLead] = useState<DBLead | null>(null);
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailMessage, setEmailMessage] = useState("");
+  const [sendingEmail, setSendingEmail] = useState(false);
   
   // Search parameters
   const [countries, setCountries] = useState<string[]>(defaultCountries);
@@ -81,12 +91,38 @@ export default function Leads() {
   const [newJobTitle, setNewJobTitle] = useState("");
   const [newIndustry, setNewIndustry] = useState("");
 
+  // Fetch saved leads
+  const fetchLeads = async () => {
+    if (!store?.id) return;
+    
+    setLoadingLeads(true);
+    try {
+      const { data, error } = await supabase
+        .from('leads')
+        .select('*')
+        .eq('store_id', store.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setLeads(data || []);
+    } catch (error) {
+      console.error('Error fetching leads:', error);
+    } finally {
+      setLoadingLeads(false);
+    }
+  };
+
   useEffect(() => {
-    // Pre-populate based on store niches if available
     if (store?.niches && store.niches.length > 0) {
       setIndustries(store.niches);
     }
   }, [store]);
+
+  useEffect(() => {
+    if (store?.id) {
+      fetchLeads();
+    }
+  }, [store?.id]);
 
   const handleSearch = async () => {
     if (!store) {
@@ -106,6 +142,7 @@ export default function Leads() {
         body: {
           storeName: store.name,
           storeDescription: store.description || store.ai_generated_description,
+          storeId: store.id,
           niches: store.niches,
           countries,
           jobTitles,
@@ -116,11 +153,12 @@ export default function Leads() {
       if (error) throw error;
 
       if (data.success) {
-        setSearchResults(data.data);
         toast({
           title: "Leads found!",
-          description: `Found ${data.data.leads?.length || 0} potential leads for your business.`,
+          description: `Found and saved ${data.data.leads?.length || 0} potential leads.`,
         });
+        // Refresh leads from database
+        await fetchLeads();
       } else {
         throw new Error(data.error || "Failed to find leads");
       }
@@ -133,6 +171,61 @@ export default function Leads() {
       });
     } finally {
       setIsSearching(false);
+    }
+  };
+
+  const handleReachOut = (lead: DBLead) => {
+    setSelectedLead(lead);
+    setEmailSubject(`Partnership Opportunity with ${store?.name || 'our company'}`);
+    setEmailMessage(`Hi ${lead.name.split(' ')[0]},
+
+I came across your profile and thought there might be an excellent opportunity for collaboration.
+
+${store?.description || store?.ai_generated_description || ''}
+
+Would you be open to a quick call to explore this further?
+
+Best regards`);
+  };
+
+  const handleSendEmail = async () => {
+    if (!selectedLead || !emailSubject || !emailMessage) return;
+
+    setSendingEmail(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('send-lead-email', {
+        body: {
+          leadId: selectedLead.id,
+          subject: emailSubject,
+          message: emailMessage,
+          fromName: store?.name || 'Your Store',
+          fromEmail: 'onboarding@resend.dev', // Default Resend email
+        },
+      });
+
+      if (error) throw error;
+
+      if (data.success) {
+        toast({
+          title: "Email sent!",
+          description: `Successfully reached out to ${selectedLead.name}`,
+        });
+        setSelectedLead(null);
+        setEmailSubject("");
+        setEmailMessage("");
+        await fetchLeads();
+      } else {
+        throw new Error(data.error || "Failed to send email");
+      }
+    } catch (error) {
+      console.error('Error sending email:', error);
+      toast({
+        title: "Failed to send email",
+        description: error instanceof Error ? error.message : "Failed to send email",
+        variant: "destructive",
+      });
+    } finally {
+      setSendingEmail(false);
     }
   };
 
@@ -169,6 +262,16 @@ export default function Leads() {
     }
   };
 
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'new': return 'bg-blue-100 text-blue-700';
+      case 'contacted': return 'bg-green-100 text-green-700';
+      case 'responded': return 'bg-purple-100 text-purple-700';
+      case 'converted': return 'bg-emerald-100 text-emerald-700';
+      default: return 'bg-gray-100 text-gray-700';
+    }
+  };
+
   if (storeLoading) {
     return (
       <div className="flex min-h-screen bg-background">
@@ -192,7 +295,7 @@ export default function Leads() {
       />
       
       <main className="flex-1 p-6 overflow-auto">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div>
@@ -223,7 +326,6 @@ export default function Leads() {
                   </DialogDescription>
                 </DialogHeader>
 
-                {/* Store Info */}
                 {store && (
                   <div className="bg-muted/50 rounded-lg p-4 mb-4">
                     <p className="text-sm text-muted-foreground">
@@ -232,7 +334,6 @@ export default function Leads() {
                   </div>
                 )}
 
-                {/* Search Parameters */}
                 <div className="space-y-6">
                   {/* Countries */}
                   <div>
@@ -339,7 +440,6 @@ export default function Leads() {
                     </div>
                   </div>
 
-                  {/* Summary */}
                   <div className="flex items-center gap-4 text-sm text-muted-foreground border-t pt-4">
                     <span className="flex items-center gap-1">
                       <MapPin className="w-4 h-4" />
@@ -380,142 +480,106 @@ export default function Leads() {
 
           {/* Loading State */}
           {isSearching && (
-            <div className="grid gap-4">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <Card key={i}>
-                  <CardContent className="p-6">
-                    <div className="flex items-start gap-4">
-                      <Skeleton className="w-12 h-12 rounded-full" />
-                      <div className="flex-1 space-y-2">
-                        <Skeleton className="h-5 w-48" />
-                        <Skeleton className="h-4 w-32" />
-                        <Skeleton className="h-4 w-full" />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-
-          {/* Results */}
-          {!isSearching && searchResults && (
-            <div className="space-y-6">
-              {/* Ideal Customer Profile */}
-              {searchResults.idealCustomerProfile && (
-                <Card className="bg-primary/5 border-primary/20">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Target className="w-5 h-5 text-primary" />
-                      Ideal Customer Profile
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-muted-foreground">{searchResults.idealCustomerProfile}</p>
-                    
-                    {searchResults.searchSummary && (
-                      <div className="flex flex-wrap gap-4 mt-4 text-sm">
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-4 h-4 text-primary" />
-                          {searchResults.searchSummary.countries?.length || 0} countries
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Briefcase className="w-4 h-4 text-primary" />
-                          {searchResults.searchSummary.jobTitles?.length || 0} job titles
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Building2 className="w-4 h-4 text-primary" />
-                          {searchResults.searchSummary.industries?.length || 0} industries
-                        </span>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Lead Cards */}
-              {searchResults.leads && searchResults.leads.length > 0 ? (
-                <div className="grid gap-4">
-                  {searchResults.leads.map((lead, index) => (
-                    <Card key={index} className="hover:shadow-md transition-shadow">
-                      <CardContent className="p-6">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex items-start gap-4">
-                            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                              <Users className="w-6 h-6 text-primary" />
-                            </div>
-                            <div>
-                              <h3 className="font-semibold text-foreground">{lead.name}</h3>
-                              <p className="text-sm text-muted-foreground">
-                                {lead.title} at {lead.company}
-                              </p>
-                              <div className="flex flex-wrap gap-2 mt-2">
-                                <Badge variant="outline" className="gap-1">
-                                  <Building2 className="w-3 h-3" />
-                                  {lead.industry}
-                                </Badge>
-                                <Badge variant="outline" className="gap-1">
-                                  <MapPin className="w-3 h-3" />
-                                  {lead.location}
-                                </Badge>
-                              </div>
-                              <p className="text-sm text-muted-foreground mt-3">
-                                {lead.fitReason}
-                              </p>
-                            </div>
-                          </div>
-                          
-                          {/* Contact Links */}
-                          <div className="flex gap-2">
-                            {lead.contactInfo?.linkedin && (
-                              <a 
-                                href={lead.contactInfo.linkedin} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="p-2 rounded-lg bg-[#0077B5]/10 text-[#0077B5] hover:bg-[#0077B5]/20 transition-colors"
-                              >
-                                <Linkedin className="w-5 h-5" />
-                              </a>
-                            )}
-                            {lead.contactInfo?.website && (
-                              <a 
-                                href={lead.contactInfo.website} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors"
-                              >
-                                <Globe className="w-5 h-5" />
-                              </a>
-                            )}
-                            {lead.contactInfo?.email && (
-                              <a 
-                                href={`mailto:${lead.contactInfo.email}`}
-                                className="p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors"
-                              >
-                                <Mail className="w-5 h-5" />
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+            <Card className="mb-6">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <Search className="w-6 h-6 text-primary animate-spin" />
+                  <div>
+                    <p className="font-medium">Searching for leads...</p>
+                    <p className="text-sm text-muted-foreground">This may take a moment</p>
+                  </div>
                 </div>
-              ) : searchResults.rawContent ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Search Results</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="whitespace-pre-wrap text-muted-foreground">{searchResults.rawContent}</p>
-                  </CardContent>
-                </Card>
-              ) : null}
-            </div>
+              </CardContent>
+            </Card>
           )}
 
-          {/* Empty State */}
-          {!isSearching && !searchResults && (
+          {/* Leads Table */}
+          {!loadingLeads && leads.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span>Saved Leads ({leads.length})</span>
+                </CardTitle>
+                <CardDescription>
+                  Your discovered leads from AI-powered search
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Company</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Links</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {leads.map((lead) => (
+                      <TableRow key={lead.id}>
+                        <TableCell className="font-medium">{lead.name}</TableCell>
+                        <TableCell className="text-muted-foreground">{lead.title || '-'}</TableCell>
+                        <TableCell>{lead.company || '-'}</TableCell>
+                        <TableCell>
+                          {lead.email ? (
+                            <a 
+                              href={`mailto:${lead.email}`}
+                              className="text-primary hover:underline flex items-center gap-1"
+                            >
+                              <Mail className="w-3 h-3" />
+                              {lead.email}
+                            </a>
+                          ) : (
+                            <span className="text-muted-foreground">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={getStatusColor(lead.status)}>
+                            {lead.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            {lead.linkedin_url && (
+                              <a 
+                                href={lead.linkedin_url} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="p-1.5 rounded bg-[#0077B5]/10 text-[#0077B5] hover:bg-[#0077B5]/20 transition-colors"
+                              >
+                                <Linkedin className="w-4 h-4" />
+                              </a>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="gap-1"
+                            onClick={() => handleReachOut(lead)}
+                            disabled={!lead.email}
+                          >
+                            <Send className="w-3 h-3" />
+                            Reach Out
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          ) : loadingLeads ? (
+            <Card>
+              <CardContent className="p-6">
+                <Skeleton className="h-64 w-full" />
+              </CardContent>
+            </Card>
+          ) : (
             <Card className="border-dashed">
               <CardContent className="flex flex-col items-center justify-center py-16">
                 <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
@@ -536,6 +600,77 @@ export default function Leads() {
           )}
         </div>
       </main>
+
+      {/* Email Drawer */}
+      <Sheet open={!!selectedLead} onOpenChange={(open) => !open && setSelectedLead(null)}>
+        <SheetContent className="w-[400px] sm:w-[540px]">
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2">
+              <Mail className="w-5 h-5 text-primary" />
+              Reach Out to {selectedLead?.name}
+            </SheetTitle>
+            <SheetDescription>
+              Compose and send an email to this lead
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="mt-6 space-y-4">
+            <div>
+              <Label>To</Label>
+              <Input 
+                value={selectedLead?.email || ''} 
+                disabled 
+                className="mt-1.5"
+              />
+            </div>
+
+            <div>
+              <Label>Subject</Label>
+              <Input 
+                value={emailSubject}
+                onChange={(e) => setEmailSubject(e.target.value)}
+                placeholder="Email subject..."
+                className="mt-1.5"
+              />
+            </div>
+
+            <div>
+              <Label>Message</Label>
+              <Textarea 
+                value={emailMessage}
+                onChange={(e) => setEmailMessage(e.target.value)}
+                placeholder="Write your message..."
+                className="mt-1.5 min-h-[200px]"
+              />
+            </div>
+
+            {selectedLead?.notes && (
+              <div className="bg-muted/50 rounded-lg p-3">
+                <p className="text-xs text-muted-foreground mb-1">Lead Notes</p>
+                <p className="text-sm">{selectedLead.notes}</p>
+              </div>
+            )}
+
+            <Button 
+              className="w-full gap-2" 
+              onClick={handleSendEmail}
+              disabled={sendingEmail || !emailSubject || !emailMessage}
+            >
+              {sendingEmail ? (
+                <>
+                  <Send className="w-4 h-4 animate-spin" />
+                  Sending...
+                </>
+              ) : (
+                <>
+                  <Send className="w-4 h-4" />
+                  Send Email
+                </>
+              )}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
