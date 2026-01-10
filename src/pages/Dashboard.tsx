@@ -15,7 +15,8 @@ import {
   Rocket,
   Globe,
   Loader2,
-  Wand2
+  Wand2,
+  Video
 } from "lucide-react";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { StoreUrlBanner } from "@/components/layout/StoreUrlBanner";
@@ -28,12 +29,14 @@ import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { AIRollupWizard } from "@/components/ai-rollup/AIRollupWizard";
+import { LiveStreamBroadcaster } from "@/components/live/LiveStreamBroadcaster";
 
 const Dashboard = () => {
   const { store, loading, onboardingPercentage, hasStore, refetch } = useStoreData();
   const { toast } = useToast();
   const [publishing, setPublishing] = useState(false);
   const [showAIRollup, setShowAIRollup] = useState(false);
+  const [showLiveStream, setShowLiveStream] = useState(false);
   const { stats: dashboardStats, recentOrders, loading: statsLoading } = useDashboardStats(store?.id || null);
 
   const formatCurrency = (amount: number) => {
@@ -160,6 +163,17 @@ const Dashboard = () => {
                   />
                   {publishing && <Loader2 className="w-4 h-4 animate-spin" />}
                 </div>
+              )}
+              {store?.is_published && (
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setShowLiveStream(true)}
+                  className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                >
+                  <Video className="w-4 h-4 mr-2" />
+                  Start Live Selling
+                </Button>
               )}
               <Button variant="outline" size="sm" asChild>
                 <Link to="/settings">
@@ -420,6 +434,15 @@ const Dashboard = () => {
         } : null}
         onComplete={refetch}
       />
+
+      {/* Live Stream Broadcaster */}
+      {showLiveStream && store?.id && (
+        <LiveStreamBroadcaster
+          storeId={store.id}
+          storeName={store.name}
+          onClose={() => setShowLiveStream(false)}
+        />
+      )}
     </div>
   );
 };
