@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
+import { LiveIndicator } from "@/components/live/LiveIndicator";
 
 interface Store {
   id: string;
@@ -488,6 +489,13 @@ const Storefront = () => {
             </p>
           </div>
         </footer>
+
+        {/* Live Stream Indicator */}
+        <LiveIndicator
+          storeId={store.id}
+          storeName={store.name}
+          primaryColor={primaryColor}
+        />
       </div>
     </>
   );
