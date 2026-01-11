@@ -14,6 +14,195 @@ export type Database = {
   }
   public: {
     Tables: {
+      affiliate_clicks: {
+        Row: {
+          affiliate_link_id: string
+          created_at: string
+          id: string
+          ip_address: string | null
+          referrer: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          affiliate_link_id: string
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          referrer?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          affiliate_link_id?: string
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          referrer?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_clicks_affiliate_link_id_fkey"
+            columns: ["affiliate_link_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      affiliate_commissions: {
+        Row: {
+          affiliate_id: string
+          affiliate_link_id: string | null
+          commission_amount: number
+          commission_rate: number
+          created_at: string
+          id: string
+          order_id: string
+          order_total: number
+          paid_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          affiliate_id: string
+          affiliate_link_id?: string | null
+          commission_amount: number
+          commission_rate: number
+          created_at?: string
+          id?: string
+          order_id: string
+          order_total: number
+          paid_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          affiliate_id?: string
+          affiliate_link_id?: string | null
+          commission_amount?: number
+          commission_rate?: number
+          created_at?: string
+          id?: string
+          order_id?: string
+          order_total?: number
+          paid_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_commissions_affiliate_id_fkey"
+            columns: ["affiliate_id"]
+            isOneToOne: false
+            referencedRelation: "affiliates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "affiliate_commissions_affiliate_link_id_fkey"
+            columns: ["affiliate_link_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "affiliate_commissions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      affiliate_links: {
+        Row: {
+          affiliate_id: string
+          clicks: number
+          conversions: number
+          created_at: string
+          id: string
+          link_code: string
+          product_id: string
+        }
+        Insert: {
+          affiliate_id: string
+          clicks?: number
+          conversions?: number
+          created_at?: string
+          id?: string
+          link_code: string
+          product_id: string
+        }
+        Update: {
+          affiliate_id?: string
+          clicks?: number
+          conversions?: number
+          created_at?: string
+          id?: string
+          link_code?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_links_affiliate_id_fkey"
+            columns: ["affiliate_id"]
+            isOneToOne: false
+            referencedRelation: "affiliates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "affiliate_links_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      affiliates: {
+        Row: {
+          bank_details: Json | null
+          commission_rate: number
+          created_at: string
+          id: string
+          payout_threshold: number
+          referral_code: string
+          status: Database["public"]["Enums"]["affiliate_status"]
+          total_clicks: number
+          total_earnings: number
+          total_orders: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bank_details?: Json | null
+          commission_rate?: number
+          created_at?: string
+          id?: string
+          payout_threshold?: number
+          referral_code: string
+          status?: Database["public"]["Enums"]["affiliate_status"]
+          total_clicks?: number
+          total_earnings?: number
+          total_orders?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bank_details?: Json | null
+          commission_rate?: number
+          created_at?: string
+          id?: string
+          payout_threshold?: number
+          referral_code?: string
+          status?: Database["public"]["Enums"]["affiliate_status"]
+          total_clicks?: number
+          total_earnings?: number
+          total_orders?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           address: Json | null
@@ -251,6 +440,8 @@ export type Database = {
       }
       orders: {
         Row: {
+          affiliate_id: string | null
+          affiliate_link_id: string | null
           billing_address: Json | null
           created_at: string
           customer_email: string
@@ -276,6 +467,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          affiliate_id?: string | null
+          affiliate_link_id?: string | null
           billing_address?: Json | null
           created_at?: string
           customer_email: string
@@ -301,6 +494,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          affiliate_id?: string | null
+          affiliate_link_id?: string | null
           billing_address?: Json | null
           created_at?: string
           customer_email?: string
@@ -326,6 +521,20 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_affiliate_id_fkey"
+            columns: ["affiliate_id"]
+            isOneToOne: false
+            referencedRelation: "affiliates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_affiliate_link_id_fkey"
+            columns: ["affiliate_link_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_links"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_customer_id_fkey"
             columns: ["customer_id"]
@@ -685,7 +894,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      affiliate_status: "pending" | "approved" | "rejected" | "suspended"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -812,6 +1021,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      affiliate_status: ["pending", "approved", "rejected", "suspended"],
+    },
   },
 } as const

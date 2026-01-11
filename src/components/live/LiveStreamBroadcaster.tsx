@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Video, VideoOff, Mic, MicOff, Users, Send, X } from "lucide-react";
+import { Video, VideoOff, Mic, MicOff, Users, Send, X, SwitchCamera } from "lucide-react";
 import { useLiveStream } from "@/hooks/useLiveStream";
 import { formatDistanceToNow } from "date-fns";
 
@@ -20,8 +20,10 @@ export function LiveStreamBroadcaster({ storeId, storeName, onClose }: LiveStrea
     messages,
     viewerCount,
     mediaStream,
+    cameraFacing,
     startBroadcast,
     stopBroadcast,
+    switchCamera,
     sendMessage,
   } = useLiveStream(storeId);
 
@@ -154,6 +156,15 @@ export function LiveStreamBroadcaster({ storeId, storeName, onClose }: LiveStrea
                     onClick={toggleAudio}
                   >
                     {isAudioEnabled ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full text-white hover:bg-white/20"
+                    onClick={switchCamera}
+                    title={`Switch to ${cameraFacing === "user" ? "back" : "front"} camera`}
+                  >
+                    <SwitchCamera className="w-5 h-5" />
                   </Button>
                   <div className="w-px h-6 bg-white/20" />
                   <Button
