@@ -19,12 +19,15 @@ interface LiveStream {
   ended_at: string | null;
 }
 
+export type CameraFacing = "user" | "environment";
+
 export function useLiveStream(storeId: string | null) {
   const [isLive, setIsLive] = useState(false);
   const [stream, setStream] = useState<LiveStream | null>(null);
   const [messages, setMessages] = useState<LiveStreamMessage[]>([]);
   const [viewerCount, setViewerCount] = useState(0);
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
+  const [cameraFacing, setCameraFacing] = useState<CameraFacing>("user");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const peerConnectionsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -57,7 +60,7 @@ export function useLiveStream(storeId: string | null) {
   }, [storeId]);
 
   // Start broadcasting (for sellers)
-  const startBroadcast = useCallback(async (title: string = "Live Shopping Session") => {
+  const startBroadcast = useCallback(async (title: string = "Live Shopping Session", facing: CameraFacing = "user") => {
     if (!storeId) {
       toast.error("Store not found");
       return false;
@@ -66,11 +69,12 @@ export function useLiveStream(storeId: string | null) {
     try {
       // Request camera access
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: 1280, height: 720 },
+        video: { facingMode: facing, width: 1280, height: 720 },
         audio: true,
       });
 
       setMediaStream(stream);
+      setCameraFacing(facing);
 
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -105,6 +109,39 @@ export function useLiveStream(storeId: string | null) {
       return false;
     }
   }, [storeId]);
+
+  // Switch camera facing
+  const switchCamera = useCallback(async () => {
+    if (!mediaStream) return;
+    
+    const newFacing: CameraFacing = cameraFacing === "user" ? "environment" : "user";
+    
+    try {
+      // Stop current video track
+      const currentVideoTrack = mediaStream.getVideoTracks()[0];
+      if (currentVideoTrack) {
+        currentVideoTrack.stop();
+      }
+      
+      // Get new video stream with different facing mode
+      const newStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: newFacing, width: 1280, height: 720 },
+        audio: false,
+      });
+      
+      const newVideoTrack = newStream.getVideoTracks()[0];
+      
+      // Replace video track in existing stream
+      mediaStream.removeTrack(currentVideoTrack);
+      mediaStream.addTrack(newVideoTrack);
+      
+      setCameraFacing(newFacing);
+      toast.success(`Switched to ${newFacing === "user" ? "front" : "back"} camera`);
+    } catch (error) {
+      console.error("Error switching camera:", error);
+      toast.error("Could not switch camera");
+    }
+  }, [mediaStream, cameraFacing]);
 
   // Stop broadcasting
   const stopBroadcast = useCallback(async () => {
@@ -223,8 +260,10 @@ export function useLiveStream(storeId: string | null) {
     viewerCount,
     mediaStream,
     videoRef,
+    cameraFacing,
     startBroadcast,
     stopBroadcast,
+    switchCamera,
     sendMessage,
     fetchActiveStream,
   };
