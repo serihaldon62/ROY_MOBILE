@@ -74,6 +74,10 @@ export const translations = {
     featureAnalyticsDesc: 'Understand your customers with detailed analytics. Track sales, visitors, and conversion rates.',
     featureMobile: 'Mobile Optimized',
     featureMobileDesc: 'Every store is fully responsive. Your customers can shop seamlessly on any device.',
+    featureLiveSelling: 'Live Selling',
+    featureLiveSellingDesc: 'Go live and showcase products in real-time. Engage customers with live video and chat.',
+    featureAffiliate: 'Affiliate Program',
+    featureAffiliateDesc: 'Join our affiliate network, promote products, and earn 10% commission on every sale.',
     featureBlockchain: 'Blockchain (Coming Soon)',
     featureBlockchainDesc: 'Accept crypto payments and leverage blockchain technology for secure transactions.',
     
@@ -252,6 +256,10 @@ export const translations = {
     featureAnalyticsDesc: 'Ymmärrä asiakkaitasi yksityiskohtaisella analytiikalla. Seuraa myyntiä, kävijöitä ja konversioprosentteja.',
     featureMobile: 'Mobiilioptimoitu',
     featureMobileDesc: 'Jokainen kauppa on täysin responsiivinen. Asiakkaasi voivat ostaa saumattomasti millä tahansa laitteella.',
+    featureLiveSelling: 'Live-myynti',
+    featureLiveSellingDesc: 'Mene livenä ja esittele tuotteita reaaliajassa. Sitouta asiakkaita live-videon ja chatin avulla.',
+    featureAffiliate: 'Affiliate-ohjelma',
+    featureAffiliateDesc: 'Liity affiliate-verkostoomme, mainosta tuotteita ja ansaitse 10% provisio jokaisesta myynnistä.',
     featureBlockchain: 'Lohkoketju (Tulossa pian)',
     featureBlockchainDesc: 'Hyväksy kryptomaksut ja hyödynnä lohkoketjuteknologiaa turvallisiin transaktioihin.',
     
@@ -430,6 +438,10 @@ export const translations = {
     featureAnalyticsDesc: 'विस्तृत एनालिटिक्स से अपने ग्राहकों को समझें। बिक्री, विज़िटर और कन्वर्जन दरें ट्रैक करें।',
     featureMobile: 'मोबाइल ऑप्टिमाइज़्ड',
     featureMobileDesc: 'हर स्टोर पूरी तरह से रिस्पॉन्सिव है। आपके ग्राहक किसी भी डिवाइस पर आसानी से खरीदारी कर सकते हैं।',
+    featureLiveSelling: 'लाइव सेलिंग',
+    featureLiveSellingDesc: 'लाइव जाएं और प्रोडक्ट्स को रियल-टाइम में शोकेस करें। लाइव वीडियो और चैट से ग्राहकों को जोड़ें।',
+    featureAffiliate: 'एफिलिएट प्रोग्राम',
+    featureAffiliateDesc: 'हमारे एफिलिएट नेटवर्क से जुड़ें, प्रोडक्ट्स प्रमोट करें और हर बिक्री पर 10% कमीशन कमाएं।',
     featureBlockchain: 'ब्लॉकचेन (जल्द आ रहा है)',
     featureBlockchainDesc: 'क्रिप्टो भुगतान स्वीकार करें और सुरक्षित लेनदेन के लिए ब्लॉकचेन तकनीक का लाभ उठाएं।',
     
@@ -608,6 +620,10 @@ export const translations = {
     featureAnalyticsDesc: 'বিস্তারিত অ্যানালিটিক্স দিয়ে আপনার গ্রাহকদের বুঝুন। বিক্রয়, ভিজিটর এবং কনভার্সন রেট ট্র্যাক করুন।',
     featureMobile: 'মোবাইল অপ্টিমাইজড',
     featureMobileDesc: 'প্রতিটি স্টোর সম্পূর্ণ রেসপন্সিভ। আপনার গ্রাহকরা যেকোনো ডিভাইসে সুন্দরভাবে শপিং করতে পারেন।',
+    featureLiveSelling: 'লাইভ সেলিং',
+    featureLiveSellingDesc: 'লাইভ যান এবং রিয়েল-টাইমে প্রোডাক্ট শোকেস করুন। লাইভ ভিডিও এবং চ্যাটের মাধ্যমে গ্রাহকদের এনগেজ করুন।',
+    featureAffiliate: 'অ্যাফিলিয়েট প্রোগ্রাম',
+    featureAffiliateDesc: 'আমাদের অ্যাফিলিয়েট নেটওয়ার্কে যোগ দিন, প্রোডাক্ট প্রমোট করুন এবং প্রতিটি বিক্রয়ে ১০% কমিশন উপার্জন করুন।',
     featureBlockchain: 'ব্লকচেইন (শীঘ্রই আসছে)',
     featureBlockchainDesc: 'ক্রিপ্টো পেমেন্ট গ্রহণ করুন এবং নিরাপদ লেনদেনের জন্য ব্লকচেইন প্রযুক্তি ব্যবহার করুন।',
     
