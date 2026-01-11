@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CreditCard, Lock, ShoppingBag, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,12 +30,14 @@ interface UserSettings {
 
 const Checkout = () => {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [store, setStore] = useState<Store | null>(null);
   const [userSettings, setUserSettings] = useState<UserSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"stripe" | "cod">("stripe");
+  const [affiliateData, setAffiliateData] = useState<{ affiliateId: string | null; linkId: string | null }>({ affiliateId: null, linkId: null });
   
   // Select stable state references to avoid infinite re-renders
   const storeSlug = slug || "";
@@ -55,6 +57,26 @@ const Checkout = () => {
     state: "",
     pincode: "",
   });
+
+  // Check for affiliate referral from localStorage (set when user clicks affiliate link)
+  useEffect(() => {
+    const storedRef = localStorage.getItem("affiliate_ref");
+    if (storedRef) {
+      // Parse the affiliate link code
+      const fetchAffiliateData = async () => {
+        const { data } = await supabase
+          .from("affiliate_links")
+          .select("id, affiliate_id")
+          .eq("link_code", storedRef)
+          .single();
+        
+        if (data) {
+          setAffiliateData({ affiliateId: data.affiliate_id, linkId: data.id });
+        }
+      };
+      fetchAffiliateData();
+    }
+  }, []);
 
   useEffect(() => {
     const fetchStore = async () => {
@@ -133,11 +155,54 @@ const Checkout = () => {
           total: cartTotal,
           status: "pending",
           payment_status: paymentMethod === "cod" ? "pending" : "pending",
+          affiliate_id: affiliateData.affiliateId,
+          affiliate_link_id: affiliateData.linkId,
         })
         .select()
         .single();
 
       if (error) throw error;
+
+      // If affiliate order, create commission record
+      if (affiliateData.affiliateId && affiliateData.linkId) {
+        // Get affiliate's commission rate
+        const { data: affiliateInfo } = await supabase
+          .from("affiliates")
+          .select("commission_rate")
+          .eq("id", affiliateData.affiliateId)
+          .single();
+
+        const commissionRate = affiliateInfo?.commission_rate || 10;
+        const commissionAmount = (cartTotal * commissionRate) / 100;
+
+        await supabase.from("affiliate_commissions").insert({
+          affiliate_id: affiliateData.affiliateId,
+          order_id: order.id,
+          affiliate_link_id: affiliateData.linkId,
+          order_total: cartTotal,
+          commission_rate: commissionRate,
+          commission_amount: commissionAmount,
+          status: "pending",
+        });
+
+        // Update affiliate stats
+        await supabase
+          .from("affiliates")
+          .update({
+            total_orders: (await supabase.from("affiliates").select("total_orders").eq("id", affiliateData.affiliateId).single()).data?.total_orders + 1 || 1,
+            total_earnings: (await supabase.from("affiliates").select("total_earnings").eq("id", affiliateData.affiliateId).single()).data?.total_earnings + commissionAmount || commissionAmount,
+          })
+          .eq("id", affiliateData.affiliateId);
+
+        // Update link conversions
+        await supabase
+          .from("affiliate_links")
+          .update({ conversions: (await supabase.from("affiliate_links").select("conversions").eq("id", affiliateData.linkId).single()).data?.conversions + 1 || 1 })
+          .eq("id", affiliateData.linkId);
+
+        // Clear affiliate ref from localStorage
+        localStorage.removeItem("affiliate_ref");
+      }
 
       // If Stripe payment, redirect to payment
       if (paymentMethod === "stripe" && hasStripe) {

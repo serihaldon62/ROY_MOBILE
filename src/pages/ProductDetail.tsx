@@ -51,6 +51,14 @@ const ProductDetail = () => {
   const cartCount = cartItems.reduce((count, item) => count + item.quantity, 0);
 
 
+  // Capture affiliate referral from URL
+  useEffect(() => {
+    const ref = searchParams.get("ref");
+    if (ref) {
+      localStorage.setItem("affiliate_ref", ref);
+    }
+  }, [searchParams]);
+
   useEffect(() => {
     const fetchProductData = async () => {
       if (!slug || !productId) {

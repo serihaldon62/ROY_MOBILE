@@ -6,7 +6,9 @@ import {
   Smartphone,
   Share2,
   PiggyBank,
-  Link2
+  Link2,
+  Video,
+  Users
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
@@ -24,6 +26,18 @@ export const Features = () => {
       icon: CreditCard,
       title: t('featurePayments'),
       description: t('featurePaymentsDesc'),
+      color: "accent",
+    },
+    {
+      icon: Video,
+      title: t('featureLiveSelling'),
+      description: t('featureLiveSellingDesc'),
+      color: "primary",
+    },
+    {
+      icon: Users,
+      title: t('featureAffiliate'),
+      description: t('featureAffiliateDesc'),
       color: "accent",
     },
     {

@@ -34,6 +34,9 @@ export const Navbar = () => {
             <Link to="#audience" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
               {t('targetAudience')}
             </Link>
+            <Link to="/affiliate" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
+              Affiliate
+            </Link>
           </div>
 
           {/* Desktop CTA */}
@@ -71,6 +74,9 @@ export const Navbar = () => {
               </Link>
               <Link to="#audience" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
                 {t('targetAudience')}
+              </Link>
+              <Link to="/affiliate" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
+                Affiliate
               </Link>
               <div className="flex flex-col gap-2 pt-4 border-t border-border/50">
                 <Button variant="outline" asChild>
