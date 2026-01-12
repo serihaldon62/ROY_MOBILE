@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { 
   Rocket, 
   LayoutDashboard, 
@@ -7,18 +7,20 @@ import {
   BarChart3, 
   Settings, 
   MessageCircle,
-  ExternalLink,
   Sparkles,
   BookOpen,
   Users,
   Video,
   Wallet,
-  ArrowRightLeft
+  ArrowRightLeft,
+  LogOut
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { OnboardingChecklist } from "./OnboardingChecklist";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface DashboardSidebarProps {
   onboardingCompleted?: boolean;
@@ -64,9 +66,18 @@ export function DashboardSidebar({
   store
 }: DashboardSidebarProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const { t } = useLanguage();
   const currentPath = location.pathname;
-  const storeUrl = storeSlug ? `https://${storeSlug}.growglobal.cloud` : undefined;
+
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error("Failed to sign out");
+    } else {
+      navigate("/");
+    }
+  };
 
   // Show checklist if AI setup done but onboarding not completed
   const showChecklist = store?.ai_setup_completed && !onboardingCompleted;
@@ -132,26 +143,17 @@ export function DashboardSidebar({
         </ul>
       </nav>
 
-      {/* Store preview link */}
+      {/* Sign Out */}
       <div className="p-4 border-t border-border">
-        {storeUrl ? (
-          <a 
-            href={storeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-between w-full px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-secondary transition-colors"
-          >
-            {storeName ? `View ${storeName}` : "View Store"}
-            <ExternalLink className="w-4 h-4" />
-          </a>
-        ) : (
-          <Button variant="outline" size="sm" className="w-full justify-between" asChild>
-            <Link to="/onboarding">
-              Create Store
-              <ExternalLink className="w-4 h-4" />
-            </Link>
-          </Button>
-        )}
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className="w-full justify-between text-muted-foreground hover:text-foreground"
+          onClick={handleSignOut}
+        >
+          Sign Out
+          <LogOut className="w-4 h-4" />
+        </Button>
       </div>
     </aside>
   );
