@@ -30,6 +30,7 @@ import AffiliateDashboard from "./pages/AffiliateDashboard";
 import StoreReels from "./pages/StoreReels";
 import ShoppingReels from "./pages/ShoppingReels";
 import Wallet from "./pages/Wallet";
+import Migrate from "./pages/Migrate";
 import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute, ProductDetailRoute } from "@/components/StorefrontRoute";
 
 const queryClient = new QueryClient();
@@ -61,6 +62,7 @@ const App = () => (
                 <Route path="/ledger" element={<Ledger />} />
                 <Route path="/leads" element={<Leads />} />
                 <Route path="/wallet" element={<Wallet />} />
+                <Route path="/migrate" element={<Migrate />} />
                 <Route path="/reels" element={<ShoppingReels />} />
                 <Route path="/store-reels" element={<StoreReels />} />
                 <Route path="/affiliate" element={<AffiliateSignup />} />
