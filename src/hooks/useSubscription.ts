@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 interface Subscription {
@@ -15,75 +15,59 @@ interface UseSubscriptionReturn {
   productCount: number;
   canAddProduct: boolean;
   isSuperAdmin: boolean;
-  refetch: () => Promise<void>;
+  refetch: () => void;
 }
 
 // Demo/superadmin email - unlimited products
 const SUPERADMIN_EMAIL = 'demo@growglobal.io';
 
 export function useSubscription(): UseSubscriptionReturn {
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [productCount, setProductCount] = useState(0);
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
-
-  const fetchSubscriptionAndProducts = async () => {
-    try {
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ['subscription-data'],
+    queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setLoading(false);
-        return;
-      }
+      if (!user) return null;
 
-      // Check if superadmin
-      const superAdmin = user.email === SUPERADMIN_EMAIL;
-      setIsSuperAdmin(superAdmin);
+      // Parallel fetch for subscription, store, and product count
+      const [subResult, storeResult] = await Promise.all([
+        supabase.from('subscriptions').select('*').eq('user_id', user.id).maybeSingle(),
+        supabase.from('stores').select('id').eq('user_id', user.id).maybeSingle(),
+      ]);
 
-      // Fetch subscription
-      const { data: subData } = await supabase
-        .from('subscriptions')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      setSubscription(subData);
-
-      // Fetch product count
-      const { data: storeData } = await supabase
-        .from('stores')
-        .select('id')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (storeData) {
+      let productCount = 0;
+      if (storeResult.data) {
         const { count } = await supabase
           .from('products')
           .select('*', { count: 'exact', head: true })
-          .eq('store_id', storeData.id);
-
-        setProductCount(count || 0);
+          .eq('store_id', storeResult.data.id);
+        productCount = count || 0;
       }
-    } catch (error) {
-      console.error('Error fetching subscription:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
-  useEffect(() => {
-    fetchSubscriptionAndProducts();
-  }, []);
+      return {
+        subscription: subResult.data,
+        productCount,
+        isSuperAdmin: user.email === SUPERADMIN_EMAIL,
+        productLimit: subResult.data?.product_limit || 2,
+      };
+    },
+    staleTime: 60000, // 1 minute cache
+  });
+
+  const subscription = data?.subscription || null;
+  const productCount = data?.productCount || 0;
+  const isSuperAdmin = data?.isSuperAdmin || false;
+  const productLimit = data?.productLimit || 2;
 
   const canAddProduct = isSuperAdmin || 
     (subscription?.plan === 'growth' || subscription?.plan === 'enterprise') ||
-    productCount < (subscription?.product_limit || 2);
+    productCount < productLimit;
 
   return {
     subscription,
-    loading,
+    loading: isLoading,
     productCount,
     canAddProduct,
     isSuperAdmin,
-    refetch: fetchSubscriptionAndProducts,
+    refetch,
   };
 }

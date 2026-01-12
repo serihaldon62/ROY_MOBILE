@@ -41,6 +41,7 @@ import { LanguageSelector } from "@/components/LanguageSelector";
 import { useSubscription } from "@/hooks/useSubscription";
 import { UpgradeModal } from "@/components/subscription/UpgradeModal";
 import { Badge } from "@/components/ui/badge";
+import { useProducts, useDeleteProduct } from "@/hooks/useProducts";
 
 interface Product {
   id: string;
@@ -76,13 +77,15 @@ const Products = () => {
   const { t } = useLanguage();
   const { store, loading: storeLoading, onboardingPercentage } = useStoreData();
   const { canAddProduct, productCount, subscription, isSuperAdmin } = useSubscription();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  
+  // Use React Query for products
+  const { data: products = [], isLoading: loading } = useProducts(store?.id || null);
+  const deleteProductMutation = useDeleteProduct();
+  
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [sortBy, setSortBy] = useState("newest");
-  const [storeId, setStoreId] = useState<string | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   // Show success toast if upgraded
@@ -95,83 +98,8 @@ const Products = () => {
     }
   }, [searchParams]);
 
-  useEffect(() => {
-    fetchStoreAndProducts();
-  }, []);
-
-  const fetchStoreAndProducts = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        navigate("/auth");
-        return;
-      }
-
-      // Get or create store
-      let { data: storeData } = await supabase
-        .from("stores")
-        .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!storeData) {
-        const { data: newStore, error: createError } = await supabase
-          .from("stores")
-          .insert({
-            user_id: user.id,
-            name: "My Store",
-            slug: `store-${user.id.slice(0, 8)}`,
-          })
-          .select("id")
-          .single();
-
-        if (createError) throw createError;
-        storeData = newStore;
-      }
-
-      setStoreId(storeData.id);
-
-      // Fetch products
-      const { data: productsData, error } = await supabase
-        .from("products")
-        .select("*")
-        .eq("store_id", storeData.id)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      setProducts(productsData || []);
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error loading products",
-        description: error.message,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const deleteProduct = async (productId: string) => {
-    try {
-      const { error } = await supabase
-        .from("products")
-        .delete()
-        .eq("id", productId);
-
-      if (error) throw error;
-
-      setProducts(products.filter((p) => p.id !== productId));
-      toast({
-        title: "Product deleted",
-        description: "The product has been removed successfully.",
-      });
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error deleting product",
-        description: error.message,
-      });
-    }
+  const deleteProduct = (productId: string) => {
+    deleteProductMutation.mutate(productId);
   };
 
   const filteredProducts = products
