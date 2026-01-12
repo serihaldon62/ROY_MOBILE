@@ -24,7 +24,17 @@ import {
   Cloud,
   RefreshCw,
   TestTube,
+  Globe,
+  Coins,
 } from "lucide-react";
+import { useLanguage, Currency } from "@/lib/i18n/LanguageContext";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Accordion,
   AccordionContent,
@@ -56,8 +66,14 @@ interface UserSettings {
   smtp_enabled: boolean;
 }
 
+const currencies: { code: Currency; label: string; symbol: string }[] = [
+  { code: 'EUR', label: 'Euro', symbol: '€' },
+  { code: 'INR', label: 'Indian Rupee', symbol: '₹' },
+];
+
 const Settings = () => {
   const { toast } = useToast();
+  const { regionInfo, setCurrency } = useLanguage();
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -339,6 +355,56 @@ const Settings = () => {
       </header>
 
       <div className="max-w-4xl mx-auto p-8 space-y-8">
+        {/* Currency & Region Settings */}
+        <div className="bg-card rounded-xl border border-border p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Globe className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h2 className="font-display font-semibold text-lg text-foreground">
+                  Currency & Region
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Set your preferred currency for displaying prices
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-muted-foreground text-sm">
+              <Coins className="w-4 h-4" />
+              {currencies.find(c => c.code === regionInfo.currency)?.symbol} {regionInfo.currency}
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="currency">Display Currency</Label>
+              <Select
+                value={regionInfo.currency}
+                onValueChange={(value: Currency) => setCurrency(value)}
+              >
+                <SelectTrigger className="mt-1.5">
+                  <SelectValue placeholder="Select currency" />
+                </SelectTrigger>
+                <SelectContent>
+                  {currencies.map((curr) => (
+                    <SelectItem key={curr.code} value={curr.code}>
+                      <span className="flex items-center gap-2">
+                        <span className="font-medium">{curr.symbol}</span>
+                        {curr.label} ({curr.code})
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                Currency is auto-detected based on your location (EUR for Europe, INR for India)
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* WhatsApp Integration */}
         <div className="bg-card rounded-xl border border-border p-6">
           <div className="flex items-center justify-between mb-6">
