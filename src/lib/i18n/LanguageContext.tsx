@@ -114,9 +114,9 @@ async function detectLocationInfo(): Promise<{ language: Language; regionInfo: R
     
     return { language, regionInfo };
   } catch (error) {
-    console.warn('Could not detect location, defaulting to EU/English:', error);
+    console.warn('Could not detect location, defaulting to Finnish:', error);
     return { 
-      language: 'en', 
+      language: 'fi', 
       regionInfo: defaultRegionInfo 
     };
   }
@@ -134,7 +134,7 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
         return saved;
       }
     }
-    return 'en';
+    return 'fi'; // Default to Finnish
   });
   
   const [regionInfo, setRegionInfo] = useState<RegionInfo>(() => {
