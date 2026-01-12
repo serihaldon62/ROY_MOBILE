@@ -304,24 +304,38 @@ const Checkout = () => {
         <meta name="robots" content="noindex" />
       </Helmet>
 
-      <div className="min-h-screen bg-muted">
-        {/* Header */}
-        <header className="bg-background border-b border-border">
-          <div className="container mx-auto px-4 py-4 flex items-center gap-4">
-            <Button variant="ghost" size="sm" asChild>
-              <Link to={`/${slug}`}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Store
-              </Link>
-            </Button>
-            <div className="flex items-center gap-2">
-              <Lock className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">Secure Checkout</span>
+      <div className="min-h-screen bg-muted pb-24 md:pb-8">
+        {/* Mobile-optimized Header with Store Name */}
+        <header 
+          className="bg-background border-b border-border sticky top-0 z-50"
+          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        >
+          <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                asChild 
+                className="min-w-[44px] min-h-[44px] shrink-0"
+              >
+                <Link to={`/${slug}`}>
+                  <ArrowLeft className="w-5 h-5" />
+                </Link>
+              </Button>
+              <div className="flex flex-col">
+                <h1 className="font-semibold text-foreground truncate max-w-[200px] sm:max-w-none">
+                  {store.name}
+                </h1>
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Lock className="w-3 h-3" />
+                  <span>Secure Checkout</span>
+                </div>
+              </div>
             </div>
           </div>
         </header>
 
-        <main className="container mx-auto px-4 py-8">
+        <main className="container mx-auto px-4 py-6 md:py-8">
           <div className="grid lg:grid-cols-2 gap-8">
             {/* Checkout Form */}
             <div className="space-y-6">
@@ -450,11 +464,12 @@ const Checkout = () => {
                     )}
                   </RadioGroup>
 
-                  <div className="pt-6">
+                  {/* Desktop button - hidden on mobile */}
+                  <div className="pt-6 hidden md:block">
                     <Button
                       type="submit"
                       form="checkout-form"
-                      className="w-full text-white"
+                      className="w-full text-white min-h-[48px]"
                       style={{ backgroundColor: primaryColor }}
                       disabled={submitting || (!hasStripe && !hasCOD)}
                     >
@@ -477,7 +492,7 @@ const Checkout = () => {
 
             {/* Order Summary */}
             <div>
-              <Card className="sticky top-8">
+              <Card className="sticky top-24">
                 <CardHeader>
                   <CardTitle>Order Summary</CardTitle>
                 </CardHeader>
@@ -518,6 +533,36 @@ const Checkout = () => {
             </div>
           </div>
         </main>
+
+        {/* Fixed bottom button for mobile */}
+        <div 
+          className="fixed bottom-0 left-0 right-0 bg-background border-t border-border p-4 md:hidden z-50"
+          style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-sm text-muted-foreground">Total</span>
+            <span className="font-semibold text-lg">${cartTotal.toFixed(2)}</span>
+          </div>
+          <Button
+            type="submit"
+            form="checkout-form"
+            className="w-full text-white min-h-[52px] text-base font-medium"
+            style={{ backgroundColor: primaryColor }}
+            disabled={submitting || (!hasStripe && !hasCOD)}
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                Processing...
+              </>
+            ) : (
+              <>
+                <CreditCard className="w-5 h-5 mr-2" />
+                {paymentMethod === "stripe" ? "Pay Now" : "Place Order"}
+              </>
+            )}
+          </Button>
+        </div>
       </div>
     </>
   );
