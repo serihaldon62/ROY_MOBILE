@@ -7,6 +7,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { StoreUrlBanner } from "@/components/layout/StoreUrlBanner";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
   Upload, 
   Video, 
@@ -15,7 +18,10 @@ import {
   Pause,
   Eye,
   ArrowLeft,
-  Loader2
+  Loader2,
+  Tag,
+  Package,
+  X
 } from "lucide-react";
 import { toast } from "sonner";
 import { useStoreData } from "@/hooks/useStoreData";
@@ -30,24 +36,36 @@ interface Reel {
   like_count: number;
   is_active: boolean;
   created_at: string;
+  product_ids: string[] | null;
+}
+
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+  images: string[] | null;
 }
 
 export default function StoreReels() {
   const navigate = useNavigate();
   const { store, loading: storeLoading } = useStoreData();
   const [reels, setReels] = useState<Reel[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [showProductPicker, setShowProductPicker] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRefs = useRef<{ [key: string]: HTMLVideoElement }>({});
 
   useEffect(() => {
     if (store?.id) {
       fetchReels();
+      fetchProducts();
     }
   }, [store?.id]);
 
@@ -62,12 +80,30 @@ export default function StoreReels() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setReels(data || []);
+      setReels((data || []) as Reel[]);
     } catch (error) {
       console.error("Error fetching reels:", error);
       toast.error("Failed to load reels");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchProducts = async () => {
+    if (!store?.id) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from("products")
+        .select("id, name, price, images")
+        .eq("store_id", store.id)
+        .eq("is_active", true)
+        .order("name");
+
+      if (error) throw error;
+      setProducts(data || []);
+    } catch (error) {
+      console.error("Error fetching products:", error);
     }
   };
 
@@ -84,6 +120,14 @@ export default function StoreReels() {
       }
       setSelectedFile(file);
     }
+  };
+
+  const toggleProductSelection = (productId: string) => {
+    setSelectedProductIds(prev => 
+      prev.includes(productId)
+        ? prev.filter(id => id !== productId)
+        : [...prev, productId]
+    );
   };
 
   const handleUpload = async () => {
@@ -106,7 +150,7 @@ export default function StoreReels() {
         .from("reel-videos")
         .getPublicUrl(fileName);
 
-      // Create reel record
+      // Create reel record with product tags
       const { error: insertError } = await supabase
         .from("store_reels")
         .insert({
@@ -114,6 +158,7 @@ export default function StoreReels() {
           title: title || null,
           description: description || null,
           video_url: urlData.publicUrl,
+          product_ids: selectedProductIds.length > 0 ? selectedProductIds : null,
         });
 
       if (insertError) throw insertError;
@@ -122,6 +167,7 @@ export default function StoreReels() {
       setTitle("");
       setDescription("");
       setSelectedFile(null);
+      setSelectedProductIds([]);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -166,6 +212,11 @@ export default function StoreReels() {
     }
   };
 
+  const getProductNames = (productIds: string[] | null) => {
+    if (!productIds || productIds.length === 0) return [];
+    return products.filter(p => productIds.includes(p.id)).map(p => p.name);
+  };
+
   if (storeLoading || loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -199,7 +250,7 @@ export default function StoreReels() {
             </Button>
             <div>
               <h1 className="text-2xl font-bold text-foreground">Store Reels</h1>
-              <p className="text-muted-foreground">Upload videos to showcase your products</p>
+              <p className="text-muted-foreground">Upload videos and tag products for shoppable content</p>
             </div>
           </div>
 
@@ -230,6 +281,88 @@ export default function StoreReels() {
                       placeholder="Describe what's in your reel"
                       rows={3}
                     />
+                  </div>
+                  
+                  {/* Product Tagging */}
+                  <div>
+                    <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                      <Tag className="w-4 h-4" />
+                      Tag Products
+                    </label>
+                    
+                    {selectedProductIds.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        {selectedProductIds.map(id => {
+                          const product = products.find(p => p.id === id);
+                          return product ? (
+                            <Badge key={id} variant="secondary" className="flex items-center gap-1">
+                              {product.name}
+                              <X 
+                                className="w-3 h-3 cursor-pointer" 
+                                onClick={() => toggleProductSelection(id)}
+                              />
+                            </Badge>
+                          ) : null;
+                        })}
+                      </div>
+                    )}
+                    
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowProductPicker(!showProductPicker)}
+                      className="w-full"
+                    >
+                      <Package className="w-4 h-4 mr-2" />
+                      {selectedProductIds.length > 0 
+                        ? `${selectedProductIds.length} product(s) tagged` 
+                        : "Select products to tag"}
+                    </Button>
+                    
+                    {showProductPicker && (
+                      <Card className="mt-2">
+                        <ScrollArea className="h-48">
+                          <div className="p-3 space-y-2">
+                            {products.length === 0 ? (
+                              <p className="text-sm text-muted-foreground text-center py-4">
+                                No products available. Add products first.
+                              </p>
+                            ) : (
+                              products.map(product => (
+                                <div 
+                                  key={product.id}
+                                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-secondary cursor-pointer"
+                                  onClick={() => toggleProductSelection(product.id)}
+                                >
+                                  <Checkbox 
+                                    checked={selectedProductIds.includes(product.id)}
+                                    onCheckedChange={() => toggleProductSelection(product.id)}
+                                  />
+                                  {product.images?.[0] ? (
+                                    <img 
+                                      src={product.images[0]} 
+                                      alt={product.name}
+                                      className="w-10 h-10 rounded object-cover"
+                                    />
+                                  ) : (
+                                    <div className="w-10 h-10 rounded bg-muted flex items-center justify-center">
+                                      <Package className="w-5 h-5 text-muted-foreground" />
+                                    </div>
+                                  )}
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-medium truncate">{product.name}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                      ${product.price.toFixed(2)}
+                                    </p>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </ScrollArea>
+                      </Card>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-4">
@@ -323,6 +456,14 @@ export default function StoreReels() {
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
+                      {reel.product_ids && reel.product_ids.length > 0 && (
+                        <div className="absolute bottom-2 left-2">
+                          <Badge variant="secondary" className="bg-black/60 text-white border-0">
+                            <Tag className="w-3 h-3 mr-1" />
+                            {reel.product_ids.length} product{reel.product_ids.length > 1 ? "s" : ""}
+                          </Badge>
+                        </div>
+                      )}
                     </div>
                     <CardContent className="p-3">
                       <p className="font-medium text-sm truncate">
@@ -337,6 +478,20 @@ export default function StoreReels() {
                           {new Date(reel.created_at).toLocaleDateString()}
                         </span>
                       </div>
+                      {reel.product_ids && reel.product_ids.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {getProductNames(reel.product_ids).slice(0, 2).map((name, i) => (
+                            <Badge key={i} variant="outline" className="text-xs">
+                              {name}
+                            </Badge>
+                          ))}
+                          {(reel.product_ids?.length || 0) > 2 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{(reel.product_ids?.length || 0) - 2} more
+                            </Badge>
+                          )}
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 ))}

@@ -648,6 +648,7 @@ export type Database = {
           id: string
           is_active: boolean | null
           like_count: number | null
+          product_ids: string[] | null
           store_id: string
           thumbnail_url: string | null
           title: string | null
@@ -662,6 +663,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           like_count?: number | null
+          product_ids?: string[] | null
           store_id: string
           thumbnail_url?: string | null
           title?: string | null
@@ -676,6 +678,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           like_count?: number | null
+          product_ids?: string[] | null
           store_id?: string
           thumbnail_url?: string | null
           title?: string | null
