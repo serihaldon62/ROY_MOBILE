@@ -254,6 +254,13 @@ export type Database = {
             foreignKeyName: "customers_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
@@ -297,6 +304,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "delivery_zones_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "delivery_zones_store_id_fkey"
             columns: ["store_id"]
@@ -353,6 +367,13 @@ export type Database = {
           website_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "leads_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "leads_store_id_fkey"
             columns: ["store_id"]
@@ -468,6 +489,13 @@ export type Database = {
             foreignKeyName: "live_streams_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_streams_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
@@ -520,6 +548,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "migration_requests_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "migration_requests_store_id_fkey"
             columns: ["store_id"]
@@ -637,6 +672,13 @@ export type Database = {
             foreignKeyName: "orders_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
@@ -692,6 +734,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "products_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "products_store_id_fkey"
             columns: ["store_id"]
@@ -814,6 +863,13 @@ export type Database = {
           view_count?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "store_reels_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "store_reels_store_id_fkey"
             columns: ["store_id"]
@@ -1136,7 +1192,45 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_store_info: {
+        Row: {
+          description: string | null
+          id: string | null
+          is_published: boolean | null
+          logo_url: string | null
+          name: string | null
+          primary_color: string | null
+          slug: string | null
+          tagline: string | null
+          theme_config: Json | null
+          user_id: string | null
+        }
+        Insert: {
+          description?: string | null
+          id?: string | null
+          is_published?: boolean | null
+          logo_url?: string | null
+          name?: string | null
+          primary_color?: string | null
+          slug?: string | null
+          tagline?: string | null
+          theme_config?: Json | null
+          user_id?: string | null
+        }
+        Update: {
+          description?: string | null
+          id?: string | null
+          is_published?: boolean | null
+          logo_url?: string | null
+          name?: string | null
+          primary_color?: string | null
+          slug?: string | null
+          tagline?: string | null
+          theme_config?: Json | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       award_gll_points: {
