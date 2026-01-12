@@ -355,43 +355,49 @@ const AIBusinessHelper = () => {
     <div className="min-h-screen bg-background flex">
       <DashboardSidebar />
       
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col pt-[60px] lg:pt-0">
         {/* Header */}
-        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                <Brain className="w-5 h-5 text-primary-foreground" />
+        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-4 md:px-6 py-4">
+          <div className="flex flex-col gap-3">
+            {/* Title row */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0">
+                  <Brain className="w-4 h-4 md:w-5 md:h-5 text-primary-foreground" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="text-lg md:text-xl font-semibold text-foreground truncate">AI Business Helper</h1>
+                  <p className="text-xs md:text-sm text-muted-foreground hidden sm:block">Your intelligent business advisor</p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-xl font-semibold text-foreground">AI Business Helper</h1>
-                <p className="text-sm text-muted-foreground">Your intelligent business advisor</p>
+              
+              {/* Credits Display - Always visible */}
+              <div className="flex items-center gap-2 bg-muted px-3 py-1.5 rounded-lg flex-shrink-0">
+                <Coins className="w-4 h-4 text-primary" />
+                <span className="font-semibold text-foreground">{credits ?? "..."}</span>
               </div>
             </div>
             
-            <div className="flex items-center gap-3">
-              {/* Credits Display */}
-              <div className="flex items-center gap-2 bg-muted px-4 py-2 rounded-lg">
-                <Coins className="w-4 h-4 text-primary" />
-                <span className="font-semibold text-foreground">{credits ?? "..."}</span>
-                <span className="text-sm text-muted-foreground">credits</span>
-              </div>
-              
+            {/* Actions row - scrollable on mobile */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setShowHistoryDialog(true)}
+                className="flex-shrink-0 whitespace-nowrap"
               >
-                <History className="w-4 h-4 mr-2" />
-                Usage
+                <History className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Usage</span>
               </Button>
               
               <Button
                 size="sm"
                 onClick={() => navigate("/buy-credits")}
+                className="flex-shrink-0 whitespace-nowrap"
               >
-                <Wallet className="w-4 h-4 mr-2" />
-                Buy Credits
+                <Wallet className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Buy Credits</span>
+                <span className="sm:hidden">Buy</span>
               </Button>
               
               <Button
@@ -402,6 +408,7 @@ const AIBusinessHelper = () => {
                   loadCreditsAndUsage();
                 }}
                 disabled={isLoading}
+                className="flex-shrink-0"
               >
                 <RefreshCw className="w-4 h-4" />
               </Button>
@@ -409,214 +416,216 @@ const AIBusinessHelper = () => {
           </div>
         </header>
 
-        <div className="flex-1 flex">
-          <div className="flex-1 flex flex-col">
-            {/* Stats Cards */}
-            {businessData && (
-              <div className="p-6 border-b border-border bg-muted/30">
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                  <Card className="bg-card">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                        <DollarSign className="w-4 h-4" />
-                        <span className="text-xs">Total Revenue</span>
-                      </div>
-                      <p className="text-xl font-bold text-foreground">
-                        ${businessData.totalRevenue.toFixed(2)}
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-card">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                        <BarChart3 className="w-4 h-4" />
-                        <span className="text-xs">Total Orders</span>
-                      </div>
-                      <p className="text-xl font-bold text-foreground">
-                        {businessData.totalOrders}
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-card">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                        <Package className="w-4 h-4" />
-                        <span className="text-xs">Products</span>
-                      </div>
-                      <p className="text-xl font-bold text-foreground">
-                        {businessData.totalProducts}
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-card">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                        <TrendingUp className="w-4 h-4" />
-                        <span className="text-xs">30-Day Revenue</span>
-                      </div>
-                      <p className="text-xl font-bold text-foreground">
-                        ${businessData.recentRevenue.toFixed(2)}
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-gradient-to-br from-primary/10 to-accent/10 border-primary/20">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 text-primary mb-1">
-                        <Coins className="w-4 h-4" />
-                        <span className="text-xs font-medium">AI Credits</span>
-                      </div>
-                      <p className="text-xl font-bold text-primary">
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Stats Cards */}
+          {businessData && (
+            <div className="p-4 md:p-6 border-b border-border bg-muted/30">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+                <Card className="bg-card">
+                  <CardContent className="p-3 md:p-4">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                      <DollarSign className="w-3 h-3 md:w-4 md:h-4" />
+                      <span className="text-[10px] md:text-xs">Revenue</span>
+                    </div>
+                    <p className="text-base md:text-xl font-bold text-foreground">
+                      ${businessData.totalRevenue.toFixed(0)}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-card">
+                  <CardContent className="p-3 md:p-4">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                      <BarChart3 className="w-3 h-3 md:w-4 md:h-4" />
+                      <span className="text-[10px] md:text-xs">Orders</span>
+                    </div>
+                    <p className="text-base md:text-xl font-bold text-foreground">
+                      {businessData.totalOrders}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-card">
+                  <CardContent className="p-3 md:p-4">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                      <Package className="w-3 h-3 md:w-4 md:h-4" />
+                      <span className="text-[10px] md:text-xs">Products</span>
+                    </div>
+                    <p className="text-base md:text-xl font-bold text-foreground">
+                      {businessData.totalProducts}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-card hidden md:block">
+                  <CardContent className="p-3 md:p-4">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                      <TrendingUp className="w-3 h-3 md:w-4 md:h-4" />
+                      <span className="text-[10px] md:text-xs">30-Day</span>
+                    </div>
+                    <p className="text-base md:text-xl font-bold text-foreground">
+                      ${businessData.recentRevenue.toFixed(0)}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-gradient-to-br from-primary/10 to-accent/10 border-primary/20 col-span-2 md:col-span-1">
+                  <CardContent className="p-3 md:p-4">
+                    <div className="flex items-center gap-2 text-primary mb-1">
+                      <Coins className="w-3 h-3 md:w-4 md:h-4" />
+                      <span className="text-[10px] md:text-xs font-medium">AI Credits</span>
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                      <p className="text-base md:text-xl font-bold text-primary">
                         {credits ?? "..."}
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {totalUsedToday} used today
+                      <p className="text-[10px] md:text-xs text-muted-foreground">
+                        {totalUsedToday} today
                       </p>
-                    </CardContent>
-                  </Card>
-                </div>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Low Credits Warning */}
-            {credits !== null && credits <= 3 && credits > 0 && (
-              <div className="mx-6 mt-4 p-4 bg-amber-500/10 border border-amber-500/20 rounded-lg flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 text-amber-500" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">Low credits</p>
-                  <p className="text-xs text-muted-foreground">You have {credits} credit{credits > 1 ? "s" : ""} remaining.</p>
-                </div>
-                <Button size="sm" onClick={() => navigate("/buy-credits")}>
-                  Buy More
-                </Button>
+          {/* Low Credits Warning */}
+          {credits !== null && credits <= 3 && credits > 0 && (
+            <div className="mx-4 md:mx-6 mt-4 p-3 md:p-4 bg-amber-500/10 border border-amber-500/20 rounded-lg flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-amber-500 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground">Low credits</p>
+                <p className="text-xs text-muted-foreground">{credits} credit{credits > 1 ? "s" : ""} left</p>
               </div>
-            )}
+              <Button size="sm" onClick={() => navigate("/buy-credits")} className="flex-shrink-0">
+                Buy
+              </Button>
+            </div>
+          )}
 
-            {/* Messages Area */}
-            <ScrollArea className="flex-1 p-6" ref={scrollRef}>
-              {messages.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center">
-                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-6">
-                    <Sparkles className="w-10 h-10 text-primary" />
-                  </div>
-                  <h2 className="text-2xl font-semibold text-foreground mb-2">
-                    Welcome to AI Business Helper
-                  </h2>
-                  <p className="text-muted-foreground mb-2 max-w-md">
-                    I can analyze your sales, suggest products, provide financial advice, and help grow your business.
-                  </p>
-                  <p className="text-sm text-muted-foreground mb-8">
-                    Each question costs <span className="font-semibold text-primary">1 credit</span>
-                  </p>
-                  
-                  {credits === 0 ? (
-                    <Button size="lg" onClick={() => navigate("/buy-credits")}>
-                      <Wallet className="w-4 h-4 mr-2" />
-                      Purchase Credits to Start
-                    </Button>
-                  ) : (
-                    <>
-                      <Button
-                        size="lg"
-                        onClick={runInitialAnalysis}
-                        disabled={isAnalyzing || !businessData}
-                        className="mb-8"
-                      >
-                        {isAnalyzing ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Analyzing...
-                          </>
-                        ) : (
-                          <>
-                            <Brain className="w-4 h-4 mr-2" />
-                            Run Full Business Analysis
-                          </>
-                        )}
-                      </Button>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl">
-                        {quickPrompts.map((prompt, i) => (
-                          <Button
-                            key={i}
-                            variant="outline"
-                            className="h-auto p-4 justify-start text-left"
-                            onClick={() => sendMessage(prompt.prompt)}
-                            disabled={isLoading || credits === 0}
-                          >
-                            <prompt.icon className="w-5 h-5 mr-3 text-primary shrink-0" />
-                            <span>{prompt.label}</span>
-                          </Button>
-                        ))}
-                      </div>
-                    </>
-                  )}
+          {/* Messages Area */}
+          <ScrollArea className="flex-1 p-4 md:p-6" ref={scrollRef}>
+            {messages.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center px-4">
+                <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-4 md:mb-6">
+                  <Sparkles className="w-8 h-8 md:w-10 md:h-10 text-primary" />
                 </div>
-              ) : (
-                <div className="space-y-6 max-w-3xl mx-auto">
-                  {messages.map((msg, i) => (
-                    <div
-                      key={i}
-                      className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                <h2 className="text-xl md:text-2xl font-semibold text-foreground mb-2">
+                  Welcome to AI Business Helper
+                </h2>
+                <p className="text-sm md:text-base text-muted-foreground mb-2 max-w-md">
+                  I can analyze your sales, suggest products, provide financial advice, and help grow your business.
+                </p>
+                <p className="text-xs md:text-sm text-muted-foreground mb-6 md:mb-8">
+                  Each question costs <span className="font-semibold text-primary">1 credit</span>
+                </p>
+                
+                {credits === 0 ? (
+                  <Button size="lg" onClick={() => navigate("/buy-credits")}>
+                    <Wallet className="w-4 h-4 mr-2" />
+                    Purchase Credits to Start
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      size="default"
+                      onClick={runInitialAnalysis}
+                      disabled={isAnalyzing || !businessData}
+                      className="mb-6 md:mb-8"
                     >
-                      <div
-                        className={`max-w-[85%] rounded-2xl px-4 py-3 ${
-                          msg.role === "user"
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-muted text-foreground"
-                        }`}
-                      >
-                        <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                          {msg.content || (
-                            <span className="flex items-center gap-2">
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              Thinking...
-                            </span>
-                          )}
-                        </div>
+                      {isAnalyzing ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Analyzing...
+                        </>
+                      ) : (
+                        <>
+                          <Brain className="w-4 h-4 mr-2" />
+                          <span className="hidden sm:inline">Run Full Business Analysis</span>
+                          <span className="sm:hidden">Analyze Business</span>
+                        </>
+                      )}
+                    </Button>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 w-full max-w-2xl">
+                      {quickPrompts.map((prompt, i) => (
+                        <Button
+                          key={i}
+                          variant="outline"
+                          className="h-auto p-3 md:p-4 justify-start text-left"
+                          onClick={() => sendMessage(prompt.prompt)}
+                          disabled={isLoading || credits === 0}
+                        >
+                          <prompt.icon className="w-4 h-4 md:w-5 md:h-5 mr-2 md:mr-3 text-primary shrink-0" />
+                          <span className="text-sm">{prompt.label}</span>
+                        </Button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-4 md:space-y-6 max-w-3xl mx-auto">
+                {messages.map((msg, i) => (
+                  <div
+                    key={i}
+                    className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                  >
+                    <div
+                      className={`max-w-[90%] md:max-w-[85%] rounded-2xl px-3 py-2 md:px-4 md:py-3 ${
+                        msg.role === "user"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-foreground"
+                      }`}
+                    >
+                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                        {msg.content || (
+                          <span className="flex items-center gap-2">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Thinking...
+                          </span>
+                        )}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </ScrollArea>
+                  </div>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
 
-            {/* Input Area */}
-            <div className="border-t border-border p-4 bg-background">
-              <form onSubmit={handleSubmit} className="max-w-3xl mx-auto flex gap-3">
-                <Input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder={credits === 0 ? "Purchase credits to ask questions..." : "Ask about your business..."}
-                  disabled={isLoading || credits === 0}
-                  className="flex-1"
-                />
-                <Button type="submit" disabled={isLoading || !input.trim() || credits === 0}>
-                  {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                </Button>
-              </form>
-              {credits !== null && credits > 0 && (
-                <div className="flex flex-wrap gap-2 mt-3 max-w-3xl mx-auto">
-                  {quickPrompts.map((prompt, i) => (
-                    <Badge
-                      key={i}
-                      variant="secondary"
-                      className="cursor-pointer hover:bg-secondary/80"
-                      onClick={() => !isLoading && sendMessage(prompt.prompt)}
-                    >
-                      <prompt.icon className="w-3 h-3 mr-1" />
-                      {prompt.label}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </div>
+          {/* Input Area */}
+          <div className="border-t border-border p-3 md:p-4 bg-background safe-area-bottom">
+            <form onSubmit={handleSubmit} className="max-w-3xl mx-auto flex gap-2 md:gap-3">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={credits === 0 ? "Purchase credits..." : "Ask about your business..."}
+                disabled={isLoading || credits === 0}
+                className="flex-1 min-h-[44px]"
+              />
+              <Button type="submit" disabled={isLoading || !input.trim() || credits === 0} className="min-w-[44px] min-h-[44px]">
+                {isLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </Button>
+            </form>
+            {credits !== null && credits > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2 md:mt-3 max-w-3xl mx-auto">
+                {quickPrompts.map((prompt, i) => (
+                  <Badge
+                    key={i}
+                    variant="secondary"
+                    className="cursor-pointer hover:bg-secondary/80 text-xs"
+                    onClick={() => !isLoading && sendMessage(prompt.prompt)}
+                  >
+                    <prompt.icon className="w-3 h-3 mr-1" />
+                    {prompt.label}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
+
       {/* Usage History Dialog */}
       <Dialog open={showHistoryDialog} onOpenChange={setShowHistoryDialog}>
         <DialogContent className="sm:max-w-lg max-h-[85vh] flex flex-col">
