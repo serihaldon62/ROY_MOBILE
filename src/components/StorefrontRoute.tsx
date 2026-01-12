@@ -15,7 +15,13 @@ const RESERVED_ROUTES = [
   'onboarding',
   'analytics',
   'ledger',
+  'leads',
   'store',
+  'store-reels',
+  'reels',
+  'affiliate',
+  'create-store',
+  'demo-store',
   'api',
   'admin',
   'login',
@@ -34,6 +40,7 @@ const RESERVED_ROUTES = [
   'blog',
   'pricing',
   'features',
+  'not-found',
 ];
 
 export function StorefrontRoute() {
