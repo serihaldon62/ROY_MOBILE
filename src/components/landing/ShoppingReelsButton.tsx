@@ -12,12 +12,12 @@ export const ShoppingReelsButton = () => {
   useEffect(() => {
     checkContent();
     
-    // Subscribe to live stream changes
+    // Subscribe to reels changes
     const channel = supabase
       .channel("reels-check")
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "live_streams" },
+        { event: "*", schema: "public", table: "store_reels" },
         () => checkContent()
       )
       .subscribe();
@@ -28,21 +28,14 @@ export const ShoppingReelsButton = () => {
   }, []);
 
   const checkContent = async () => {
-    // Check for live streams
-    const { count: liveCount } = await supabase
-      .from("live_streams")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "live");
-
-    setHasLive((liveCount || 0) > 0);
-
-    // Check for reels
+    // Check for reels only (no live streams)
     const { count } = await supabase
       .from("store_reels")
       .select("*", { count: "exact", head: true })
       .eq("is_active", true);
 
     setReelCount(count || 0);
+    setHasLive(false);
   };
 
   if (reelCount === 0 && !hasLive) return null;
