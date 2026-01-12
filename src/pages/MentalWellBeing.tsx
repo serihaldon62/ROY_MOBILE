@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Leaf, 
@@ -20,8 +20,14 @@ import {
   Music,
   ChevronLeft,
   ChevronRight,
-  ExternalLink
+  ExternalLink,
+  Timer,
+  RotateCcw,
+  Search,
+  Coffee,
+  X
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -214,14 +220,156 @@ const spotifyPlaylists = [
   }
 ];
 
+// Pomodoro Timer Component
+const PomodoroTimer = () => {
+  const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 minutes in seconds
+  const [isRunning, setIsRunning] = useState(false);
+  const [isBreak, setIsBreak] = useState(false);
+  const [sessionsCompleted, setSessionsCompleted] = useState(0);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const WORK_TIME = 25 * 60;
+  const BREAK_TIME = 5 * 60;
+
+  useEffect(() => {
+    if (isRunning && timeLeft > 0) {
+      intervalRef.current = setInterval(() => {
+        setTimeLeft((prev) => prev - 1);
+      }, 1000);
+    } else if (timeLeft === 0) {
+      // Timer finished
+      if (!isBreak) {
+        setSessionsCompleted((prev) => prev + 1);
+        toast.success("Work session complete! Time for a break.", {
+          description: "5 minute break starting now"
+        });
+        setIsBreak(true);
+        setTimeLeft(BREAK_TIME);
+      } else {
+        toast.success("Break over! Ready for another focus session?", {
+          description: "Click start to begin a new 25-minute session"
+        });
+        setIsBreak(false);
+        setTimeLeft(WORK_TIME);
+        setIsRunning(false);
+      }
+    }
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [isRunning, timeLeft, isBreak]);
+
+  const toggleTimer = () => {
+    setIsRunning(!isRunning);
+  };
+
+  const resetTimer = () => {
+    setIsRunning(false);
+    setIsBreak(false);
+    setTimeLeft(WORK_TIME);
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const progress = isBreak 
+    ? ((BREAK_TIME - timeLeft) / BREAK_TIME) * 100
+    : ((WORK_TIME - timeLeft) / WORK_TIME) * 100;
+
+  return (
+    <Card className={`border-0 shadow-xl overflow-hidden transition-all duration-500 ${
+      isBreak 
+        ? 'bg-gradient-to-br from-cyan-500 to-teal-600' 
+        : 'bg-gradient-to-br from-orange-500 to-red-600'
+    }`}>
+      <CardContent className="p-6 text-white">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            {isBreak ? <Coffee className="w-5 h-5" /> : <Timer className="w-5 h-5" />}
+            <h3 className="font-semibold">
+              {isBreak ? "Break Time" : "Focus Session"}
+            </h3>
+          </div>
+          <Badge className="bg-white/20 text-white border-0">
+            {sessionsCompleted} sessions
+          </Badge>
+        </div>
+
+        <div className="text-center py-6">
+          <motion.div
+            key={timeLeft}
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="text-5xl font-bold mb-2 font-mono"
+          >
+            {formatTime(timeLeft)}
+          </motion.div>
+          <p className="text-white/70 text-sm">
+            {isBreak 
+              ? "Relax and recharge" 
+              : isRunning 
+                ? "Stay focused, you got this!" 
+                : "Ready to focus?"
+            }
+          </p>
+        </div>
+
+        <Progress 
+          value={progress} 
+          className="h-2 bg-white/20 mb-4"
+        />
+
+        <div className="flex items-center justify-center gap-3">
+          <Button
+            onClick={toggleTimer}
+            className="bg-white/20 hover:bg-white/30 text-white border-0 gap-2"
+          >
+            {isRunning ? (
+              <>
+                <Pause className="w-4 h-4" /> Pause
+              </>
+            ) : (
+              <>
+                <Play className="w-4 h-4" /> {timeLeft === WORK_TIME || timeLeft === BREAK_TIME ? 'Start' : 'Resume'}
+              </>
+            )}
+          </Button>
+          <Button
+            onClick={resetTimer}
+            variant="ghost"
+            className="text-white hover:bg-white/20 gap-2"
+          >
+            <RotateCcw className="w-4 h-4" /> Reset
+          </Button>
+        </div>
+
+        <div className="flex items-center justify-center gap-2 mt-4 text-white/60 text-xs">
+          <Clock className="w-3 h-3" />
+          <span>25 min work • 5 min break</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 const SpotifySection = () => {
   const [currentPlaylistIndex, setCurrentPlaylistIndex] = useState(0);
   const [isEmbedLoading, setIsEmbedLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchMode, setSearchMode] = useState<"playlist" | "track">("playlist");
+  const [customTrackId, setCustomTrackId] = useState<string | null>(null);
 
   const currentPlaylist = spotifyPlaylists[currentPlaylistIndex];
 
   const goToPrevious = () => {
     setIsEmbedLoading(true);
+    setCustomTrackId(null);
     setCurrentPlaylistIndex((prev) => 
       prev === 0 ? spotifyPlaylists.length - 1 : prev - 1
     );
@@ -229,13 +377,53 @@ const SpotifySection = () => {
 
   const goToNext = () => {
     setIsEmbedLoading(true);
+    setCustomTrackId(null);
     setCurrentPlaylistIndex((prev) => 
       prev === spotifyPlaylists.length - 1 ? 0 : prev + 1
     );
   };
 
+  const handleSearch = () => {
+    if (!searchQuery.trim()) return;
+    
+    // Extract Spotify ID from URL or use as search
+    const spotifyUrlMatch = searchQuery.match(/spotify\.com\/(track|playlist|album)\/([a-zA-Z0-9]+)/);
+    
+    if (spotifyUrlMatch) {
+      const type = spotifyUrlMatch[1];
+      const id = spotifyUrlMatch[2];
+      setCustomTrackId(`${type}/${id}`);
+      setIsEmbedLoading(true);
+      toast.success("Loading your track!", {
+        description: "Spotify player will update shortly"
+      });
+    } else {
+      // Open Spotify search in new tab
+      window.open(`https://open.spotify.com/search/${encodeURIComponent(searchQuery)}`, '_blank');
+      toast.info("Searching on Spotify", {
+        description: "Find your track and copy its link to play it here"
+      });
+    }
+  };
+
+  const clearCustomTrack = () => {
+    setCustomTrackId(null);
+    setSearchQuery("");
+    setIsEmbedLoading(true);
+  };
+
+  const getEmbedUrl = () => {
+    if (customTrackId) {
+      return `https://open.spotify.com/embed/${customTrackId}?utm_source=generator&theme=0`;
+    }
+    return `https://open.spotify.com/embed/playlist/${currentPlaylist.id}?utm_source=generator&theme=0`;
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Pomodoro Timer */}
+      <PomodoroTimer />
+
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
           <Music className="w-5 h-5 text-green-500" />
@@ -252,61 +440,111 @@ const SpotifySection = () => {
         </a>
       </div>
 
-      {/* Playlist Cards Carousel */}
-      <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-thin">
-        {spotifyPlaylists.map((playlist, idx) => (
-          <button
-            key={playlist.id}
-            onClick={() => {
-              setIsEmbedLoading(true);
-              setCurrentPlaylistIndex(idx);
-            }}
-            className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
-              idx === currentPlaylistIndex
-                ? `bg-gradient-to-r ${playlist.gradient} text-white shadow-lg`
-                : 'bg-muted text-muted-foreground hover:bg-muted/80'
-            }`}
-          >
-            {playlist.title}
-          </button>
-        ))}
-      </div>
+      {/* Search Bar */}
+      <Card className="border-0 shadow-lg bg-gradient-to-r from-green-500/10 to-emerald-500/10">
+        <CardContent className="p-4">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Paste Spotify track/playlist URL or search..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                className="pl-10 bg-background/80"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button
+                onClick={handleSearch}
+                className="bg-green-500 hover:bg-green-600 text-white gap-2"
+              >
+                <Search className="w-4 h-4" />
+                Play
+              </Button>
+              {customTrackId && (
+                <Button
+                  onClick={clearCustomTrack}
+                  variant="outline"
+                  size="icon"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            💡 Tip: Copy a Spotify link (track, playlist, or album) and paste it here to play your favorites
+          </p>
+        </CardContent>
+      </Card>
 
-      {/* Current Playlist Display */}
+      {/* Playlist Cards Carousel */}
+      {!customTrackId && (
+        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-thin">
+          {spotifyPlaylists.map((playlist, idx) => (
+            <button
+              key={playlist.id}
+              onClick={() => {
+                setIsEmbedLoading(true);
+                setCurrentPlaylistIndex(idx);
+              }}
+              className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                idx === currentPlaylistIndex
+                  ? `bg-gradient-to-r ${playlist.gradient} text-white shadow-lg`
+                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+              }`}
+            >
+              {playlist.title}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Current Playlist/Track Display */}
       <Card className="border-0 shadow-xl overflow-hidden">
-        <div className={`h-2 bg-gradient-to-r ${currentPlaylist.gradient}`} />
+        <div className={`h-2 bg-gradient-to-r ${customTrackId ? 'from-green-500 to-emerald-600' : currentPlaylist.gradient}`} />
         <CardContent className="p-0">
           <div className="flex flex-col lg:flex-row">
             {/* Playlist Info */}
-            <div className={`p-6 lg:w-1/3 bg-gradient-to-br ${currentPlaylist.gradient} text-white`}>
+            <div className={`p-6 lg:w-1/3 bg-gradient-to-br ${customTrackId ? 'from-green-500 to-emerald-600' : currentPlaylist.gradient} text-white`}>
               <Badge className="bg-white/20 text-white border-0 mb-3">
-                {currentPlaylist.category}
+                {customTrackId ? 'Custom' : currentPlaylist.category}
               </Badge>
-              <h4 className="text-xl font-bold mb-2">{currentPlaylist.title}</h4>
-              <p className="text-white/80 text-sm mb-4">{currentPlaylist.description}</p>
+              <h4 className="text-xl font-bold mb-2">
+                {customTrackId ? 'Your Selection' : currentPlaylist.title}
+              </h4>
+              <p className="text-white/80 text-sm mb-4">
+                {customTrackId 
+                  ? 'Playing your custom track selection'
+                  : currentPlaylist.description
+                }
+              </p>
               
               {/* Navigation */}
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white"
-                  onClick={goToPrevious}
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </Button>
-                <span className="text-sm text-white/70">
-                  {currentPlaylistIndex + 1} / {spotifyPlaylists.length}
-                </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white"
-                  onClick={goToNext}
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </Button>
-              </div>
+              {!customTrackId && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white"
+                    onClick={goToPrevious}
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </Button>
+                  <span className="text-sm text-white/70">
+                    {currentPlaylistIndex + 1} / {spotifyPlaylists.length}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white"
+                    onClick={goToNext}
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Spotify Embed */}
@@ -315,12 +553,13 @@ const SpotifySection = () => {
                 <div className="absolute inset-0 flex items-center justify-center bg-muted z-10">
                   <div className="flex flex-col items-center gap-2">
                     <Loader2 className="w-8 h-8 animate-spin text-green-500" />
-                    <span className="text-sm text-muted-foreground">Loading playlist...</span>
+                    <span className="text-sm text-muted-foreground">Loading player...</span>
                   </div>
                 </div>
               )}
               <iframe
-                src={`https://open.spotify.com/embed/playlist/${currentPlaylist.id}?utm_source=generator&theme=0`}
+                key={customTrackId || currentPlaylist.id}
+                src={getEmbedUrl()}
                 width="100%"
                 height="352"
                 frameBorder="0"
@@ -335,10 +574,42 @@ const SpotifySection = () => {
         </CardContent>
       </Card>
 
-      {/* Swipe hint on mobile */}
-      <p className="text-center text-xs text-muted-foreground lg:hidden">
-        Tap playlist names above to switch • Swipe within player to browse tracks
-      </p>
+      {/* Usage tips */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="border-0 shadow-md bg-muted/30">
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-orange-500/10 flex items-center justify-center">
+              <Timer className="w-5 h-5 text-orange-500" />
+            </div>
+            <div>
+              <p className="font-medium text-sm">Pomodoro Technique</p>
+              <p className="text-xs text-muted-foreground">25 min focus, 5 min break</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-0 shadow-md bg-muted/30">
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center">
+              <Music className="w-5 h-5 text-green-500" />
+            </div>
+            <div>
+              <p className="font-medium text-sm">Music + Focus</p>
+              <p className="text-xs text-muted-foreground">Music boosts productivity</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-0 shadow-md bg-muted/30">
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center">
+              <Target className="w-5 h-5 text-purple-500" />
+            </div>
+            <div>
+              <p className="font-medium text-sm">Stay in Flow</p>
+              <p className="text-xs text-muted-foreground">Avoid distractions</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };
