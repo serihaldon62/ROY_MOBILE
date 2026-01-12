@@ -294,8 +294,8 @@ export const translations = {
     // Migration preview step
     scanningProducts: 'Scanning products...',
     previewProducts: 'Preview Products',
-    productsFound: '{count} Products Found',
-    previewDescription: 'Here are the products we found. Pay to import them all.',
+    productsFound: 'We found your products and store!',
+    previewDescription: 'We discovered {count} products. Pay to import them all.',
     andMoreProducts: 'and {count} more products...',
     migrateImportFee: 'Import Fee',
     migrateImportFeeDesc: 'One-time payment to import all products to your store',
@@ -622,8 +622,8 @@ export const translations = {
     // Migration preview step
     scanningProducts: 'Skannataan tuotteita...',
     previewProducts: 'Esikatsele tuotteita',
-    productsFound: '{count} tuotetta löydetty',
-    previewDescription: 'Tässä löytämämme tuotteet. Maksa tuodaksesi ne kaikki.',
+    productsFound: 'Löysimme tuotteesi ja kauppasi!',
+    previewDescription: 'Löysimme {count} tuotetta. Maksa tuodaksesi ne kaikki.',
     andMoreProducts: 'ja {count} muuta tuotetta...',
     migrateImportFee: 'Tuontimaksu',
     migrateImportFeeDesc: 'Kertamaksu kaikkien tuotteiden tuomiseksi kauppaasi',
@@ -950,8 +950,8 @@ export const translations = {
     // Migration preview step
     scanningProducts: 'प्रोडक्ट स्कैन हो रहे हैं...',
     previewProducts: 'प्रोडक्ट प्रीव्यू करें',
-    productsFound: '{count} प्रोडक्ट मिले',
-    previewDescription: 'यहां वे प्रोडक्ट हैं जो हमने पाए। सभी को इम्पोर्ट करने के लिए भुगतान करें।',
+    productsFound: 'हमें आपके प्रोडक्ट और स्टोर मिल गए!',
+    previewDescription: 'हमें {count} प्रोडक्ट मिले। सभी को इम्पोर्ट करने के लिए भुगतान करें।',
     andMoreProducts: 'और {count} और प्रोडक्ट...',
     migrateImportFee: 'इम्पोर्ट फीस',
     migrateImportFeeDesc: 'आपके स्टोर में सभी प्रोडक्ट इम्पोर्ट करने के लिए एकमुश्त भुगतान',
@@ -1278,8 +1278,8 @@ export const translations = {
     // Migration preview step
     scanningProducts: 'প্রোডাক্ট স্ক্যান করা হচ্ছে...',
     previewProducts: 'প্রোডাক্ট প্রিভিউ করুন',
-    productsFound: '{count} প্রোডাক্ট পাওয়া গেছে',
-    previewDescription: 'এখানে আমরা যে প্রোডাক্ট পেয়েছি। সব ইম্পোর্ট করতে পেমেন্ট করুন।',
+    productsFound: 'আমরা আপনার প্রোডাক্ট এবং স্টোর খুঁজে পেয়েছি!',
+    previewDescription: 'আমরা {count} প্রোডাক্ট খুঁজে পেয়েছি। সব ইম্পোর্ট করতে পেমেন্ট করুন।',
     andMoreProducts: 'এবং আরও {count} প্রোডাক্ট...',
     migrateImportFee: 'ইম্পোর্ট ফি',
     migrateImportFeeDesc: 'আপনার স্টোরে সব প্রোডাক্ট ইম্পোর্ট করতে এককালীন পেমেন্ট',
