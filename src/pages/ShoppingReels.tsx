@@ -30,6 +30,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
+import { LiveVideoPlayer } from "@/components/live/LiveVideoPlayer";
 
 interface LiveStreamMessage {
   id: string;
@@ -492,51 +493,34 @@ export default function ShoppingReels() {
           className="absolute inset-0 flex items-center justify-center"
         >
           {currentReel.is_live ? (
-            // Live stream embedded viewer - Interactive chat experience
-            <div className="w-full h-full flex flex-col">
-              {/* Live stream visual with animated background */}
-              <div className="flex-1 flex items-center justify-center relative overflow-hidden">
-                {/* Animated gradient background */}
-                <div className="absolute inset-0 bg-gradient-to-br from-red-900/40 via-black to-purple-900/40" />
-                <div className="absolute inset-0">
-                  <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-red-500/10 rounded-full blur-3xl animate-pulse" />
-                  <div className="absolute bottom-1/4 right-1/4 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl animate-pulse delay-700" />
-                </div>
-                
-                {/* Content */}
-                <div className="relative text-center text-white p-6 z-10">
-                  {/* Live broadcasting animation */}
-                  <div className="relative inline-block mb-8">
-                    <div className="w-32 h-32 rounded-full bg-gradient-to-br from-red-500/30 to-red-600/20 flex items-center justify-center">
-                      <div className="absolute inset-0 rounded-full border-2 border-red-500/50 animate-ping" />
-                      <div className="absolute inset-2 rounded-full border border-red-400/30 animate-pulse" />
-                      <Video className="w-16 h-16 text-red-400" />
+            // Live stream with real WebRTC video
+            <div className="w-full h-full flex flex-col relative">
+              {/* Real live video player */}
+              <LiveVideoPlayer 
+                streamId={currentReel.id.replace("live-", "")} 
+                storeName={currentReel.store?.name || "Store"}
+              />
+              
+              {/* Overlay with store info and chat button */}
+              <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+                <div className="flex items-end justify-between">
+                  <div>
+                    <h2 className="text-white text-xl font-bold">{currentReel.title}</h2>
+                    <p className="text-white/70">by {currentReel.store?.name}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className="flex items-center gap-1 bg-white/10 px-2 py-1 rounded-full text-sm text-white">
+                        <Users className="w-4 h-4 text-green-400" />
+                        {currentReel.view_count} watching
+                      </span>
                     </div>
                   </div>
-                  
-                  <h2 className="text-3xl font-bold mb-2">{currentReel.title}</h2>
-                  <p className="text-white/70 mb-4 text-lg">by {currentReel.store?.name}</p>
-                  
-                  <div className="flex items-center justify-center gap-4 mb-6">
-                    <span className="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full">
-                      <Users className="w-5 h-5 text-green-400" />
-                      <span className="font-semibold">{currentReel.view_count}</span>
-                      <span className="text-white/60">watching</span>
-                    </span>
-                  </div>
-                  
-                  <p className="text-white/60 text-sm max-w-md mx-auto mb-6">
-                    The seller is broadcasting live! Join the chat to interact and ask questions about products.
-                  </p>
-                  
-                  {/* CTA button to open chat */}
                   {!showLiveChat && (
                     <Button
                       onClick={() => setShowLiveChat(true)}
-                      className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white font-semibold px-8 py-3 rounded-full shadow-lg shadow-red-500/25"
+                      className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white font-semibold rounded-full shadow-lg"
                     >
-                      <MessageCircle className="w-5 h-5 mr-2" />
-                      Join Live Chat
+                      <MessageCircle className="w-4 h-4 mr-2" />
+                      Chat
                     </Button>
                   )}
                 </div>

@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.ai-generate-product-content]
 verify_jwt = true
+
+[functions.get-turn-credentials]
+verify_jwt = false

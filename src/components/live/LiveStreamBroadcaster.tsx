@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Video, VideoOff, Mic, MicOff, Users, Send, X, SwitchCamera } from "lucide-react";
 import { useLiveStream } from "@/hooks/useLiveStream";
+import { useWebRTCBroadcaster } from "@/hooks/useWebRTCBroadcaster";
 import { formatDistanceToNow } from "date-fns";
 
 interface LiveStreamBroadcasterProps {
@@ -26,6 +27,9 @@ export function LiveStreamBroadcaster({ storeId, storeName, onClose }: LiveStrea
     switchCamera,
     sendMessage,
   } = useLiveStream(storeId);
+
+  // WebRTC broadcaster for real video streaming
+  const { cleanup: cleanupWebRTC } = useWebRTCBroadcaster(stream?.id || null, mediaStream);
 
   const [title, setTitle] = useState("Live Shopping Session");
   const [newMessage, setNewMessage] = useState("");
@@ -51,6 +55,7 @@ export function LiveStreamBroadcaster({ storeId, storeName, onClose }: LiveStrea
   };
 
   const handleStop = async () => {
+    cleanupWebRTC();
     await stopBroadcast();
   };
 
