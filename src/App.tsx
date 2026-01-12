@@ -34,6 +34,7 @@ import ShoppingReels from "./pages/ShoppingReels";
 import Wallet from "./pages/Wallet";
 import Migrate from "./pages/Migrate";
 import AIBusinessHelper from "./pages/AIBusinessHelper";
+import BuyCredits from "./pages/BuyCredits";
 import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute, ProductDetailRoute } from "@/components/StorefrontRoute";
 
 const queryClient = new QueryClient();
@@ -74,6 +75,7 @@ const App = () => (
                 <Route path="/wallet" element={<ProtectedRoute><Wallet /></ProtectedRoute>} />
                 <Route path="/migrate" element={<ProtectedRoute><Migrate /></ProtectedRoute>} />
                 <Route path="/ai-helper" element={<ProtectedRoute><AIBusinessHelper /></ProtectedRoute>} />
+                <Route path="/buy-credits" element={<ProtectedRoute><BuyCredits /></ProtectedRoute>} />
                 <Route path="/store-reels" element={<ProtectedRoute><StoreReels /></ProtectedRoute>} />
                 <Route path="/affiliate/dashboard" element={<ProtectedRoute><AffiliateDashboard /></ProtectedRoute>} />
                 
