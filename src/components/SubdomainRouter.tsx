@@ -45,6 +45,14 @@ export function SubdomainRouter({ children }: SubdomainRouterProps) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    // Redirect www subdomain to non-www version
+    const hostname = window.location.hostname;
+    if (hostname.startsWith('www.')) {
+      const nonWwwHost = hostname.replace('www.', '');
+      const newUrl = `${window.location.protocol}//${nonWwwHost}${window.location.pathname}${window.location.search}${window.location.hash}`;
+      window.location.replace(newUrl);
+      return;
+    }
     setReady(true);
   }, []);
 
