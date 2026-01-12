@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -16,10 +16,9 @@ import {
   Grid3X3,
   LayoutGrid,
   Package,
-  Filter,
   X,
   SlidersHorizontal,
-  ChevronDown,
+  Loader2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -59,11 +58,15 @@ const categories = [
   "uncategorized",
 ];
 
+const PRODUCTS_PER_PAGE = 20;
+
 const ProductGallery = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [priceRange, setPriceRange] = useState([0, 1000]);
@@ -71,54 +74,84 @@ const ProductGallery = () => {
   const [sortBy, setSortBy] = useState("newest");
   const [inStockOnly, setInStockOnly] = useState(false);
   const [gridSize, setGridSize] = useState<"small" | "large">("large");
+  const [storeId, setStoreId] = useState<string | null>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    fetchProducts();
+    fetchInitialProducts();
   }, []);
 
-  const fetchProducts = async () => {
+  // Infinite scroll observer
+  useEffect(() => {
+    if (loading || !hasMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore) {
+          loadMoreProducts();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (loadMoreRef.current) {
+      observer.observe(loadMoreRef.current);
+    }
+
+    observerRef.current = observer;
+
+    return () => observer.disconnect();
+  }, [loading, hasMore, loadingMore, products.length]);
+
+  const fetchInitialProducts = async () => {
     try {
-      // Get session from cache first (faster than getUser)
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) {
         navigate("/auth");
         return;
       }
 
-      // Fetch store and products in a single query using inner join
-      const { data: storeWithProducts, error } = await supabase
+      // First get the store
+      const { data: store } = await supabase
         .from("stores")
-        .select(`
-          id,
-          products (
-            id, name, description, price, compare_at_price,
-            images, inventory_quantity, is_active, category, created_at
-          )
-        `)
+        .select("id")
         .eq("user_id", session.user.id)
         .maybeSingle();
 
-      if (error) throw error;
-
-      if (!storeWithProducts) {
+      if (!store) {
         setLoading(false);
         return;
       }
 
-      const productsData = (storeWithProducts.products as Product[]) || [];
-      
-      // Sort by created_at descending
-      productsData.sort((a, b) => 
-        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      );
+      setStoreId(store.id);
 
-      setProducts(productsData);
+      // Fetch first batch of products
+      const { data: productsData, error } = await supabase
+        .from("products")
+        .select("id, name, description, price, compare_at_price, images, inventory_quantity, is_active, category, created_at")
+        .eq("store_id", store.id)
+        .order("created_at", { ascending: false })
+        .range(0, PRODUCTS_PER_PAGE - 1);
 
-      // Set max price based on products
-      if (productsData.length > 0) {
-        const max = Math.max(...productsData.map((p) => p.price));
-        setMaxPrice(Math.ceil(max / 100) * 100 || 1000);
-        setPriceRange([0, Math.ceil(max / 100) * 100 || 1000]);
+      if (error) throw error;
+
+      setProducts(productsData || []);
+      setHasMore((productsData?.length || 0) === PRODUCTS_PER_PAGE);
+
+      // Get max price for filter
+      const { data: maxPriceData } = await supabase
+        .from("products")
+        .select("price")
+        .eq("store_id", store.id)
+        .order("price", { ascending: false })
+        .limit(1)
+        .single();
+
+      if (maxPriceData) {
+        const max = Math.ceil(maxPriceData.price / 100) * 100 || 1000;
+        setMaxPrice(max);
+        setPriceRange([0, max]);
       }
     } catch (error: any) {
       toast({
@@ -130,6 +163,37 @@ const ProductGallery = () => {
       setLoading(false);
     }
   };
+
+  const loadMoreProducts = useCallback(async () => {
+    if (!storeId || loadingMore || !hasMore) return;
+
+    setLoadingMore(true);
+    try {
+      const { data: productsData, error } = await supabase
+        .from("products")
+        .select("id, name, description, price, compare_at_price, images, inventory_quantity, is_active, category, created_at")
+        .eq("store_id", storeId)
+        .order("created_at", { ascending: false })
+        .range(products.length, products.length + PRODUCTS_PER_PAGE - 1);
+
+      if (error) throw error;
+
+      if (productsData && productsData.length > 0) {
+        setProducts((prev) => [...prev, ...productsData]);
+        setHasMore(productsData.length === PRODUCTS_PER_PAGE);
+      } else {
+        setHasMore(false);
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error loading more products",
+        description: error.message,
+      });
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [storeId, products.length, loadingMore, hasMore, toast]);
 
   const toggleCategory = (category: string) => {
     setSelectedCategories((prev) =>
@@ -182,6 +246,10 @@ const ProductGallery = () => {
     (priceRange[0] > 0 || priceRange[1] < maxPrice ? 1 : 0) +
     (inStockOnly ? 1 : 0);
 
+  const handleProductClick = (productId: string) => {
+    navigate(`/products/${productId}/edit`);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -189,11 +257,9 @@ const ProductGallery = () => {
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/products">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back
-                </Link>
+              <Button variant="ghost" size="sm" onClick={() => navigate("/products")}>
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back
               </Button>
               <div className="h-6 w-px bg-border" />
               <h1 className="font-display text-xl font-semibold text-foreground">
@@ -416,73 +482,92 @@ const ProductGallery = () => {
             )}
           </div>
         ) : (
-          <div
-            className={`grid gap-6 ${
-              gridSize === "large"
-                ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
-            }`}
-          >
-            {filteredProducts.map((product) => (
-              <Link
-                key={product.id}
-                to={`/products/${product.id}/edit`}
-                className="bg-card rounded-xl border border-border overflow-hidden hover:shadow-card transition-all duration-200 group"
-              >
-                <div className="aspect-square bg-secondary relative overflow-hidden">
-                  {product.images && product.images[0] ? (
-                    <img
-                      src={product.images[0]}
-                      alt={product.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Package className="w-12 h-12 text-muted-foreground" />
-                    </div>
-                  )}
-                  {product.compare_at_price && product.compare_at_price > product.price && (
-                    <Badge className="absolute top-2 left-2 bg-accent text-accent-foreground">
-                      Sale
-                    </Badge>
-                  )}
-                  {product.inventory_quantity === 0 && (
-                    <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
-                      <span className="text-sm font-medium text-muted-foreground">
-                        Out of stock
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div className={`p-4 ${gridSize === "small" ? "p-3" : ""}`}>
-                  <p className="text-xs text-muted-foreground capitalize mb-1">
-                    {product.category || "Uncategorized"}
-                  </p>
-                  <h3
-                    className={`font-semibold text-foreground truncate ${
-                      gridSize === "small" ? "text-sm" : ""
-                    }`}
-                  >
-                    {product.name}
-                  </h3>
-                  <div className="flex items-baseline gap-2 mt-2">
-                    <span
-                      className={`font-bold text-primary ${
-                        gridSize === "small" ? "text-sm" : "text-lg"
-                      }`}
-                    >
-                      ${product.price.toFixed(2)}
-                    </span>
-                    {product.compare_at_price && (
-                      <span className="text-xs text-muted-foreground line-through">
-                        ${product.compare_at_price.toFixed(2)}
-                      </span>
+          <>
+            <div
+              className={`grid gap-6 ${
+                gridSize === "large"
+                  ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
+              }`}
+            >
+              {filteredProducts.map((product) => (
+                <div
+                  key={product.id}
+                  onClick={() => handleProductClick(product.id)}
+                  className="bg-card rounded-xl border border-border overflow-hidden hover:shadow-card transition-all duration-200 group cursor-pointer"
+                >
+                  <div className="aspect-square bg-secondary relative overflow-hidden">
+                    {product.images && product.images[0] ? (
+                      <img
+                        src={product.images[0]}
+                        alt={product.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Package className="w-12 h-12 text-muted-foreground" />
+                      </div>
+                    )}
+                    {product.compare_at_price && product.compare_at_price > product.price && (
+                      <Badge className="absolute top-2 left-2 bg-accent text-accent-foreground">
+                        Sale
+                      </Badge>
+                    )}
+                    {product.inventory_quantity === 0 && (
+                      <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Out of stock
+                        </span>
+                      </div>
                     )}
                   </div>
+                  <div className={`p-4 ${gridSize === "small" ? "p-3" : ""}`}>
+                    <p className="text-xs text-muted-foreground capitalize mb-1">
+                      {product.category || "Uncategorized"}
+                    </p>
+                    <h3
+                      className={`font-semibold text-foreground truncate ${
+                        gridSize === "small" ? "text-sm" : ""
+                      }`}
+                    >
+                      {product.name}
+                    </h3>
+                    <div className="flex items-baseline gap-2 mt-2">
+                      <span
+                        className={`font-bold text-primary ${
+                          gridSize === "small" ? "text-sm" : "text-lg"
+                        }`}
+                      >
+                        ${product.price.toFixed(2)}
+                      </span>
+                      {product.compare_at_price && (
+                        <span className="text-xs text-muted-foreground line-through">
+                          ${product.compare_at_price.toFixed(2)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </Link>
-            ))}
-          </div>
+              ))}
+            </div>
+
+            {/* Infinite scroll trigger */}
+            <div ref={loadMoreRef} className="py-8 flex justify-center">
+              {loadingMore && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Loading more products...</span>
+                </div>
+              )}
+              {!hasMore && products.length > PRODUCTS_PER_PAGE && (
+                <p className="text-sm text-muted-foreground">
+                  You've seen all {products.length} products
+                </p>
+              )}
+            </div>
+          </>
         )}
       </main>
     </div>
