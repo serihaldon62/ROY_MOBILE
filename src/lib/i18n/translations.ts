@@ -216,6 +216,7 @@ export const translations = {
     analyticsNav: 'Analytics',
     whatsappNav: 'WhatsApp',
     settingsNav: 'Settings',
+    customers: 'Customers',
     totalRevenue: 'Total Revenue',
     recentOrders: 'Recent Orders',
     viewAll: 'View All',
@@ -244,6 +245,8 @@ export const translations = {
     completeStoreSetup: 'Complete Your Store Setup',
     completeStoreSetupDesc: 'Finish configuring payments, delivery, invoicing, and more.',
     continueSetup: 'Continue Setup',
+    refresh: 'Refresh',
+    manageOrders: 'Manage and track all your orders',
   },
   fi: {
     // Brand
@@ -460,6 +463,7 @@ export const translations = {
     analyticsNav: 'Analytiikka',
     whatsappNav: 'WhatsApp',
     settingsNav: 'Asetukset',
+    customers: 'Asiakkaat',
     totalRevenue: 'Kokonaistulot',
     recentOrders: 'Viimeaikaiset tilaukset',
     viewAll: 'Näytä kaikki',
@@ -488,6 +492,8 @@ export const translations = {
     completeStoreSetup: 'Viimeistele kauppasi asennus',
     completeStoreSetupDesc: 'Viimeistele maksut, toimitus, laskutus ja muut asetukset.',
     continueSetup: 'Jatka asennusta',
+    refresh: 'Päivitä',
+    manageOrders: 'Hallitse ja seuraa kaikkia tilauksiasi',
   },
   hi: {
     // Brand
@@ -704,6 +710,7 @@ export const translations = {
     analyticsNav: 'एनालिटिक्स',
     whatsappNav: 'व्हाट्सएप',
     settingsNav: 'सेटिंग्स',
+    customers: 'ग्राहक',
     totalRevenue: 'कुल राजस्व',
     recentOrders: 'हाल के ऑर्डर',
     viewAll: 'सभी देखें',
@@ -732,6 +739,8 @@ export const translations = {
     completeStoreSetup: 'अपने स्टोर की सेटअप पूरी करें',
     completeStoreSetupDesc: 'भुगतान, डिलीवरी, इनवॉइसिंग और अधिक कॉन्फ़िगर करना समाप्त करें।',
     continueSetup: 'सेटअप जारी रखें',
+    refresh: 'रिफ्रेश',
+    manageOrders: 'अपने सभी ऑर्डर प्रबंधित और ट्रैक करें',
   },
   bn: {
     // Brand
@@ -948,6 +957,7 @@ export const translations = {
     analyticsNav: 'অ্যানালিটিক্স',
     whatsappNav: 'হোয়াটসঅ্যাপ',
     settingsNav: 'সেটিংস',
+    customers: 'গ্রাহক',
     totalRevenue: 'মোট রাজস্ব',
     recentOrders: 'সাম্প্রতিক অর্ডার',
     viewAll: 'সব দেখুন',
@@ -976,6 +986,8 @@ export const translations = {
     completeStoreSetup: 'আপনার স্টোর সেটআপ সম্পূর্ণ করুন',
     completeStoreSetupDesc: 'পেমেন্ট, ডেলিভারি, ইনভয়েসিং এবং আরও অনেক কিছু কনফিগার করা শেষ করুন।',
     continueSetup: 'সেটআপ চালিয়ে যান',
+    refresh: 'রিফ্রেশ',
+    manageOrders: 'আপনার সমস্ত অর্ডার পরিচালনা এবং ট্র্যাক করুন',
   },
 };
 

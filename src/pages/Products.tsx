@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { useStoreData } from "@/hooks/useStoreData";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { LanguageSelector } from "@/components/LanguageSelector";
 
 interface Product {
   id: string;
@@ -66,6 +68,7 @@ const categories = [
 const Products = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const { store, loading: storeLoading, onboardingPercentage } = useStoreData();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -197,22 +200,23 @@ const Products = () => {
         <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-8 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="font-display text-2xl font-bold text-foreground">Products</h1>
+              <h1 className="font-display text-2xl font-bold text-foreground">{t('productsNav')}</h1>
               <p className="text-sm text-muted-foreground">
-                {products.length} products in your store
+                {products.length} {t('products')}
               </p>
             </div>
             <div className="flex items-center gap-3">
+              <LanguageSelector variant="outline" showLabel />
               <Button variant="outline" size="sm" asChild>
                 <Link to="/products/gallery">
                   <Grid3X3 className="w-4 h-4 mr-2" />
-                  View All Products
+                  {t('viewAll')}
                 </Link>
               </Button>
               <Button variant="hero" size="sm" asChild>
                 <Link to="/products/new">
                   <Plus className="w-4 h-4 mr-2" />
-                  Add Product
+                  {t('addProduct')}
                 </Link>
               </Button>
             </div>
