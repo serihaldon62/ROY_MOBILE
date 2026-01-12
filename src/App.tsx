@@ -9,6 +9,7 @@ import { SubdomainRouter } from "@/components/SubdomainRouter";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { GeoGate } from "@/components/GeoGate";
 import { GlobalMeditationPlayer } from "@/components/meditation/GlobalMeditationPlayer";
+import { GlobalSpotifyPlayer } from "@/components/spotify/GlobalSpotifyPlayer";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -50,6 +51,7 @@ const App = () => (
             <Toaster />
             <Sonner />
             <GlobalMeditationPlayer />
+            <GlobalSpotifyPlayer />
           <BrowserRouter>
             <SubdomainRouter>
               <Routes>
