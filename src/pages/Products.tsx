@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,6 +19,7 @@ import {
   Trash2,
   ArrowUpDown,
   Filter,
+  Crown,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -37,6 +38,9 @@ import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { useStoreData } from "@/hooks/useStoreData";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { useSubscription } from "@/hooks/useSubscription";
+import { UpgradeModal } from "@/components/subscription/UpgradeModal";
+import { Badge } from "@/components/ui/badge";
 
 interface Product {
   id: string;
@@ -68,8 +72,10 @@ const categories = [
 const Products = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t } = useLanguage();
   const { store, loading: storeLoading, onboardingPercentage } = useStoreData();
+  const { canAddProduct, productCount, subscription, isSuperAdmin } = useSubscription();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -77,6 +83,17 @@ const Products = () => {
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [sortBy, setSortBy] = useState("newest");
   const [storeId, setStoreId] = useState<string | null>(null);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+  // Show success toast if upgraded
+  useEffect(() => {
+    if (searchParams.get('upgraded') === 'true') {
+      toast({
+        title: "🎉 Welcome to Growth Plan!",
+        description: "You can now add unlimited products.",
+      });
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     fetchStoreAndProducts();
@@ -213,12 +230,30 @@ const Products = () => {
                   {t('viewAll')}
                 </Link>
               </Button>
-              <Button variant="hero" size="sm" asChild>
-                <Link to="/products/new">
-                  <Plus className="w-4 h-4 mr-2" />
-                  {t('addProduct')}
-                </Link>
-              </Button>
+              {canAddProduct ? (
+                <Button variant="hero" size="sm" asChild>
+                  <Link to="/products/new">
+                    <Plus className="w-4 h-4 mr-2" />
+                    {t('addProduct')}
+                  </Link>
+                </Button>
+              ) : (
+                <Button variant="hero" size="sm" onClick={() => setShowUpgradeModal(true)}>
+                  <Crown className="w-4 h-4 mr-2" />
+                  Upgrade to Add More
+                </Button>
+              )}
+              {!isSuperAdmin && subscription?.plan === 'free' && (
+                <Badge variant="outline" className="ml-2">
+                  {productCount}/2 products
+                </Badge>
+              )}
+              {isSuperAdmin && (
+                <Badge variant="secondary" className="ml-2 bg-primary/20 text-primary">
+                  <Crown className="w-3 h-3 mr-1" />
+                  Superadmin
+                </Badge>
+              )}
             </div>
           </div>
         </header>
@@ -485,6 +520,12 @@ const Products = () => {
           )}
         </div>
       </main>
+
+      <UpgradeModal
+        open={showUpgradeModal}
+        onOpenChange={setShowUpgradeModal}
+        currentProductCount={productCount}
+      />
     </div>
   );
 };

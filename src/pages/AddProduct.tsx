@@ -28,6 +28,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
+import { useSubscription } from "@/hooks/useSubscription";
+import { UpgradeModal } from "@/components/subscription/UpgradeModal";
 
 const categories = [
   "Electronics",
@@ -56,6 +58,15 @@ const AddProduct = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isEditMode = Boolean(productId);
   const { awardPoints } = useWallet();
+  const { canAddProduct, productCount, isSuperAdmin, loading: subscriptionLoading } = useSubscription();
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+  // Check product limit on mount for new products
+  useEffect(() => {
+    if (!isEditMode && !subscriptionLoading && !canAddProduct) {
+      setShowUpgradeModal(true);
+    }
+  }, [isEditMode, subscriptionLoading, canAddProduct]);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -790,6 +801,17 @@ const AddProduct = () => {
           </div>
         </form>
       </main>
+
+      <UpgradeModal
+        open={showUpgradeModal}
+        onOpenChange={(open) => {
+          setShowUpgradeModal(open);
+          if (!open && !canAddProduct) {
+            navigate('/products');
+          }
+        }}
+        currentProductCount={productCount}
+      />
     </div>
   );
 };
