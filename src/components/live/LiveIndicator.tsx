@@ -13,14 +13,25 @@ export function LiveIndicator({ storeId, storeName, primaryColor }: LiveIndicato
   const [isLive, setIsLive] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Check if store is live
+  // Check if store is live (with stale stream cleanup)
   useEffect(() => {
     const checkLiveStatus = async () => {
-      const { data } = await supabase
+      // First, clean up any stale live streams older than 4 hours
+      const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString();
+      await supabase
         .from("live_streams")
-        .select("id")
+        .update({ status: "ended", ended_at: new Date().toISOString() })
         .eq("store_id", storeId)
         .eq("status", "live")
+        .lt("started_at", fourHoursAgo);
+
+      // Then check for active streams
+      const { data } = await supabase
+        .from("live_streams")
+        .select("id, started_at")
+        .eq("store_id", storeId)
+        .eq("status", "live")
+        .gte("started_at", fourHoursAgo)
         .limit(1)
         .maybeSingle();
 
