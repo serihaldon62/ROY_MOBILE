@@ -2,10 +2,9 @@ import { OnboardingData } from "../OnboardingWizard";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { Upload, Palette, Type } from "lucide-react";
-import { useState } from "react";
+import { Upload, Palette, Type, X } from "lucide-react";
+import { useState, useEffect } from "react";
 
 interface Props {
   data: OnboardingData;
@@ -26,13 +25,27 @@ const COLOR_PRESETS = [
 export function BrandingStep({ data, updateData }: Props) {
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
+  // Initialize with existing logo URL from database
+  useEffect(() => {
+    if (data.logoUrl && !logoPreview) {
+      setLogoPreview(data.logoUrl);
+    }
+  }, [data.logoUrl]);
+
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      updateData({ logo: file });
+      updateData({ logo: file, logoUrl: undefined }); // Clear logoUrl when uploading new
       setLogoPreview(URL.createObjectURL(file));
     }
   };
+
+  const handleRemoveLogo = () => {
+    setLogoPreview(null);
+    updateData({ logo: undefined, logoUrl: undefined });
+  };
+
+  const currentLogo = logoPreview || data.logoUrl;
 
   return (
     <Card className="p-4 md:p-8">
@@ -50,35 +63,46 @@ export function BrandingStep({ data, updateData }: Props) {
         <div>
           <Label className="text-foreground mb-3 block">Store Logo</Label>
           <div className="flex items-start gap-4 md:gap-6">
-            <label className="cursor-pointer flex-shrink-0">
-              <div
-                className={cn(
-                  "w-20 h-20 md:w-24 md:h-24 rounded-xl border-2 border-dashed flex items-center justify-center transition-all active:scale-95",
-                  logoPreview
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/50 bg-muted/30"
-                )}
-              >
-                {logoPreview ? (
-                  <img
-                    src={logoPreview}
-                    alt="Logo preview"
-                    className="w-full h-full object-contain rounded-xl"
-                  />
-                ) : (
-                  <Upload className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
-                )}
-              </div>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleLogoChange}
-                className="hidden"
-              />
-            </label>
+            <div className="relative flex-shrink-0">
+              <label className="cursor-pointer">
+                <div
+                  className={cn(
+                    "w-20 h-20 md:w-24 md:h-24 rounded-xl border-2 border-dashed flex items-center justify-center transition-all active:scale-95",
+                    currentLogo
+                      ? "border-primary bg-primary/5"
+                      : "border-border hover:border-primary/50 bg-muted/30"
+                  )}
+                >
+                  {currentLogo ? (
+                    <img
+                      src={currentLogo}
+                      alt="Logo preview"
+                      className="w-full h-full object-contain rounded-xl"
+                    />
+                  ) : (
+                    <Upload className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
+                  )}
+                </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleLogoChange}
+                  className="hidden"
+                />
+              </label>
+              {currentLogo && (
+                <button
+                  onClick={handleRemoveLogo}
+                  className="absolute -top-2 -right-2 w-6 h-6 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center hover:bg-destructive/90 transition-colors"
+                  type="button"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm text-foreground font-medium">
-                Upload your logo
+                {currentLogo ? "Logo uploaded" : "Upload your logo"}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 Recommended: 512x512px, PNG or SVG
@@ -86,6 +110,11 @@ export function BrandingStep({ data, updateData }: Props) {
               <p className="text-xs text-muted-foreground">
                 Max file size: 2MB
               </p>
+              {data.logoUrl && !data.logo && (
+                <p className="text-xs text-primary mt-1">
+                  ✓ AI-generated logo loaded
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -139,6 +168,7 @@ export function BrandingStep({ data, updateData }: Props) {
                 )}
                 style={{ backgroundColor: color.value }}
                 title={color.name}
+                type="button"
               />
             ))}
             <label className="relative">
@@ -161,9 +191,9 @@ export function BrandingStep({ data, updateData }: Props) {
             Preview
           </p>
           <div className="flex items-center gap-3 md:gap-4">
-            {logoPreview ? (
+            {currentLogo ? (
               <img
-                src={logoPreview}
+                src={currentLogo}
                 alt="Logo"
                 className="w-12 h-12 md:w-16 md:h-16 rounded-xl object-contain flex-shrink-0"
               />
@@ -191,6 +221,7 @@ export function BrandingStep({ data, updateData }: Props) {
             <button
               className="px-3 md:px-4 py-2 rounded-lg text-white text-xs md:text-sm font-medium"
               style={{ backgroundColor: data.primaryColor }}
+              type="button"
             >
               Shop Now
             </button>
@@ -200,6 +231,7 @@ export function BrandingStep({ data, updateData }: Props) {
                 borderColor: data.primaryColor,
                 color: data.primaryColor,
               }}
+              type="button"
             >
               Browse Catalog
             </button>
