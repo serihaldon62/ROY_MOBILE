@@ -9,6 +9,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { motion, AnimatePresence } from "framer-motion";
 
+// Banner images
+import bannerAiLaunch from "@/assets/auth/banner-ai-launch.png";
+import bannerFinance from "@/assets/auth/banner-finance.png";
+import bannerLiveSelling from "@/assets/auth/banner-live-selling.png";
+import bannerOrders from "@/assets/auth/banner-orders.png";
+import bannerPayments from "@/assets/auth/banner-payments.png";
+import bannerWhatsapp from "@/assets/auth/banner-whatsapp.png";
+import bannerAnalytics from "@/assets/auth/banner-analytics.png";
+import bannerRewards from "@/assets/auth/banner-rewards.png";
+import bannerAffiliate from "@/assets/auth/banner-affiliate.png";
+import bannerGlobal from "@/assets/auth/banner-global.png";
+
 const Auth = () => {
   const [searchParams] = useSearchParams();
   const isSignUp = searchParams.get("mode") === "signup";
@@ -18,26 +30,26 @@ const Auth = () => {
   const { t, regionInfo } = useLanguage();
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
 
-  const bannerMessages = [
-    t('authBanner1'),
-    t('authBanner2'),
-    t('authBanner3'),
-    t('authBanner4'),
-    t('authBanner5'),
-    t('authBanner6'),
-    t('authBanner7'),
-    t('authBanner8'),
-    t('authBanner9'),
-    t('authBanner10'),
+  const bannerData = [
+    { message: t('authBanner1'), image: bannerAiLaunch },
+    { message: t('authBanner2'), image: bannerFinance },
+    { message: t('authBanner3'), image: bannerLiveSelling },
+    { message: t('authBanner4'), image: bannerOrders },
+    { message: t('authBanner5'), image: bannerPayments },
+    { message: t('authBanner6'), image: bannerWhatsapp },
+    { message: t('authBanner7'), image: bannerAnalytics },
+    { message: t('authBanner8'), image: bannerRewards },
+    { message: t('authBanner9'), image: bannerAffiliate },
+    { message: t('authBanner10'), image: bannerGlobal },
   ];
 
   // Rotate banners every 3 seconds
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentBannerIndex((prev) => (prev + 1) % bannerMessages.length);
+      setCurrentBannerIndex((prev) => (prev + 1) % bannerData.length);
     }, 3000);
     return () => clearInterval(interval);
-  }, [bannerMessages.length]);
+  }, [bannerData.length]);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -324,12 +336,25 @@ const Auth = () => {
         </div>
 
         <div className="relative z-10 text-center max-w-lg">
-          <div className="w-20 h-20 rounded-2xl bg-primary-foreground/20 flex items-center justify-center mx-auto mb-8 animate-float">
-            <Rocket className="w-10 h-10 text-primary-foreground" />
+          {/* Rotating Image */}
+          <div className="relative w-full h-48 mb-6 rounded-2xl overflow-hidden shadow-2xl">
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={`img-${currentBannerIndex}`}
+                src={bannerData[currentBannerIndex].image}
+                alt={bannerData[currentBannerIndex].message}
+                initial={{ opacity: 0, scale: 1.1 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.5, ease: "easeInOut" }}
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+            </AnimatePresence>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
           </div>
           
-          {/* Rotating Banner */}
-          <div className="h-16 mb-6 relative overflow-hidden">
+          {/* Rotating Banner Text */}
+          <div className="h-16 mb-4 relative overflow-hidden">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentBannerIndex}
@@ -340,7 +365,7 @@ const Auth = () => {
                 className="absolute inset-0 flex items-center justify-center"
               >
                 <h2 className="font-display text-2xl md:text-3xl font-bold text-primary-foreground">
-                  {bannerMessages[currentBannerIndex]}
+                  {bannerData[currentBannerIndex].message}
                 </h2>
               </motion.div>
             </AnimatePresence>
@@ -348,7 +373,7 @@ const Auth = () => {
           
           {/* Progress dots */}
           <div className="flex justify-center gap-2 mb-8">
-            {bannerMessages.map((_, index) => (
+            {bannerData.map((_, index) => (
               <button
                 key={index}
                 onClick={() => setCurrentBannerIndex(index)}
