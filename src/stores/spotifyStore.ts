@@ -63,7 +63,13 @@ export const useSpotifyStore = create<SpotifyState>()(
     }),
     {
       name: 'spotify-player',
-      partialize: (state) => ({ recentTracks: state.recentTracks }),
+      // Persist everything needed for the player to show after navigation
+      partialize: (state) => ({ 
+        recentTracks: state.recentTracks,
+        currentTrack: state.currentTrack,
+        isVisible: state.isVisible,
+        isMinimized: state.isMinimized,
+      }),
     }
   )
 );
