@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Rocket, ArrowLeft, Mail, Lock, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { motion, AnimatePresence } from "framer-motion";
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
@@ -13,6 +15,29 @@ const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { t, regionInfo } = useLanguage();
+  const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
+
+  const bannerMessages = [
+    t('authBanner1'),
+    t('authBanner2'),
+    t('authBanner3'),
+    t('authBanner4'),
+    t('authBanner5'),
+    t('authBanner6'),
+    t('authBanner7'),
+    t('authBanner8'),
+    t('authBanner9'),
+    t('authBanner10'),
+  ];
+
+  // Rotate banners every 3 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentBannerIndex((prev) => (prev + 1) % bannerMessages.length);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [bannerMessages.length]);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -290,7 +315,7 @@ const Auth = () => {
         </div>
       </div>
 
-      {/* Right side - Decorative */}
+      {/* Right side - Decorative with rotating banners */}
       <div className="hidden lg:flex flex-1 gradient-primary items-center justify-center p-16 relative overflow-hidden">
         {/* Background decoration */}
         <div className="absolute inset-0 overflow-hidden">
@@ -298,30 +323,66 @@ const Auth = () => {
           <div className="absolute bottom-1/4 -left-20 w-96 h-96 bg-primary-foreground/10 rounded-full blur-3xl" />
         </div>
 
-        <div className="relative z-10 text-center max-w-md">
+        <div className="relative z-10 text-center max-w-lg">
           <div className="w-20 h-20 rounded-2xl bg-primary-foreground/20 flex items-center justify-center mx-auto mb-8 animate-float">
             <Rocket className="w-10 h-10 text-primary-foreground" />
           </div>
-          <h2 className="font-display text-3xl font-bold text-primary-foreground mb-4">
-            Build. Launch. Grow.
-          </h2>
-          <p className="text-primary-foreground/80 text-lg">
-            Join thousands of entrepreneurs who have launched their online stores with GrowGlobal.
+          
+          {/* Rotating Banner */}
+          <div className="h-16 mb-6 relative overflow-hidden">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentBannerIndex}
+                initial={{ y: 30, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: -30, opacity: 0 }}
+                transition={{ duration: 0.5, ease: "easeInOut" }}
+                className="absolute inset-0 flex items-center justify-center"
+              >
+                <h2 className="font-display text-2xl md:text-3xl font-bold text-primary-foreground">
+                  {bannerMessages[currentBannerIndex]}
+                </h2>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          
+          {/* Progress dots */}
+          <div className="flex justify-center gap-2 mb-8">
+            {bannerMessages.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentBannerIndex(index)}
+                className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                  index === currentBannerIndex 
+                    ? 'bg-primary-foreground w-6' 
+                    : 'bg-primary-foreground/40 hover:bg-primary-foreground/60'
+                }`}
+              />
+            ))}
+          </div>
+          
+          <h3 className="font-display text-xl font-semibold text-primary-foreground mb-4">
+            {t('authBuildLaunchGrow')}
+          </h3>
+          <p className="text-primary-foreground/80 text-base">
+            {t('authJoinEntrepreneurs')}
           </p>
           
-          {/* Stats */}
+          {/* Stats - Regional currency */}
           <div className="grid grid-cols-3 gap-6 mt-12">
             <div>
               <p className="font-display text-3xl font-bold text-primary-foreground">10K+</p>
-              <p className="text-primary-foreground/60 text-sm">Stores</p>
+              <p className="text-primary-foreground/60 text-sm">{t('authStores')}</p>
             </div>
             <div>
-              <p className="font-display text-3xl font-bold text-primary-foreground">₹2Cr+</p>
-              <p className="text-primary-foreground/60 text-sm">Processed</p>
+              <p className="font-display text-3xl font-bold text-primary-foreground">
+                {regionInfo.currency === 'INR' ? '₹2Cr+' : regionInfo.currency === 'EUR' ? '€2M+' : '$2M+'}
+              </p>
+              <p className="text-primary-foreground/60 text-sm">{t('authProcessed')}</p>
             </div>
             <div>
               <p className="font-display text-3xl font-bold text-primary-foreground">99%</p>
-              <p className="text-primary-foreground/60 text-sm">Uptime</p>
+              <p className="text-primary-foreground/60 text-sm">{t('authUptime')}</p>
             </div>
           </div>
         </div>
