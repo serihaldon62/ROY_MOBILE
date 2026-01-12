@@ -71,6 +71,9 @@ const currencies: { code: Currency; label: string; symbol: string }[] = [
   { code: 'INR', label: 'Indian Rupee', symbol: '₹' },
 ];
 
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
+
 const Settings = () => {
   const { toast } = useToast();
   const { regionInfo, setCurrency } = useLanguage();
@@ -325,36 +328,50 @@ const Settings = () => {
     );
   }
 
+  const { isRefreshing, pullProgress, containerRef, pullIndicatorStyle } = usePullToRefresh({
+    onRefresh: fetchSettings,
+    disabled: loading,
+  });
+
   return (
-    <div className="min-h-screen bg-muted">
+    <div className="min-h-screen bg-muted overflow-auto relative" ref={containerRef as React.RefObject<HTMLDivElement>}>
+      <PullToRefreshIndicator 
+        isRefreshing={isRefreshing} 
+        pullProgress={pullProgress} 
+        style={pullIndicatorStyle} 
+      />
+      
       {/* Header */}
-      <header className="bg-card border-b border-border px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/dashboard">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Dashboard
-            </Link>
-          </Button>
-          <div className="h-6 w-px bg-border" />
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center">
-              <Store className="w-4 h-4 text-primary-foreground" />
+      <header className="sticky top-0 z-40 bg-card border-b border-border px-3 md:px-4 py-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 md:gap-4">
+            <Button variant="ghost" size="sm" asChild className="shrink-0 min-h-[44px] md:min-h-0">
+              <Link to="/dashboard">
+                <ArrowLeft className="w-4 h-4 md:mr-2" />
+                <span className="hidden md:inline">Back to Dashboard</span>
+              </Link>
+            </Button>
+            <div className="h-6 w-px bg-border hidden md:block" />
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center">
+                <Store className="w-4 h-4 text-primary-foreground" />
+              </div>
+              <span className="font-display font-semibold text-foreground">Settings</span>
             </div>
-            <span className="font-display font-semibold text-foreground">Settings</span>
           </div>
+          <Button variant="hero" size="sm" onClick={handleSave} disabled={saving} className="min-h-[44px] md:min-h-0 w-full sm:w-auto">
+            {saving ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4 mr-2" />
+            )}
+            <span className="md:hidden">Save</span>
+            <span className="hidden md:inline">Save Settings</span>
+          </Button>
         </div>
-        <Button variant="hero" size="sm" onClick={handleSave} disabled={saving}>
-          {saving ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4 mr-2" />
-          )}
-          Save Settings
-        </Button>
       </header>
 
-      <div className="max-w-4xl mx-auto p-8 space-y-8">
+      <div className="max-w-4xl mx-auto p-4 md:p-8 space-y-6 md:space-y-8">
         {/* Currency & Region Settings */}
         <div className="bg-card rounded-xl border border-border p-6">
           <div className="flex items-center justify-between mb-6">

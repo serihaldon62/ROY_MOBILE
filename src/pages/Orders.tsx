@@ -99,6 +99,9 @@ interface Order {
 // Check if order is demo data
 const isDemoOrder = (order: Order) => order.customer_name.startsWith('Demo Customer');
 
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
+
 const Orders = () => {
   const { store, loading: storeLoading, onboardingPercentage } = useStoreData();
   const { t } = useLanguage();
@@ -302,6 +305,11 @@ const Orders = () => {
     return matchesSearch && matchesStatus && matchesPayment;
   });
 
+  const { isRefreshing, pullProgress, containerRef, pullIndicatorStyle } = usePullToRefresh({
+    onRefresh: fetchOrders,
+    disabled: loading,
+  });
+
   return (
     <div className="min-h-screen bg-background flex">
       <DashboardSidebar 
@@ -312,24 +320,30 @@ const Orders = () => {
       />
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto">
-        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-8 py-4">
-          <div className="flex items-center justify-between">
+      <main className="flex-1 overflow-auto relative" ref={containerRef as React.RefObject<HTMLElement>}>
+        <PullToRefreshIndicator 
+          isRefreshing={isRefreshing} 
+          pullProgress={pullProgress} 
+          style={pullIndicatorStyle} 
+        />
+        
+        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-4 md:px-8 py-3 md:py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 className="font-display text-2xl font-bold text-foreground">{t('ordersNav')}</h1>
-              <p className="text-sm text-muted-foreground">{t('manageOrders')}</p>
+              <h1 className="font-display text-xl md:text-2xl font-bold text-foreground">{t('ordersNav')}</h1>
+              <p className="text-xs md:text-sm text-muted-foreground">{t('manageOrders')}</p>
             </div>
-            <div className="flex items-center gap-3">
-              <LanguageSelector variant="outline" showLabel />
-              <Button variant="outline" size="sm" onClick={fetchOrders} disabled={loading}>
-                <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-                {t('refresh')}
+            <div className="flex items-center gap-2 md:gap-3 overflow-x-auto">
+              <LanguageSelector variant="outline" />
+              <Button variant="outline" size="sm" onClick={fetchOrders} disabled={loading} className="shrink-0 min-h-[44px] md:min-h-0">
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''} md:mr-2`} />
+                <span className="hidden md:inline">{t('refresh')}</span>
               </Button>
             </div>
           </div>
         </header>
 
-        <div className="p-8">
+        <div className="p-4 md:p-8">
           {/* Shipping Workflow Guide */}
           {showWorkflowGuide && (
             <div className="mb-6">
@@ -431,24 +445,15 @@ const Orders = () => {
                 )}
               </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Total</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Tracking</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredOrders.map((order) => (
-                    <TableRow key={order.id} className={isDemoOrder(order) ? 'bg-amber-500/5' : ''}>
-                      <TableCell className="font-mono text-sm">
+              <>
+                {/* Mobile Card View */}
+                <div className="block md:hidden space-y-3">
+                {filteredOrders.map((order) => (
+                  <div key={order.id} className={`p-4 border-b border-border ${isDemoOrder(order) ? 'bg-amber-500/5' : ''}`}>
+                    <div className="flex items-start justify-between mb-2">
+                      <div>
                         <div className="flex items-center gap-2">
-                          #{order.id.slice(0, 8)}
+                          <span className="font-mono text-sm">#{order.id.slice(0, 8)}</span>
                           {isDemoOrder(order) && (
                             <Badge variant="outline" className="text-[10px] px-1 py-0 bg-amber-500/10 text-amber-600 border-amber-500/30">
                               <Sparkles className="w-2.5 h-2.5 mr-0.5" />
@@ -456,117 +461,241 @@ const Orders = () => {
                             </Badge>
                           )}
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium text-foreground">
-                            {isDemoOrder(order) ? order.customer_name.replace('Demo Customer - ', '') : order.customer_name}
-                          </p>
-                          <p className="text-sm text-muted-foreground">{order.customer_email}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        €{Number(order.total).toFixed(2)}
-                      </TableCell>
-                      <TableCell>
-                        <Select
-                          value={order.status}
-                          onValueChange={(value) => updateOrderStatus(order.id, value)}
-                          disabled={updatingStatus === order.id}
+                        <p className="font-medium text-foreground text-sm mt-1">
+                          {isDemoOrder(order) ? order.customer_name.replace('Demo Customer - ', '') : order.customer_name}
+                        </p>
+                      </div>
+                      <span className="font-semibold text-foreground">€{Number(order.total).toFixed(2)}</span>
+                    </div>
+                    
+                    <div className="flex items-center gap-2 mb-3">
+                      <Badge variant="outline" className={`text-xs ${statusColors[order.status] || ''}`}>
+                        {order.status}
+                      </Badge>
+                      <Badge variant="outline" className={`text-xs ${paymentStatusColors[order.payment_status] || ''}`}>
+                        {order.payment_status}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground ml-auto">
+                        {format(new Date(order.created_at), "MMM d")}
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center gap-1 overflow-x-auto">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedOrder(order)}
+                        className="min-h-[36px] shrink-0"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedOrder(order);
+                          setShippingForm({
+                            delivery_partner: order.delivery_partner || "",
+                            tracking_number: order.tracking_number || "",
+                            delivery_notes: order.delivery_notes || "",
+                          });
+                          setShowShippingDialog(true);
+                        }}
+                        className="min-h-[36px] shrink-0"
+                      >
+                        <Truck className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => sendWhatsAppMessage(order)}
+                        className="min-h-[36px] shrink-0 text-green-600"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => sendOrderEmail(order, "status_update")}
+                        disabled={sendingNotification}
+                        className="min-h-[36px] shrink-0"
+                      >
+                        <Mail className="w-4 h-4" />
+                      </Button>
+                      {order.payment_status === 'paid' && order.invoice_number && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedInvoice(order);
+                            setShowInvoice(true);
+                          }}
+                          className="min-h-[36px] shrink-0 text-primary"
                         >
-                          <SelectTrigger className={`w-28 h-8 text-xs border ${statusColors[order.status] || ''}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="pending">Pending</SelectItem>
-                            <SelectItem value="processing">Processing</SelectItem>
-                            <SelectItem value="packed">Packed</SelectItem>
-                            <SelectItem value="shipped">Shipped</SelectItem>
-                            <SelectItem value="delivered">Delivered</SelectItem>
-                            <SelectItem value="cancelled">Cancelled</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell>
-                        {order.tracking_number ? (
-                          <div className="text-xs">
-                            <p className="font-mono">{order.tracking_number}</p>
-                            {order.delivery_partner && (
-                              <p className="text-muted-foreground">{order.delivery_partner}</p>
+                          <FileText className="w-4 h-4" />
+                        </Button>
+                      )}
+                      <Select
+                        value={order.status}
+                        onValueChange={(value) => updateOrderStatus(order.id, value)}
+                        disabled={updatingStatus === order.id}
+                      >
+                        <SelectTrigger className="w-[100px] h-9 text-xs ml-auto shrink-0">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="processing">Processing</SelectItem>
+                          <SelectItem value="packed">Packed</SelectItem>
+                          <SelectItem value="shipped">Shipped</SelectItem>
+                          <SelectItem value="delivered">Delivered</SelectItem>
+                          <SelectItem value="cancelled">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Order</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Total</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Tracking</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredOrders.map((order) => (
+                      <TableRow key={order.id} className={isDemoOrder(order) ? 'bg-amber-500/5' : ''}>
+                        <TableCell className="font-mono text-sm">
+                          <div className="flex items-center gap-2">
+                            #{order.id.slice(0, 8)}
+                            {isDemoOrder(order) && (
+                              <Badge variant="outline" className="text-[10px] px-1 py-0 bg-amber-500/10 text-amber-600 border-amber-500/30">
+                                <Sparkles className="w-2.5 h-2.5 mr-0.5" />
+                                Demo
+                              </Badge>
                             )}
                           </div>
-                        ) : (
-                          <span className="text-muted-foreground text-sm">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
-                        {format(new Date(order.created_at), "MMM d, yyyy")}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setSelectedOrder(order)}
-                            title="View details"
+                        </TableCell>
+                        <TableCell>
+                          <div>
+                            <p className="font-medium text-foreground">
+                              {isDemoOrder(order) ? order.customer_name.replace('Demo Customer - ', '') : order.customer_name}
+                            </p>
+                            <p className="text-sm text-muted-foreground">{order.customer_email}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          €{Number(order.total).toFixed(2)}
+                        </TableCell>
+                        <TableCell>
+                          <Select
+                            value={order.status}
+                            onValueChange={(value) => updateOrderStatus(order.id, value)}
+                            disabled={updatingStatus === order.id}
                           >
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              setSelectedOrder(order);
-                              setShippingForm({
-                                delivery_partner: order.delivery_partner || "",
-                                tracking_number: order.tracking_number || "",
-                                delivery_notes: order.delivery_notes || "",
-                              });
-                              setShowShippingDialog(true);
-                            }}
-                            title="Update shipping"
-                          >
-                            <Truck className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => sendWhatsAppMessage(order)}
-                            title="Send WhatsApp"
-                            className="text-green-600 hover:text-green-700"
-                          >
-                            <MessageCircle className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => sendOrderEmail(order, "status_update")}
-                            disabled={sendingNotification}
-                            title="Send email"
-                          >
-                            <Mail className="w-4 h-4" />
-                          </Button>
-                          {/* Invoice Button - only show for paid orders with invoice */}
-                          {order.payment_status === 'paid' && order.invoice_number && (
+                            <SelectTrigger className={`w-28 h-8 text-xs border ${statusColors[order.status] || ''}`}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="pending">Pending</SelectItem>
+                              <SelectItem value="processing">Processing</SelectItem>
+                              <SelectItem value="packed">Packed</SelectItem>
+                              <SelectItem value="shipped">Shipped</SelectItem>
+                              <SelectItem value="delivered">Delivered</SelectItem>
+                              <SelectItem value="cancelled">Cancelled</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell>
+                          {order.tracking_number ? (
+                            <div className="text-xs">
+                              <p className="font-mono">{order.tracking_number}</p>
+                              {order.delivery_partner && (
+                                <p className="text-muted-foreground">{order.delivery_partner}</p>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground text-sm">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground text-sm">
+                          {format(new Date(order.created_at), "MMM d, yyyy")}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setSelectedOrder(order)}
+                              title="View details"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
                             <Button
                               variant="ghost"
                               size="icon"
                               onClick={() => {
-                                setSelectedInvoice(order);
-                                setShowInvoice(true);
+                                setSelectedOrder(order);
+                                setShippingForm({
+                                  delivery_partner: order.delivery_partner || "",
+                                  tracking_number: order.tracking_number || "",
+                                  delivery_notes: order.delivery_notes || "",
+                                });
+                                setShowShippingDialog(true);
                               }}
-                              title="View Invoice"
-                              className="text-primary hover:text-primary/80"
+                              title="Update shipping"
                             >
-                              <FileText className="w-4 h-4" />
+                              <Truck className="w-4 h-4" />
                             </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => sendWhatsAppMessage(order)}
+                              title="Send WhatsApp"
+                              className="text-green-600 hover:text-green-700"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => sendOrderEmail(order, "status_update")}
+                              disabled={sendingNotification}
+                              title="Send email"
+                            >
+                              <Mail className="w-4 h-4" />
+                            </Button>
+                            {order.payment_status === 'paid' && order.invoice_number && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => {
+                                  setSelectedInvoice(order);
+                                  setShowInvoice(true);
+                                }}
+                                title="View Invoice"
+                                className="text-primary hover:text-primary/80"
+                              >
+                                <FileText className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              </>
             )}
           </div>
         </div>
