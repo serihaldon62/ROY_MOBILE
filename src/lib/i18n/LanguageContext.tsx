@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations, Language, TranslationKey } from './translations';
 
-export type Currency = 'EUR' | 'INR' | 'USD';
-export type Region = 'EU' | 'IN' | 'BD' | 'OTHER';
+export type Currency = 'EUR' | 'INR';
+export type Region = 'EU' | 'IN' | 'BLOCKED';
 
 interface RegionInfo {
   region: Region;
@@ -10,6 +10,7 @@ interface RegionInfo {
   currencySymbol: string;
   isEU: boolean;
   countryCode: string;
+  isBlocked: boolean;
 }
 
 interface LanguageContextType {
@@ -19,6 +20,7 @@ interface LanguageContextType {
   isLoading: boolean;
   regionInfo: RegionInfo;
   formatPrice: (amount: number) => string;
+  setCurrency: (currency: Currency) => void;
 }
 
 const defaultRegionInfo: RegionInfo = {
@@ -27,20 +29,16 @@ const defaultRegionInfo: RegionInfo = {
   currencySymbol: '€',
   isEU: true,
   countryCode: 'FI',
+  isBlocked: false,
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-// EU country codes
-const EU_COUNTRIES = [
-  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 
-  'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 
-  'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
-  // EEA countries
-  'IS', 'LI', 'NO',
-  // UK (still uses GDPR-equivalent)
-  'GB'
-];
+// Allowed countries: Finland, Estonia, India
+const ALLOWED_COUNTRIES = ['FI', 'EE', 'IN'];
+
+// EU countries for GDPR compliance display
+const EU_COUNTRIES = ['FI', 'EE'];
 
 // Geo-IP based detection for language and region
 async function detectLocationInfo(): Promise<{ language: Language; regionInfo: RegionInfo }> {
@@ -54,13 +52,31 @@ async function detectLocationInfo(): Promise<{ language: Language; regionInfo: R
     const data = await response.json();
     const countryCode = data.country_code?.toUpperCase() || 'FI';
     
-    // Determine region and currency
+    // Check if country is allowed
+    const isAllowed = ALLOWED_COUNTRIES.includes(countryCode);
     const isEU = EU_COUNTRIES.includes(countryCode);
-    let region: Region = 'OTHER';
+    
+    // If not allowed, return blocked state
+    if (!isAllowed) {
+      return {
+        language: 'en',
+        regionInfo: {
+          region: 'BLOCKED',
+          currency: 'EUR',
+          currencySymbol: '€',
+          isEU: false,
+          countryCode,
+          isBlocked: true,
+        }
+      };
+    }
+    
+    // Determine region and currency based on allowed countries
+    let region: Region = 'EU';
     let currency: Currency = 'EUR';
     let currencySymbol = '€';
     
-    if (isEU || countryCode === 'FI') {
+    if (countryCode === 'FI' || countryCode === 'EE') {
       region = 'EU';
       currency = 'EUR';
       currencySymbol = '€';
@@ -68,14 +84,6 @@ async function detectLocationInfo(): Promise<{ language: Language; regionInfo: R
       region = 'IN';
       currency = 'INR';
       currencySymbol = '₹';
-    } else if (countryCode === 'BD') {
-      region = 'BD';
-      currency = 'INR'; // Use INR for Bangladesh as well
-      currencySymbol = '৳';
-    } else {
-      region = 'OTHER';
-      currency = 'EUR'; // Default to EUR
-      currencySymbol = '€';
     }
     
     const regionInfo: RegionInfo = {
@@ -84,6 +92,7 @@ async function detectLocationInfo(): Promise<{ language: Language; regionInfo: R
       currencySymbol,
       isEU,
       countryCode,
+      isBlocked: false,
     };
     
     // Determine language
@@ -91,9 +100,8 @@ async function detectLocationInfo(): Promise<{ language: Language; regionInfo: R
     
     if (countryCode === 'FI') {
       language = 'fi';
-    } else if (isEU) {
-      // For other EU countries, default to English
-      language = 'en';
+    } else if (countryCode === 'EE') {
+      language = 'en'; // Estonia defaults to English
     } else if (countryCode === 'IN') {
       const regionCode = data.region_code?.toUpperCase();
       const hindiRegions = ['UP', 'MP', 'RJ', 'HR', 'BR', 'JH', 'CG', 'UK', 'HP', 'DL'];
@@ -106,10 +114,6 @@ async function detectLocationInfo(): Promise<{ language: Language; regionInfo: R
       } else {
         language = 'hi';
       }
-    } else if (countryCode === 'BD') {
-      language = 'bn';
-    } else {
-      language = 'en';
     }
     
     return { language, regionInfo };
@@ -195,6 +199,17 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
     localStorage.setItem('growglobal-language', lang);
   };
 
+  const setCurrency = (currency: Currency) => {
+    const currencySymbol = currency === 'EUR' ? '€' : '₹';
+    const newRegionInfo = {
+      ...regionInfo,
+      currency,
+      currencySymbol,
+    };
+    setRegionInfo(newRegionInfo);
+    localStorage.setItem('growglobal-region', JSON.stringify(newRegionInfo));
+  };
+
   const t = (key: TranslationKey): string => {
     return translations[language][key] || translations.en[key] || key;
   };
@@ -213,7 +228,7 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
   };
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, isLoading, regionInfo, formatPrice }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, isLoading, regionInfo, formatPrice, setCurrency }}>
       {children}
     </LanguageContext.Provider>
   );
