@@ -37,6 +37,7 @@ export interface OnboardingData {
   gstNumber: string;
   hsnCodes: boolean;
   logo?: File;
+  logoUrl?: string; // Existing logo URL from database
   primaryColor: string;
   storeName: string;
   tagline: string;
@@ -168,6 +169,7 @@ export function OnboardingWizard() {
             gstRegistered: existingStore.gst_registered || false,
             gstNumber: existingStore.gst_number || "",
             hsnCodes: existingStore.hsn_codes || false,
+            logoUrl: existingStore.logo_url || undefined,
             primaryColor: existingStore.primary_color || "#8B5CF6",
             tagline: existingStore.tagline || "",
             whatsappCommunityLink: existingStore.whatsapp_community_link || "",
