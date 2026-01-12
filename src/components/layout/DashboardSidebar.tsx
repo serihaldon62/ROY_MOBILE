@@ -48,7 +48,6 @@ type TranslationKeyType = 'dashboardTitle' | 'storeBuilder' | 'productsNav' | 's
 const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] = [
   { icon: LayoutDashboard, labelKey: "dashboardTitle", href: "/dashboard" },
   { icon: Brain, labelKey: "aiHelper", href: "/ai-helper" },
-  { icon: Leaf, labelKey: "wellBeing", href: "/well-being" },
   { icon: Rocket, labelKey: "storeBuilder", href: "/builder" },
   { icon: Package, labelKey: "productsNav", href: "/products" },
   { icon: Video, labelKey: "storeReels", href: "/store-reels" },
@@ -59,6 +58,7 @@ const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] 
   { icon: BookOpen, labelKey: "ledgerNav", href: "/ledger" },
   { icon: BarChart3, labelKey: "analyticsNav", href: "/analytics" },
   { icon: MessageCircle, labelKey: "whatsappNav", href: "/settings" },
+  { icon: Leaf, labelKey: "wellBeing", href: "/well-being" },
   { icon: Settings, labelKey: "settingsNav", href: "/settings" },
 ];
 
