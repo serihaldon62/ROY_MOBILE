@@ -7,6 +7,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { SubdomainRouter } from "@/components/SubdomainRouter";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { GeoGate } from "@/components/GeoGate";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -40,9 +41,10 @@ const App = () => (
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
+        <GeoGate>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
           <BrowserRouter>
             <SubdomainRouter>
               <Routes>
@@ -89,7 +91,8 @@ const App = () => (
               </Routes>
             </SubdomainRouter>
           </BrowserRouter>
-        </TooltipProvider>
+          </TooltipProvider>
+        </GeoGate>
       </LanguageProvider>
     </QueryClientProvider>
   </HelmetProvider>

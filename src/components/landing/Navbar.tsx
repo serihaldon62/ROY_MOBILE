@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, X, Rocket } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { CurrencySelector } from "@/components/CurrencySelector";
 
 export const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -41,6 +42,7 @@ export const Navbar = () => {
 
           {/* Desktop CTA */}
           <div className="hidden md:flex items-center gap-3">
+            <CurrencySelector />
             <LanguageSelector />
             <Button variant="ghost" size="sm" asChild>
               <Link to="/auth">{t('signIn')}</Link>
@@ -52,6 +54,7 @@ export const Navbar = () => {
 
           {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center gap-2">
+            <CurrencySelector />
             <LanguageSelector />
             <button
               className="p-2 text-foreground"
