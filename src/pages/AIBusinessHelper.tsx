@@ -619,7 +619,7 @@ const AIBusinessHelper = () => {
       </div>
       {/* Usage History Dialog */}
       <Dialog open={showHistoryDialog} onOpenChange={setShowHistoryDialog}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg max-h-[85vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <History className="w-5 h-5 text-primary" />
@@ -630,39 +630,39 @@ const AIBusinessHelper = () => {
             </DialogDescription>
           </DialogHeader>
           
-          <div className="py-4">
+          <div className="flex-1 overflow-hidden">
             <div className="flex items-center justify-between mb-4 p-3 bg-muted rounded-lg">
               <span className="text-sm text-muted-foreground">Credits remaining</span>
               <span className="font-bold text-foreground">{credits ?? 0}</span>
             </div>
             
-            <ScrollArea className="h-[300px]">
+            <ScrollArea className="h-[350px] pr-4">
               {usageHistory.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   <History className="w-8 h-8 mx-auto mb-2 opacity-50" />
                   <p>No usage history yet</p>
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {usageHistory.map((record) => (
                     <div
                       key={record.id}
-                      className="p-3 border border-border rounded-lg"
+                      className="p-4 border border-border rounded-lg bg-card"
                     >
-                      <div className="flex items-center justify-between mb-1">
-                        <Badge variant="secondary" className="text-xs">
-                          {record.feature.replace("_", " ")}
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <Badge variant="secondary" className="text-xs shrink-0">
+                          {record.feature.replace(/_/g, " ")}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs font-medium text-destructive shrink-0">
                           -{record.credits_used} credit
                         </span>
                       </div>
                       {record.message_preview && (
-                        <p className="text-sm text-muted-foreground truncate">
+                        <p className="text-sm text-foreground leading-relaxed mb-2">
                           {record.message_preview}
                         </p>
                       )}
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <p className="text-xs text-muted-foreground">
                         {new Date(record.created_at).toLocaleString()}
                       </p>
                     </div>
