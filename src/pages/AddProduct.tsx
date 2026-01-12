@@ -22,6 +22,8 @@ import {
   DollarSign,
   Tag,
   Loader2,
+  Sparkles,
+  Wand2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -70,6 +72,8 @@ const AddProduct = () => {
   const [images, setImages] = useState<ImageUpload[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(isEditMode);
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
 
   // Fetch existing product data when in edit mode
   useEffect(() => {
@@ -163,6 +167,98 @@ const AddProduct = () => {
         isHero: img.id === id,
       }))
     );
+  };
+
+  const generateProductImage = async () => {
+    if (!formData.name.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Product name required",
+        description: "Please enter a product name first to generate an image.",
+      });
+      return;
+    }
+
+    setIsGeneratingImage(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-product-image', {
+        body: { 
+          productName: formData.name,
+          category: formData.category || undefined,
+        }
+      });
+
+      if (error) throw error;
+      if (data.error) throw new Error(data.error);
+
+      if (data.imageUrl) {
+        // Add AI generated image to the images list
+        const newImage: ImageUpload = {
+          id: crypto.randomUUID(),
+          preview: data.imageUrl,
+          url: data.imageUrl, // base64 data URL
+          isHero: images.length === 0,
+        };
+        setImages((prev) => [...prev, newImage]);
+        
+        toast({
+          title: "Image generated!",
+          description: "AI has created an image for your product.",
+        });
+      }
+    } catch (error: any) {
+      console.error("Error generating image:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to generate image",
+        description: error.message || "Please try again later.",
+      });
+    } finally {
+      setIsGeneratingImage(false);
+    }
+  };
+
+  const generateProductDescription = async () => {
+    if (!formData.name.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Product name required",
+        description: "Please enter a product name first to generate a description.",
+      });
+      return;
+    }
+
+    setIsGeneratingDescription(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-product-description', {
+        body: { 
+          productName: formData.name,
+          category: formData.category || undefined,
+          price: formData.price || undefined,
+        }
+      });
+
+      if (error) throw error;
+      if (data.error) throw new Error(data.error);
+
+      if (data.description) {
+        setFormData(prev => ({ ...prev, description: data.description }));
+        
+        toast({
+          title: "Description generated!",
+          description: "AI has created a description for your product.",
+        });
+      }
+    } catch (error: any) {
+      console.error("Error generating description:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to generate description",
+        description: error.message || "Please try again later.",
+      });
+    } finally {
+      setIsGeneratingDescription(false);
+    }
   };
 
   const uploadImages = async (): Promise<string[]> => {
@@ -390,9 +486,31 @@ const AddProduct = () => {
               <ImageIcon className="w-5 h-5 text-primary" />
               Product Images
             </h2>
-            <p className="text-sm text-muted-foreground mb-4">
-              Add up to 10 images. Click the star to set the hero image.
-            </p>
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm text-muted-foreground">
+                Add up to 10 images. Click the star to set the hero image.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={generateProductImage}
+                disabled={isGeneratingImage || images.length >= 10}
+                className="gap-2"
+              >
+                {isGeneratingImage ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    Generate with AI
+                  </>
+                )}
+              </Button>
+            </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {images.map((image) => (
@@ -485,7 +603,29 @@ const AddProduct = () => {
               </div>
 
               <div>
-                <Label htmlFor="description">Description</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="description">Description</Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={generateProductDescription}
+                    disabled={isGeneratingDescription}
+                    className="gap-2 text-xs h-7"
+                  >
+                    {isGeneratingDescription ? (
+                      <>
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Wand2 className="w-3 h-3" />
+                        Generate with AI
+                      </>
+                    )}
+                  </Button>
+                </div>
                 <Textarea
                   id="description"
                   name="description"

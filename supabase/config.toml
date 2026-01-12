@@ -23,3 +23,9 @@ verify_jwt = false
 
 [functions.moderate-reel]
 verify_jwt = true
+
+[functions.generate-product-image]
+verify_jwt = true
+
+[functions.generate-product-description]
+verify_jwt = true
