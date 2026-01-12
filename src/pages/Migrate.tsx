@@ -525,6 +525,16 @@ const Migrate = () => {
                 {t('productsFound').replace('{count}', scrapedProducts.length.toString())}
               </h2>
               <p className="text-muted-foreground">{t('previewDescription')}</p>
+              
+              {selectedSource === 'holvi' && (
+                <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl text-left">
+                  <p className="text-sm text-amber-800 dark:text-amber-200">
+                    <strong>Note:</strong> This is a partial preview of your products. Your store may have more items that aren't shown here. 
+                    Once you complete the payment, our team will personally get in touch with you to complete the full migration end-to-end, 
+                    ensuring all your products are imported correctly.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Visible Products */}
