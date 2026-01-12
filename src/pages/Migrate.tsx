@@ -9,7 +9,9 @@ import {
   Loader2,
   Upload,
   CheckCircle2,
-  ExternalLink
+  ExternalLink,
+  Lock,
+  CreditCard
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,18 +33,30 @@ interface MigrationOption {
   icon: React.ReactNode;
 }
 
+interface ScrapedProduct {
+  name: string;
+  description: string;
+  price: number;
+  image_url: string;
+}
+
 const Migrate = () => {
   const { store, loading, onboardingPercentage } = useStoreData();
-  const { t } = useLanguage();
+  const { t, formatPrice } = useLanguage();
   const { toast } = useToast();
   const navigate = useNavigate();
   
-  const [step, setStep] = useState<'select' | 'details' | 'processing' | 'complete'>('select');
+  const [step, setStep] = useState<'select' | 'details' | 'preview' | 'processing' | 'complete'>('select');
   const [selectedSource, setSelectedSource] = useState<MigrationSource | null>(null);
   const [sourceUrl, setSourceUrl] = useState('');
   const [excelFile, setExcelFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [importedCount, setImportedCount] = useState(0);
+  const [scrapedProducts, setScrapedProducts] = useState<ScrapedProduct[]>([]);
+
+  const IMPORT_FEE = 99;
+  const VISIBLE_PRODUCTS = 5;
 
   const migrationOptions: MigrationOption[] = [
     {
@@ -74,6 +88,108 @@ const Migrate = () => {
     const file = e.target.files?.[0];
     if (file) {
       setExcelFile(file);
+    }
+  };
+
+  const handlePreviewProducts = async () => {
+    if (!sourceUrl.trim()) {
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: "Please enter a valid URL",
+      });
+      return;
+    }
+
+    setIsLoadingPreview(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('scrape-store-products', {
+        body: { 
+          url: sourceUrl,
+          source_type: selectedSource,
+          store_id: store?.id,
+          preview_only: true
+        },
+      });
+
+      if (error) throw error;
+
+      if (data?.products && data.products.length > 0) {
+        setScrapedProducts(data.products);
+        setStep('preview');
+      } else {
+        toast({
+          variant: "destructive",
+          title: t('error'),
+          description: t('noProductsFound'),
+        });
+      }
+    } catch (error: any) {
+      console.error('Preview error:', error);
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: error.message || t('migrateFailed'),
+      });
+    } finally {
+      setIsLoadingPreview(false);
+    }
+  };
+
+  const handlePayAndImport = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: "Please sign in to continue",
+      });
+      return;
+    }
+
+    setIsProcessing(true);
+
+    try {
+      // Create Stripe checkout session for the import fee
+      const { data: checkoutData, error: checkoutError } = await supabase.functions.invoke('create-stripe-checkout', {
+        body: {
+          orderId: `migrate-${Date.now()}`,
+          storeId: store?.id || 'platform',
+          storeName: 'GrowGlobal Migration',
+          items: [{
+            name: t('migrateImportFee'),
+            price: IMPORT_FEE,
+            quantity: 1,
+          }],
+          customerEmail: user.email,
+          customerName: user.user_metadata?.full_name || 'Customer',
+          successUrl: `${window.location.origin}/migrate?success=true&url=${encodeURIComponent(sourceUrl)}&source=${selectedSource}`,
+          cancelUrl: `${window.location.origin}/migrate?cancelled=true`,
+          metadata: {
+            type: 'migration_fee',
+            source_url: sourceUrl,
+            source_type: selectedSource,
+            store_id: store?.id,
+          }
+        },
+      });
+
+      if (checkoutError) throw checkoutError;
+
+      if (checkoutData?.url) {
+        window.location.href = checkoutData.url;
+      } else {
+        throw new Error('No checkout URL received');
+      }
+    } catch (error: any) {
+      console.error('Payment error:', error);
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: error.message || t('paymentFailed'),
+      });
+      setIsProcessing(false);
     }
   };
 
@@ -135,7 +251,7 @@ const Migrate = () => {
           description: t('migrateExcelReceivedDesc'),
         });
       } else {
-        // For Holvi/custom store, call the scrape function
+        // For Holvi/custom store, call the scrape function to actually import
         if (!sourceUrl.trim()) {
           throw new Error("Please enter a valid URL");
         }
@@ -144,7 +260,8 @@ const Migrate = () => {
           body: { 
             url: sourceUrl,
             source_type: selectedSource,
-            store_id: store?.id 
+            store_id: store?.id,
+            preview_only: false
           },
         });
 
@@ -159,6 +276,8 @@ const Migrate = () => {
             request_type: selectedSource,
             source_url: sourceUrl,
             status: 'completed',
+            payment_status: 'paid',
+            payment_amount: IMPORT_FEE,
           });
 
         setImportedCount(data?.products_imported || 0);
@@ -175,11 +294,67 @@ const Migrate = () => {
         title: t('error'),
         description: error.message || t('migrateFailed'),
       });
-      setStep('details');
+      setStep('preview');
     } finally {
       setIsProcessing(false);
     }
   };
+
+  // Handle success redirect from Stripe
+  useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('success') === 'true') {
+      const url = params.get('url');
+      const source = params.get('source') as MigrationSource;
+      if (url && source) {
+        setSourceUrl(decodeURIComponent(url));
+        setSelectedSource(source);
+        // Clear URL params
+        window.history.replaceState({}, '', '/migrate');
+        // Trigger import
+        setTimeout(() => {
+          handleImport();
+        }, 500);
+      }
+    }
+  });
+
+  const renderProductCard = (product: ScrapedProduct, index: number, isMasked: boolean) => (
+    <div 
+      key={index}
+      className={`relative border border-border rounded-xl overflow-hidden transition-all ${
+        isMasked ? 'opacity-40 blur-[2px]' : ''
+      }`}
+    >
+      <div className="aspect-square bg-muted">
+        {product.image_url ? (
+          <img 
+            src={product.image_url} 
+            alt={product.name}
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = '/placeholder.svg';
+            }}
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-muted">
+            <Store className="w-12 h-12 text-muted-foreground" />
+          </div>
+        )}
+      </div>
+      <div className="p-3">
+        <h4 className="font-medium text-foreground text-sm line-clamp-2">{product.name}</h4>
+        <p className="text-primary font-semibold mt-1">
+          {formatPrice(product.price)}
+        </p>
+      </div>
+      {isMasked && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Lock className="w-8 h-8 text-muted-foreground" />
+        </div>
+      )}
+    </div>
+  );
 
   const renderStepContent = () => {
     switch (step) {
@@ -311,23 +486,124 @@ const Migrate = () => {
                 <Button 
                   className="w-full" 
                   variant="hero" 
-                  onClick={handleImport}
-                  disabled={!sourceUrl.trim() || isProcessing}
+                  onClick={handlePreviewProducts}
+                  disabled={!sourceUrl.trim() || isLoadingPreview}
                 >
-                  {isProcessing ? (
+                  {isLoadingPreview ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      {t('importing')}
+                      {t('scanningProducts')}
                     </>
                   ) : (
                     <>
-                      {t('importProducts')}
+                      {t('previewProducts')}
                       <ArrowRight className="w-4 h-4 ml-2" />
                     </>
                   )}
                 </Button>
               </div>
             )}
+          </div>
+        );
+
+      case 'preview':
+        const visibleProducts = scrapedProducts.slice(0, VISIBLE_PRODUCTS);
+        const hiddenProducts = scrapedProducts.slice(VISIBLE_PRODUCTS);
+        
+        return (
+          <div className="max-w-4xl mx-auto space-y-6">
+            <Button variant="ghost" onClick={() => setStep('details')} className="mb-4">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              {t('back')}
+            </Button>
+
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 rounded-2xl bg-green-100 flex items-center justify-center mx-auto mb-4">
+                <CheckCircle2 className="w-8 h-8 text-green-600" />
+              </div>
+              <h2 className="text-2xl font-bold text-foreground mb-2">
+                {t('productsFound').replace('{count}', scrapedProducts.length.toString())}
+              </h2>
+              <p className="text-muted-foreground">{t('previewDescription')}</p>
+            </div>
+
+            {/* Visible Products */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              {visibleProducts.map((product, index) => 
+                renderProductCard(product, index, false)
+              )}
+            </div>
+
+            {/* Hidden/Masked Products */}
+            {hiddenProducts.length > 0 && (
+              <div className="relative">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                  {hiddenProducts.slice(0, 5).map((product, index) => 
+                    renderProductCard(product, index + VISIBLE_PRODUCTS, true)
+                  )}
+                </div>
+                
+                {hiddenProducts.length > 5 && (
+                  <div className="text-center py-4 text-muted-foreground">
+                    <Lock className="w-5 h-5 inline-block mr-2" />
+                    {t('andMoreProducts').replace('{count}', (hiddenProducts.length - 5).toString())}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Payment Card */}
+            <Card className="bg-gradient-to-r from-primary/5 to-primary/10 border-primary/20 mt-8">
+              <CardContent className="p-6">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div>
+                    <h3 className="font-bold text-xl text-foreground mb-1">{t('migrateImportFee')}</h3>
+                    <p className="text-sm text-muted-foreground">{t('migrateImportFeeDesc')}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-3xl font-bold text-primary">€{IMPORT_FEE}</p>
+                    <p className="text-xs text-muted-foreground">{t('oneTimePayment')}</p>
+                  </div>
+                </div>
+
+                <div className="border-t border-border/50 my-4 pt-4">
+                  <ul className="text-sm text-muted-foreground space-y-2">
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-green-500" />
+                      {t('importAllProducts').replace('{count}', scrapedProducts.length.toString())}
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-green-500" />
+                      {t('includesImages')}
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-green-500" />
+                      {t('instantImport')}
+                    </li>
+                  </ul>
+                </div>
+
+                <Button 
+                  className="w-full" 
+                  variant="hero"
+                  size="lg"
+                  onClick={handlePayAndImport}
+                  disabled={isProcessing}
+                >
+                  {isProcessing ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      {t('processing')}
+                    </>
+                  ) : (
+                    <>
+                      <CreditCard className="w-4 h-4 mr-2" />
+                      {t('payAndImport')}
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
           </div>
         );
 

@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { url, source_type, store_id } = await req.json();
+    const { url, source_type, store_id, preview_only } = await req.json();
 
     if (!url) {
       throw new Error("URL is required");
@@ -119,6 +119,19 @@ If no products are found, return an empty array: []`
     }
 
     console.log(`Extracted ${products.length} products`);
+
+    // If preview_only mode, return products without inserting
+    if (preview_only) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          preview: true,
+          products: products,
+          total_count: products.length,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     // Determine which store to add products to
     let targetStoreId = store_id;
