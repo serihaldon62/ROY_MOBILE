@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
-import { ShoppingCart, Menu, X, Plus, Minus, Trash2, ArrowRight, MessageCircle } from "lucide-react";
+import { ShoppingCart, Menu, X, Plus, Minus, Trash2, ArrowRight, MessageCircle, Star, Truck, Shield, RefreshCw, Mail, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +8,25 @@ import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
 import { LiveIndicator } from "@/components/live/LiveIndicator";
+
+interface SectionContent {
+  title?: string;
+  subtitle?: string;
+  buttonText?: string;
+  description?: string;
+  text?: string;
+  backgroundColor?: string;
+  textAlign?: string;
+  testimonialText?: string;
+  testimonialAuthor?: string;
+}
+
+interface Section {
+  id: string;
+  type: string;
+  label: string;
+  content?: SectionContent;
+}
 
 interface Store {
   id: string;
@@ -120,6 +139,30 @@ const Storefront = () => {
     fetchStoreAndProducts();
   }, [slug, isPreview]);
 
+  // Parse sections from theme_config
+  const sections = useMemo((): Section[] => {
+    if (store?.theme_config && typeof store.theme_config === 'object') {
+      const config = store.theme_config as { sections?: Section[] };
+      if (Array.isArray(config.sections) && config.sections.length > 0) {
+        return config.sections;
+      }
+    }
+    // Default sections if none configured
+    return [
+      { 
+        id: "default-hero", 
+        type: "hero", 
+        label: "Hero Banner",
+        content: {
+          title: store?.tagline || `Welcome to ${store?.name}`,
+          subtitle: store?.description || "Discover amazing products at great prices",
+          buttonText: "Shop Now"
+        }
+      },
+      { id: "default-products", type: "products", label: "Products" },
+    ];
+  }, [store]);
+
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
   const filteredProducts = selectedCategory
     ? products.filter((p) => p.category === selectedCategory)
@@ -148,6 +191,284 @@ const Storefront = () => {
   };
 
   const primaryColor = store?.primary_color || "#10B981";
+
+  // Render a section based on its type
+  const renderSection = (section: Section) => {
+    const content = section.content || {};
+    
+    switch (section.type) {
+      case "hero":
+        return (
+          <section 
+            key={section.id}
+            className="py-16 md:py-24"
+            style={{ background: `linear-gradient(135deg, ${primaryColor}15 0%, transparent 100%)` }}
+          >
+            <div className="text-center">
+              <h1 className="text-4xl md:text-5xl font-display font-bold text-foreground mb-4">
+                {content.title || store?.tagline || `Welcome to ${store?.name}`}
+              </h1>
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
+                {content.subtitle || store?.description || "Discover amazing products at great prices"}
+              </p>
+              <Button 
+                size="lg" 
+                className="text-white"
+                style={{ backgroundColor: primaryColor }}
+                onClick={() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" })}
+              >
+                {content.buttonText || "Shop Now"}
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </div>
+          </section>
+        );
+
+      case "products":
+        return (
+          <section key={section.id} id="products" className="py-16">
+            <div className="flex items-center justify-between mb-8">
+              <h2 className="text-2xl font-display font-bold text-foreground">
+                {content.title || selectedCategory || "All Products"}
+              </h2>
+              <p className="text-muted-foreground">{filteredProducts.length} products</p>
+            </div>
+            {filteredProducts.length === 0 ? (
+              <div className="text-center py-16">
+                <p className="text-muted-foreground">No products available yet.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                {filteredProducts.map((product) => (
+                  <div
+                    key={product.id}
+                    className="group bg-card rounded-xl overflow-hidden border border-border hover:shadow-lg transition-all duration-300"
+                  >
+                    <Link to={`/${slug}/product/${product.id}${isPreview ? "?preview=true" : ""}`}>
+                      <div className="aspect-square relative overflow-hidden bg-secondary">
+                        {product.images?.[0] ? (
+                          <img
+                            src={product.images[0]}
+                            alt={product.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <ShoppingCart className="w-12 h-12 text-muted-foreground" />
+                          </div>
+                        )}
+                        {product.compare_at_price && product.compare_at_price > product.price && (
+                          <span 
+                            className="absolute top-2 left-2 px-2 py-1 text-xs font-semibold rounded-full text-white"
+                            style={{ backgroundColor: primaryColor }}
+                          >
+                            Sale
+                          </span>
+                        )}
+                      </div>
+                    </Link>
+                    <div className="p-4">
+                      <Link to={`/${slug}/product/${product.id}${isPreview ? "?preview=true" : ""}`}>
+                        <h3 className="font-medium text-foreground mb-1 truncate hover:underline">{product.name}</h3>
+                      </Link>
+                      <div className="flex items-center gap-2 mb-3">
+                        <span className="font-semibold" style={{ color: primaryColor }}>
+                          ${product.price.toFixed(2)}
+                        </span>
+                        {product.compare_at_price && product.compare_at_price > product.price && (
+                          <span className="text-sm text-muted-foreground line-through">
+                            ${product.compare_at_price.toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          className="flex-1 text-white"
+                          size="sm"
+                          style={{ backgroundColor: primaryColor }}
+                          onClick={() => handleAddToCart(product)}
+                          disabled={product.inventory_quantity <= 0}
+                        >
+                          {product.inventory_quantity <= 0 ? "Out of Stock" : "Buy"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => handleEnquire(product)}
+                        >
+                          <MessageCircle className="w-4 h-4 mr-1" />
+                          Enquire
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+
+      case "text":
+        return (
+          <section key={section.id} className="py-10">
+            {content.title && (
+              <h3 className="text-xl font-display font-bold text-foreground mb-4 text-center">
+                {content.title}
+              </h3>
+            )}
+            <p className="text-muted-foreground max-w-2xl mx-auto text-center">
+              {content.description || content.text || ""}
+            </p>
+          </section>
+        );
+
+      case "announcement":
+        return (
+          <div key={section.id} className="bg-primary text-primary-foreground py-3 px-4 text-center text-sm font-medium rounded-lg my-4">
+            <Zap className="w-4 h-4 inline-block mr-2" />
+            {content.title || content.text || "🎉 Special offer!"}
+          </div>
+        );
+
+      case "testimonials":
+        return (
+          <section key={section.id} className="py-12">
+            <h3 className="text-2xl font-display font-bold text-foreground mb-8 text-center">
+              {content.title || "What Our Customers Say"}
+            </h3>
+            <div className="max-w-lg mx-auto bg-card border border-border rounded-2xl p-8 shadow-sm">
+              <div className="flex justify-center gap-1 mb-6">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <Star key={i} className="w-5 h-5 text-yellow-500 fill-yellow-500" />
+                ))}
+              </div>
+              <p className="text-lg text-muted-foreground italic mb-6 text-center">
+                "{content.testimonialText || "Amazing products and fast delivery! Will definitely order again."}"
+              </p>
+              <p className="font-medium text-foreground text-center">
+                — {content.testimonialAuthor || "Happy Customer"}
+              </p>
+            </div>
+          </section>
+        );
+
+      case "trust-badges":
+        return (
+          <section key={section.id} className="py-10 border-y border-border bg-muted/50 my-4 -mx-4 px-4">
+            <div className="flex flex-wrap justify-center gap-8 md:gap-16">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Truck className="w-6 h-6 text-primary" />
+                </div>
+                <div className="text-left">
+                  <p className="font-medium text-foreground text-sm">Free Shipping</p>
+                  <p className="text-xs text-muted-foreground">On orders $50+</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Shield className="w-6 h-6 text-primary" />
+                </div>
+                <div className="text-left">
+                  <p className="font-medium text-foreground text-sm">Secure Payment</p>
+                  <p className="text-xs text-muted-foreground">100% protected</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <RefreshCw className="w-6 h-6 text-primary" />
+                </div>
+                <div className="text-left">
+                  <p className="font-medium text-foreground text-sm">Easy Returns</p>
+                  <p className="text-xs text-muted-foreground">30-day policy</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+
+      case "newsletter":
+        return (
+          <section key={section.id} className="py-12 bg-gradient-to-r from-primary/10 to-primary/5 rounded-2xl my-4">
+            <div className="text-center">
+              <Mail className="w-10 h-10 text-primary mx-auto mb-4" />
+              <h3 className="text-2xl font-display font-bold text-foreground mb-2">
+                {content.title || "Stay Updated"}
+              </h3>
+              <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                {content.subtitle || "Subscribe for exclusive offers and updates"}
+              </p>
+              <div className="flex gap-2 max-w-md mx-auto">
+                <input
+                  type="email"
+                  placeholder="Enter your email"
+                  className="flex-1 px-4 py-2 rounded-lg border border-border bg-background text-sm"
+                />
+                <Button style={{ backgroundColor: primaryColor }} className="text-white">Subscribe</Button>
+              </div>
+            </div>
+          </section>
+        );
+
+      case "collection":
+        return (
+          <section key={section.id} className="py-8">
+            <h3 className="text-2xl font-display font-bold text-foreground mb-6 text-center">
+              {content.title || "Shop by Category"}
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {categories.length > 0 ? categories.map((cat, i) => (
+                <button
+                  key={i}
+                  onClick={() => setSelectedCategory(cat)}
+                  className="aspect-square bg-gradient-to-br from-secondary to-muted rounded-xl flex items-center justify-center hover:shadow-lg transition-shadow cursor-pointer group"
+                >
+                  <p className="font-medium text-foreground group-hover:text-primary transition-colors">{cat}</p>
+                </button>
+              )) : (
+                ["Category 1", "Category 2", "Category 3", "Category 4"].map((cat, i) => (
+                  <div
+                    key={i}
+                    className="aspect-square bg-gradient-to-br from-secondary to-muted rounded-xl flex items-center justify-center"
+                  >
+                    <p className="font-medium text-muted-foreground">{cat}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        );
+
+      case "featured":
+        return (
+          <section key={section.id} className="py-12">
+            <div className="flex flex-col md:flex-row gap-8 items-center">
+              <div className="w-full md:w-1/2 aspect-square bg-gradient-to-br from-secondary to-muted rounded-2xl flex items-center justify-center">
+                <ShoppingCart className="w-20 h-20 text-muted-foreground" />
+              </div>
+              <div className="w-full md:w-1/2 text-center md:text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-primary mb-2 block">
+                  Featured
+                </span>
+                <h3 className="text-2xl md:text-3xl font-display font-bold text-foreground mb-3">
+                  {content.title || "Featured Product"}
+                </h3>
+                <p className="text-muted-foreground mb-6">
+                  {content.description || "Product description goes here. Highlight the key features and benefits."}
+                </p>
+                <Button style={{ backgroundColor: primaryColor }} className="text-white" size="lg">
+                  {content.buttonText || "Shop Now"}
+                </Button>
+              </div>
+            </div>
+          </section>
+        );
+
+      default:
+        return null;
+    }
+  };
 
   if (loading) {
     return (
@@ -371,115 +692,12 @@ const Storefront = () => {
           )}
         </header>
 
-        {/* Hero Section */}
-        <section 
-          className="py-16 md:py-24"
-          style={{ background: `linear-gradient(135deg, ${primaryColor}15 0%, transparent 100%)` }}
-        >
-          <div className="container mx-auto px-4 text-center">
-            <h1 className="text-4xl md:text-5xl font-display font-bold text-foreground mb-4">
-              {store.tagline || `Welcome to ${store.name}`}
-            </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
-              {store.description || "Discover amazing products at great prices"}
-            </p>
-            <Button 
-              size="lg" 
-              className="text-white"
-              style={{ backgroundColor: primaryColor }}
-              onClick={() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" })}
-            >
-              Shop Now
-              <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
+        {/* Dynamic Sections from Builder */}
+        {sections.map((section) => (
+          <div key={section.id} className="container mx-auto px-4">
+            {renderSection(section)}
           </div>
-        </section>
-
-        {/* Products Grid */}
-        <section id="products" className="py-16">
-          <div className="container mx-auto px-4">
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="text-2xl font-display font-bold text-foreground">
-                {selectedCategory || "All Products"}
-              </h2>
-              <p className="text-muted-foreground">{filteredProducts.length} products</p>
-            </div>
-
-            {filteredProducts.length === 0 ? (
-              <div className="text-center py-16">
-                <p className="text-muted-foreground">No products available yet.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-                {filteredProducts.map((product) => (
-                  <div
-                    key={product.id}
-                    className="group bg-card rounded-xl overflow-hidden border border-border hover:shadow-lg transition-all duration-300"
-                  >
-                    <Link to={`/${slug}/product/${product.id}${isPreview ? "?preview=true" : ""}`}>
-                      <div className="aspect-square relative overflow-hidden bg-secondary">
-                        {product.images?.[0] ? (
-                          <img
-                            src={product.images[0]}
-                            alt={product.name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <ShoppingCart className="w-12 h-12 text-muted-foreground" />
-                          </div>
-                        )}
-                        {product.compare_at_price && product.compare_at_price > product.price && (
-                          <span 
-                            className="absolute top-2 left-2 px-2 py-1 text-xs font-semibold rounded-full text-white"
-                            style={{ backgroundColor: primaryColor }}
-                          >
-                            Sale
-                          </span>
-                        )}
-                      </div>
-                    </Link>
-                    <div className="p-4">
-                      <Link to={`/${slug}/product/${product.id}${isPreview ? "?preview=true" : ""}`}>
-                        <h3 className="font-medium text-foreground mb-1 truncate hover:underline">{product.name}</h3>
-                      </Link>
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="font-semibold" style={{ color: primaryColor }}>
-                          ${product.price.toFixed(2)}
-                        </span>
-                        {product.compare_at_price && product.compare_at_price > product.price && (
-                          <span className="text-sm text-muted-foreground line-through">
-                            ${product.compare_at_price.toFixed(2)}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex gap-2">
-                        <Button
-                          className="flex-1 text-white"
-                          size="sm"
-                          style={{ backgroundColor: primaryColor }}
-                          onClick={() => handleAddToCart(product)}
-                          disabled={product.inventory_quantity <= 0}
-                        >
-                          {product.inventory_quantity <= 0 ? "Out of Stock" : "Buy"}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => handleEnquire(product)}
-                        >
-                          <MessageCircle className="w-4 h-4 mr-1" />
-                          Enquire
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
+        ))}
 
         {/* Footer */}
         <footer className="border-t border-border py-8">
