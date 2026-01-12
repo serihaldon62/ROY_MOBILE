@@ -16,7 +16,11 @@ import {
   Zap,
   Target,
   Smile,
-  Loader2
+  Loader2,
+  Music,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -163,6 +167,181 @@ const mindfulnessTips = [
     color: "text-indigo-500"
   }
 ];
+
+// Curated Spotify playlists for focus and relaxation
+const spotifyPlaylists = [
+  {
+    id: "37i9dQZF1DX8NTLI2TtZa6",
+    title: "Deep Focus",
+    description: "Keep calm and focus with ambient and post-rock music.",
+    gradient: "from-green-500 to-emerald-600",
+    category: "Focus"
+  },
+  {
+    id: "37i9dQZF1DWZeKCadgRdKQ",
+    title: "Lo-Fi Beats",
+    description: "Beats to help you relax, study, and focus.",
+    gradient: "from-purple-500 to-indigo-600",
+    category: "Chill"
+  },
+  {
+    id: "37i9dQZF1DX4sWSpwq3LiO",
+    title: "Peaceful Piano",
+    description: "Relax and indulge with beautiful piano pieces.",
+    gradient: "from-blue-400 to-cyan-500",
+    category: "Relaxation"
+  },
+  {
+    id: "37i9dQZF1DX3Ogo9pFvBkY",
+    title: "Ambient Relaxation",
+    description: "Ambient music for relaxation and meditation.",
+    gradient: "from-teal-400 to-green-500",
+    category: "Meditation"
+  },
+  {
+    id: "37i9dQZF1DX9sIqqvKsjG8",
+    title: "Intense Studying",
+    description: "Classical music for studying and concentration.",
+    gradient: "from-orange-400 to-red-500",
+    category: "Study"
+  },
+  {
+    id: "37i9dQZF1DWU0ScTcjJBdj",
+    title: "Workday Lounge",
+    description: "Laid-back beats for the workday.",
+    gradient: "from-pink-400 to-rose-500",
+    category: "Work"
+  }
+];
+
+const SpotifySection = () => {
+  const [currentPlaylistIndex, setCurrentPlaylistIndex] = useState(0);
+  const [isEmbedLoading, setIsEmbedLoading] = useState(true);
+
+  const currentPlaylist = spotifyPlaylists[currentPlaylistIndex];
+
+  const goToPrevious = () => {
+    setIsEmbedLoading(true);
+    setCurrentPlaylistIndex((prev) => 
+      prev === 0 ? spotifyPlaylists.length - 1 : prev - 1
+    );
+  };
+
+  const goToNext = () => {
+    setIsEmbedLoading(true);
+    setCurrentPlaylistIndex((prev) => 
+      prev === spotifyPlaylists.length - 1 ? 0 : prev + 1
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+          <Music className="w-5 h-5 text-green-500" />
+          Focus Playlists
+        </h3>
+        <a 
+          href="https://open.spotify.com" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
+        >
+          Open Spotify
+          <ExternalLink className="w-3 h-3" />
+        </a>
+      </div>
+
+      {/* Playlist Cards Carousel */}
+      <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-thin">
+        {spotifyPlaylists.map((playlist, idx) => (
+          <button
+            key={playlist.id}
+            onClick={() => {
+              setIsEmbedLoading(true);
+              setCurrentPlaylistIndex(idx);
+            }}
+            className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+              idx === currentPlaylistIndex
+                ? `bg-gradient-to-r ${playlist.gradient} text-white shadow-lg`
+                : 'bg-muted text-muted-foreground hover:bg-muted/80'
+            }`}
+          >
+            {playlist.title}
+          </button>
+        ))}
+      </div>
+
+      {/* Current Playlist Display */}
+      <Card className="border-0 shadow-xl overflow-hidden">
+        <div className={`h-2 bg-gradient-to-r ${currentPlaylist.gradient}`} />
+        <CardContent className="p-0">
+          <div className="flex flex-col lg:flex-row">
+            {/* Playlist Info */}
+            <div className={`p-6 lg:w-1/3 bg-gradient-to-br ${currentPlaylist.gradient} text-white`}>
+              <Badge className="bg-white/20 text-white border-0 mb-3">
+                {currentPlaylist.category}
+              </Badge>
+              <h4 className="text-xl font-bold mb-2">{currentPlaylist.title}</h4>
+              <p className="text-white/80 text-sm mb-4">{currentPlaylist.description}</p>
+              
+              {/* Navigation */}
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white"
+                  onClick={goToPrevious}
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </Button>
+                <span className="text-sm text-white/70">
+                  {currentPlaylistIndex + 1} / {spotifyPlaylists.length}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white"
+                  onClick={goToNext}
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Spotify Embed */}
+            <div className="lg:w-2/3 relative min-h-[352px] bg-muted">
+              {isEmbedLoading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-muted z-10">
+                  <div className="flex flex-col items-center gap-2">
+                    <Loader2 className="w-8 h-8 animate-spin text-green-500" />
+                    <span className="text-sm text-muted-foreground">Loading playlist...</span>
+                  </div>
+                </div>
+              )}
+              <iframe
+                src={`https://open.spotify.com/embed/playlist/${currentPlaylist.id}?utm_source=generator&theme=0`}
+                width="100%"
+                height="352"
+                frameBorder="0"
+                allowFullScreen
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy"
+                onLoad={() => setIsEmbedLoading(false)}
+                className="w-full"
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Swipe hint on mobile */}
+      <p className="text-center text-xs text-muted-foreground lg:hidden">
+        Tap playlist names above to switch • Swipe within player to browse tracks
+      </p>
+    </div>
+  );
+};
 
 const motivationalQuotes = [
   {
@@ -646,8 +825,12 @@ export default function MentalWellBeing() {
         </motion.div>
 
         {/* Main Content Tabs */}
-        <Tabs defaultValue="meditation" className="space-y-6">
-          <TabsList className="bg-muted/50 p-1">
+        <Tabs defaultValue="spotify" className="space-y-6">
+          <TabsList className="bg-muted/50 p-1 flex-wrap">
+            <TabsTrigger value="spotify" className="gap-2">
+              <Music className="w-4 h-4" />
+              Focus Music
+            </TabsTrigger>
             <TabsTrigger value="meditation" className="gap-2">
               <Sparkles className="w-4 h-4" />
               Meditation
@@ -661,6 +844,16 @@ export default function MentalWellBeing() {
               Mindfulness Tips
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="spotify">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2 }}
+            >
+              <SpotifySection />
+            </motion.div>
+          </TabsContent>
 
           <TabsContent value="meditation">
             <motion.div
