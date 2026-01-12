@@ -164,6 +164,204 @@ const mindfulnessTips = [
   }
 ];
 
+const motivationalQuotes = [
+  {
+    quote: "The only way to do great work is to love what you do.",
+    author: "Steve Jobs",
+    gradient: "from-amber-400 to-orange-500"
+  },
+  {
+    quote: "Believe you can and you're halfway there.",
+    author: "Theodore Roosevelt",
+    gradient: "from-emerald-400 to-teal-500"
+  },
+  {
+    quote: "Success is not final, failure is not fatal: it is the courage to continue that counts.",
+    author: "Winston Churchill",
+    gradient: "from-blue-400 to-indigo-500"
+  },
+  {
+    quote: "The mind is everything. What you think, you become.",
+    author: "Buddha",
+    gradient: "from-purple-400 to-pink-500"
+  },
+  {
+    quote: "Your limitation—it's only your imagination.",
+    author: "Unknown",
+    gradient: "from-rose-400 to-red-500"
+  },
+  {
+    quote: "The best time to plant a tree was 20 years ago. The second best time is now.",
+    author: "Chinese Proverb",
+    gradient: "from-green-400 to-emerald-500"
+  },
+  {
+    quote: "Don't watch the clock; do what it does. Keep going.",
+    author: "Sam Levenson",
+    gradient: "from-cyan-400 to-blue-500"
+  },
+  {
+    quote: "Everything you've ever wanted is on the other side of fear.",
+    author: "George Addair",
+    gradient: "from-violet-400 to-purple-500"
+  },
+  {
+    quote: "The only limit to our realization of tomorrow is our doubts of today.",
+    author: "Franklin D. Roosevelt",
+    gradient: "from-fuchsia-400 to-pink-500"
+  },
+  {
+    quote: "In the middle of difficulty lies opportunity.",
+    author: "Albert Einstein",
+    gradient: "from-yellow-400 to-amber-500"
+  }
+];
+
+const MotivationalFlashcards = () => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [direction, setDirection] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const swipeConfidenceThreshold = 10000;
+  const swipePower = (offset: number, velocity: number) => {
+    return Math.abs(offset) * velocity;
+  };
+
+  const paginate = (newDirection: number) => {
+    setDirection(newDirection);
+    setCurrentIndex((prev) => {
+      let next = prev + newDirection;
+      if (next < 0) next = motivationalQuotes.length - 1;
+      if (next >= motivationalQuotes.length) next = 0;
+      return next;
+    });
+  };
+
+  const variants = {
+    enter: (direction: number) => ({
+      x: direction > 0 ? 300 : -300,
+      opacity: 0,
+      scale: 0.8,
+      rotateY: direction > 0 ? 45 : -45,
+    }),
+    center: {
+      zIndex: 1,
+      x: 0,
+      opacity: 1,
+      scale: 1,
+      rotateY: 0,
+    },
+    exit: (direction: number) => ({
+      zIndex: 0,
+      x: direction < 0 ? 300 : -300,
+      opacity: 0,
+      scale: 0.8,
+      rotateY: direction < 0 ? 45 : -45,
+    }),
+  };
+
+  const currentQuote = motivationalQuotes[currentIndex];
+
+  return (
+    <div className="relative">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+          <Star className="w-5 h-5 text-amber-500" />
+          Daily Inspiration
+        </h3>
+        <div className="flex items-center gap-1">
+          {motivationalQuotes.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => {
+                setDirection(idx > currentIndex ? 1 : -1);
+                setCurrentIndex(idx);
+              }}
+              className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                idx === currentIndex 
+                  ? 'bg-primary w-6' 
+                  : 'bg-muted-foreground/30 hover:bg-muted-foreground/50'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="relative h-[200px] overflow-hidden rounded-2xl perspective-1000">
+        <AnimatePresence initial={false} custom={direction} mode="popLayout">
+          <motion.div
+            key={currentIndex}
+            custom={direction}
+            variants={variants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{
+              x: { type: "spring", stiffness: 300, damping: 30 },
+              opacity: { duration: 0.2 },
+              scale: { duration: 0.2 },
+            }}
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={1}
+            onDragStart={() => setIsDragging(true)}
+            onDragEnd={(e, { offset, velocity }) => {
+              setIsDragging(false);
+              const swipe = swipePower(offset.x, velocity.x);
+
+              if (swipe < -swipeConfidenceThreshold) {
+                paginate(1);
+              } else if (swipe > swipeConfidenceThreshold) {
+                paginate(-1);
+              }
+            }}
+            className={`absolute inset-0 cursor-grab active:cursor-grabbing bg-gradient-to-br ${currentQuote.gradient} rounded-2xl p-6 flex flex-col justify-center items-center text-center shadow-xl`}
+          >
+            <div className="absolute inset-0 bg-black/10 rounded-2xl" />
+            <div className="relative z-10">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+              >
+                <p className="text-xl md:text-2xl font-medium text-white mb-4 leading-relaxed">
+                  "{currentQuote.quote}"
+                </p>
+                <p className="text-white/80 text-sm font-medium">
+                  — {currentQuote.author}
+                </p>
+              </motion.div>
+            </div>
+            
+            {/* Swipe hints */}
+            <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 text-white/50 text-xs">
+              <span>← Swipe to navigate →</span>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Navigation arrows */}
+        <button
+          onClick={() => paginate(-1)}
+          className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/30 transition-colors"
+        >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <button
+          onClick={() => paginate(1)}
+          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/30 transition-colors"
+        >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const MeditationCard = ({ track, isPlaying, isLoading, onPlay }: { 
   track: typeof meditationTracks[0]; 
   isPlaying: boolean;
@@ -531,22 +729,14 @@ export default function MentalWellBeing() {
           </TabsContent>
         </Tabs>
 
-        {/* Daily Quote */}
+        {/* Motivational Flashcards */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
           className="mt-8"
         >
-          <Card className="border-0 shadow-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30">
-            <CardContent className="p-6 text-center">
-              <Star className="w-8 h-8 text-amber-500 mx-auto mb-3" />
-              <blockquote className="text-lg font-medium text-foreground italic mb-2">
-                "The mind is everything. What you think, you become."
-              </blockquote>
-              <cite className="text-muted-foreground text-sm">— Buddha</cite>
-            </CardContent>
-          </Card>
+          <MotivationalFlashcards />
         </motion.div>
       </main>
     </div>
