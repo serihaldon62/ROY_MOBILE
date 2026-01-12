@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CreditCard, Lock, ShoppingBag, Loader2 } from "lucide-react";
+import { ArrowLeft, CreditCard, Lock, ShoppingBag, Loader2, Plus, Minus, Trash2, ChevronDown, ChevronUp, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
@@ -28,6 +29,14 @@ interface UserSettings {
   preferred_payment_gateway: string | null;
 }
 
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+  images: string[] | null;
+  inventory_quantity: number;
+}
+
 const Checkout = () => {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams] = useSearchParams();
@@ -38,15 +47,21 @@ const Checkout = () => {
   const [submitting, setSubmitting] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"stripe" | "cod">("stripe");
   const [affiliateData, setAffiliateData] = useState<{ affiliateId: string | null; linkId: string | null }>({ affiliateId: null, linkId: null });
+  const [moreProducts, setMoreProducts] = useState<Product[]>([]);
+  const [showMoreProducts, setShowMoreProducts] = useState(false);
   
   // Select stable state references to avoid infinite re-renders
   const storeSlug = slug || "";
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
+  const addItem = useCartStore((s) => s.addItem);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
 
   // Derive cart values from stable state
   const cartItems = items[storeSlug] || [];
   const cartTotal = cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
+  const cartItemIds = cartItems.map(item => item.id);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -109,6 +124,18 @@ const Checkout = () => {
         } else if (storeData.cod_enabled) {
           setPaymentMethod("cod");
         }
+
+        // Fetch more products for "Add More" section
+        const { data: productsData } = await supabase
+          .from("products")
+          .select("id, name, price, images, inventory_quantity")
+          .eq("store_id", storeData.id)
+          .eq("is_active", true)
+          .limit(8);
+
+        if (productsData) {
+          setMoreProducts(productsData);
+        }
       }
 
       setLoading(false);
@@ -117,9 +144,31 @@ const Checkout = () => {
     fetchStore();
   }, [slug]);
 
+  // Filter out products already in cart for "Add More" section
+  const suggestedProducts = moreProducts.filter(p => !cartItemIds.includes(p.id));
+
   // Platform payments OR merchant's own Stripe
   const hasStripe = store?.use_platform_payments || (userSettings?.stripe_publishable_key && userSettings?.stripe_secret_key);
   const hasCOD = store?.cod_enabled;
+
+  const handleQuantityChange = (itemId: string, newQuantity: number) => {
+    if (newQuantity <= 0) {
+      removeItem(storeSlug, itemId);
+      toast.success("Item removed from cart");
+    } else {
+      updateQuantity(storeSlug, itemId, newQuantity);
+    }
+  };
+
+  const handleAddProduct = (product: Product) => {
+    addItem(storeSlug, {
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.images?.[0],
+    });
+    toast.success(`${product.name} added to cart`);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -304,7 +353,7 @@ const Checkout = () => {
         <meta name="robots" content="noindex" />
       </Helmet>
 
-      <div className="min-h-screen bg-muted pb-24 md:pb-8">
+      <div className="min-h-screen bg-muted pb-32 md:pb-8">
         {/* Mobile-optimized Header with Store Name */}
         <header 
           className="bg-background border-b border-border sticky top-0 z-50"
@@ -332,13 +381,165 @@ const Checkout = () => {
                 </div>
               </div>
             </div>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              asChild 
+              className="hidden sm:flex gap-2"
+            >
+              <Link to={`/${slug}`}>
+                <ShoppingCart className="w-4 h-4" />
+                Add More
+              </Link>
+            </Button>
           </div>
         </header>
 
         <main className="container mx-auto px-4 py-6 md:py-8">
           <div className="grid lg:grid-cols-2 gap-8">
-            {/* Checkout Form */}
+            {/* Left Column - Order Summary & Form */}
             <div className="space-y-6">
+              {/* Editable Cart Items */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-lg">Your Cart ({cartItems.length})</CardTitle>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      asChild 
+                      className="text-sm sm:hidden"
+                      style={{ color: primaryColor }}
+                    >
+                      <Link to={`/${slug}`}>+ Add More</Link>
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {cartItems.map((item) => (
+                    <div key={item.id} className="flex gap-3 p-3 bg-secondary/30 rounded-lg">
+                      {item.image && (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="w-16 h-16 object-cover rounded-md flex-shrink-0"
+                        />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-medium text-sm truncate">{item.name}</h4>
+                        <p className="text-sm font-semibold mt-1" style={{ color: primaryColor }}>
+                          ${item.price.toFixed(2)}
+                        </p>
+                        {/* Quantity Controls */}
+                        <div className="flex items-center gap-2 mt-2">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
+                          >
+                            {item.quantity === 1 ? (
+                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                            ) : (
+                              <Minus className="h-3.5 w-3.5" />
+                            )}
+                          </Button>
+                          <span className="w-8 text-center font-medium">{item.quantity}</span>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold">${(item.price * item.quantity).toFixed(2)}</p>
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Quick Add More Products - Collapsible */}
+                  {suggestedProducts.length > 0 && (
+                    <Collapsible open={showMoreProducts} onOpenChange={setShowMoreProducts}>
+                      <CollapsibleTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          className="w-full justify-between mt-2 hover:bg-secondary/50"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Plus className="w-4 h-4" />
+                            Add more products
+                          </span>
+                          {showMoreProducts ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="space-y-2 pt-3">
+                        <div className="grid grid-cols-2 gap-2">
+                          {suggestedProducts.slice(0, 4).map((product) => (
+                            <div 
+                              key={product.id} 
+                              className="flex items-center gap-2 p-2 border rounded-lg hover:bg-secondary/30 transition-colors"
+                            >
+                              {product.images?.[0] && (
+                                <img
+                                  src={product.images[0]}
+                                  alt={product.name}
+                                  className="w-10 h-10 object-cover rounded"
+                                />
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-medium truncate">{product.name}</p>
+                                <p className="text-xs text-muted-foreground">${product.price.toFixed(2)}</p>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 shrink-0"
+                                onClick={() => handleAddProduct(product)}
+                                style={{ color: primaryColor }}
+                              >
+                                <Plus className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                        {suggestedProducts.length > 4 && (
+                          <Button 
+                            variant="link" 
+                            size="sm" 
+                            asChild 
+                            className="w-full"
+                            style={{ color: primaryColor }}
+                          >
+                            <Link to={`/${slug}`}>View all products →</Link>
+                          </Button>
+                        )}
+                      </CollapsibleContent>
+                    </Collapsible>
+                  )}
+
+                  {/* Cart Total Summary */}
+                  <div className="border-t border-border pt-3 mt-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Subtotal</span>
+                      <span>${cartTotal.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm mt-1">
+                      <span className="text-muted-foreground">Shipping</span>
+                      <span className="text-green-600">Free</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Shipping Information */}
               <Card>
                 <CardHeader>
                   <CardTitle>Shipping Information</CardTitle>
@@ -415,9 +616,12 @@ const Checkout = () => {
                   </form>
                 </CardContent>
               </Card>
+            </div>
 
+            {/* Right Column - Payment */}
+            <div className="space-y-6">
               {/* Payment Method */}
-              <Card>
+              <Card className="lg:sticky lg:top-24">
                 <CardHeader>
                   <CardTitle>Payment Method</CardTitle>
                 </CardHeader>
@@ -464,6 +668,22 @@ const Checkout = () => {
                     )}
                   </RadioGroup>
 
+                  {/* Order Total - Desktop */}
+                  <div className="border-t border-border pt-4 mt-4 space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Subtotal ({cartItems.length} items)</span>
+                      <span>${cartTotal.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Shipping</span>
+                      <span className="text-green-600">Free</span>
+                    </div>
+                    <div className="flex justify-between font-semibold text-lg pt-2 border-t border-border">
+                      <span>Total</span>
+                      <span>${cartTotal.toFixed(2)}</span>
+                    </div>
+                  </div>
+
                   {/* Desktop button - hidden on mobile */}
                   <div className="pt-6 hidden md:block">
                     <Button
@@ -489,48 +709,6 @@ const Checkout = () => {
                 </CardContent>
               </Card>
             </div>
-
-            {/* Order Summary */}
-            <div>
-              <Card className="sticky top-24">
-                <CardHeader>
-                  <CardTitle>Order Summary</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {cartItems.map((item) => (
-                    <div key={item.id} className="flex gap-4">
-                      {item.image && (
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="w-16 h-16 object-cover rounded-md"
-                        />
-                      )}
-                      <div className="flex-1">
-                        <h4 className="font-medium text-sm">{item.name}</h4>
-                        <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
-                      </div>
-                      <p className="font-medium">${(item.price * item.quantity).toFixed(2)}</p>
-                    </div>
-                  ))}
-
-                  <div className="border-t border-border pt-4 space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Subtotal</span>
-                      <span>${cartTotal.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Shipping</span>
-                      <span className="text-green-600">Free</span>
-                    </div>
-                    <div className="flex justify-between font-semibold text-lg pt-2 border-t border-border">
-                      <span>Total</span>
-                      <span>${cartTotal.toFixed(2)}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
           </div>
         </main>
 
@@ -540,8 +718,18 @@ const Checkout = () => {
           style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
         >
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-muted-foreground">Total</span>
-            <span className="font-semibold text-lg">${cartTotal.toFixed(2)}</span>
+            <div>
+              <span className="text-xs text-muted-foreground">{cartItems.length} items</span>
+              <span className="font-semibold text-lg ml-2">${cartTotal.toFixed(2)}</span>
+            </div>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              asChild
+              className="text-xs"
+            >
+              <Link to={`/${slug}`}>+ Add More</Link>
+            </Button>
           </div>
           <Button
             type="submit"
