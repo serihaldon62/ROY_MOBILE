@@ -41,6 +41,9 @@ interface Transaction {
   created_at: string;
 }
 
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
+
 const Wallet = () => {
   const { store, loading, onboardingPercentage } = useStoreData();
   const { t } = useLanguage();
@@ -181,6 +184,11 @@ const Wallet = () => {
     );
   }
 
+  const { isRefreshing, pullProgress, containerRef, pullIndicatorStyle } = usePullToRefresh({
+    onRefresh: refetch,
+    disabled: loading || walletLoading,
+  });
+
   return (
     <div className="min-h-screen bg-background flex">
       <DashboardSidebar 
@@ -191,15 +199,21 @@ const Wallet = () => {
         store={store}
       />
 
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 overflow-auto relative" ref={containerRef as React.RefObject<HTMLElement>}>
+        <PullToRefreshIndicator 
+          isRefreshing={isRefreshing} 
+          pullProgress={pullProgress} 
+          style={pullIndicatorStyle} 
+        />
+        
         {/* Header */}
-        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-4 md:px-8 py-4">
+        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-4 md:px-8 py-3 md:py-4">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="font-display text-xl md:text-2xl font-bold text-foreground">{t('wallet')}</h1>
-              <p className="text-sm text-muted-foreground">Manage your rewards and earnings</p>
+              <p className="text-xs md:text-sm text-muted-foreground">Manage your rewards and earnings</p>
             </div>
-            <LanguageSelector variant="outline" showLabel />
+            <LanguageSelector variant="outline" />
           </div>
         </header>
 

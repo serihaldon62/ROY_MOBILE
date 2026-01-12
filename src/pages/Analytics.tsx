@@ -34,6 +34,9 @@ interface ChartData {
   orders: number;
 }
 
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
+
 const Analytics = () => {
   const { store, loading, onboardingPercentage, hasStore } = useStoreData();
   const [timeRange, setTimeRange] = useState("30d");
@@ -166,6 +169,11 @@ const Analytics = () => {
     );
   }
 
+  const { isRefreshing, pullProgress, containerRef, pullIndicatorStyle } = usePullToRefresh({
+    onRefresh: fetchAnalytics,
+    disabled: loadingData,
+  });
+
   return (
     <div className="min-h-screen bg-background flex">
       <DashboardSidebar 
@@ -175,19 +183,25 @@ const Analytics = () => {
         storeSlug={store?.slug}
       />
 
-      <main className="flex-1 overflow-auto">
-        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-8 py-4">
-          <div className="flex items-center justify-between">
+      <main className="flex-1 overflow-auto relative" ref={containerRef as React.RefObject<HTMLElement>}>
+        <PullToRefreshIndicator 
+          isRefreshing={isRefreshing} 
+          pullProgress={pullProgress} 
+          style={pullIndicatorStyle} 
+        />
+        
+        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-4 md:px-8 py-3 md:py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 className="font-display text-2xl font-bold text-foreground">Analytics</h1>
-              <p className="text-sm text-muted-foreground">
-                {store?.name || "Your store"} performance overview
+              <h1 className="font-display text-xl md:text-2xl font-bold text-foreground">Analytics</h1>
+              <p className="text-xs md:text-sm text-muted-foreground">
+                {store?.name || "Your store"} performance
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <Select value={timeRange} onValueChange={setTimeRange}>
-                <SelectTrigger className="w-[140px]">
-                  <Calendar className="w-4 h-4 mr-2" />
+                <SelectTrigger className="w-[130px] md:w-[140px] min-h-[44px] md:min-h-0">
+                  <Calendar className="w-4 h-4 mr-1 md:mr-2" />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -200,7 +214,7 @@ const Analytics = () => {
           </div>
         </header>
 
-        <div className="p-8">
+        <div className="p-4 md:p-8">
           {!hasStore ? (
             <Card className="max-w-lg mx-auto mt-12">
               <CardHeader className="text-center">
@@ -218,63 +232,66 @@ const Analytics = () => {
           ) : (
             <>
               {/* Stats Grid */}
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-6 md:mb-8">
                 {stats.map((stat) => (
                   <Card key={stat.label} className="hover:shadow-card transition-shadow">
-                    <CardContent className="p-6">
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                          <stat.icon className="w-5 h-5 text-primary" />
+                    <CardContent className="p-3 md:p-6">
+                      <div className="flex items-start justify-between mb-2 md:mb-4">
+                        <div className="w-8 h-8 md:w-10 md:h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                          <stat.icon className="w-4 h-4 md:w-5 md:h-5 text-primary" />
                         </div>
-                        <div className={`flex items-center gap-1 text-sm font-medium ${
+                        <div className={`flex items-center gap-0.5 md:gap-1 text-xs md:text-sm font-medium ${
                           stat.trend === "up" ? "text-primary" : "text-destructive"
                         }`}>
                           {stat.trend === "up" ? (
-                            <TrendingUp className="w-4 h-4" />
+                            <TrendingUp className="w-3 h-3 md:w-4 md:h-4" />
                           ) : (
-                            <TrendingDown className="w-4 h-4" />
+                            <TrendingDown className="w-3 h-3 md:w-4 md:h-4" />
                           )}
                           {stat.change}
                         </div>
                       </div>
-                      <p className="font-display text-2xl font-bold text-foreground mb-1">
+                      <p className="font-display text-lg md:text-2xl font-bold text-foreground mb-0.5 md:mb-1">
                         {loadingData ? "..." : stat.value}
                       </p>
-                      <p className="text-sm text-muted-foreground">{stat.label}</p>
+                      <p className="text-xs md:text-sm text-muted-foreground truncate">{stat.label}</p>
                     </CardContent>
                   </Card>
                 ))}
               </div>
 
               {/* Charts */}
-              <div className="grid lg:grid-cols-2 gap-8">
+              <div className="grid lg:grid-cols-2 gap-4 md:gap-8">
                 {/* Revenue Chart */}
                 <Card>
-                  <CardHeader>
-                    <CardTitle>Revenue Over Time</CardTitle>
-                    <CardDescription>
-                      Track your store's revenue performance
+                  <CardHeader className="p-4 md:p-6">
+                    <CardTitle className="text-base md:text-lg">Revenue Over Time</CardTitle>
+                    <CardDescription className="text-xs md:text-sm">
+                      Track your store's revenue
                     </CardDescription>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-2 md:p-6 pt-0">
                     {chartData.length > 0 ? (
-                      <ResponsiveContainer width="100%" height={300}>
+                      <ResponsiveContainer width="100%" height={250}>
                         <LineChart data={chartData}>
                           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                           <XAxis 
                             dataKey="name" 
-                            tick={{ fontSize: 12 }} 
+                            tick={{ fontSize: 10 }} 
                             className="text-muted-foreground"
+                            interval="preserveStartEnd"
                           />
                           <YAxis 
-                            tick={{ fontSize: 12 }} 
+                            tick={{ fontSize: 10 }} 
                             className="text-muted-foreground"
+                            width={40}
                           />
                           <Tooltip 
                             contentStyle={{ 
                               backgroundColor: 'hsl(var(--card))',
                               border: '1px solid hsl(var(--border))',
-                              borderRadius: '8px'
+                              borderRadius: '8px',
+                              fontSize: '12px'
                             }}
                           />
                           <Line 
@@ -282,13 +299,13 @@ const Analytics = () => {
                             dataKey="revenue" 
                             stroke="hsl(var(--primary))" 
                             strokeWidth={2}
-                            dot={{ fill: 'hsl(var(--primary))' }}
+                            dot={{ fill: 'hsl(var(--primary))', r: 3 }}
                           />
                         </LineChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                        No data available for the selected period
+                      <div className="h-[250px] flex items-center justify-center text-muted-foreground text-sm">
+                        No data available
                       </div>
                     )}
                   </CardContent>
@@ -296,31 +313,34 @@ const Analytics = () => {
 
                 {/* Orders Chart */}
                 <Card>
-                  <CardHeader>
-                    <CardTitle>Orders Over Time</CardTitle>
-                    <CardDescription>
+                  <CardHeader className="p-4 md:p-6">
+                    <CardTitle className="text-base md:text-lg">Orders Over Time</CardTitle>
+                    <CardDescription className="text-xs md:text-sm">
                       Number of orders received
                     </CardDescription>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-2 md:p-6 pt-0">
                     {chartData.length > 0 ? (
-                      <ResponsiveContainer width="100%" height={300}>
+                      <ResponsiveContainer width="100%" height={250}>
                         <BarChart data={chartData}>
                           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                           <XAxis 
                             dataKey="name" 
-                            tick={{ fontSize: 12 }} 
+                            tick={{ fontSize: 10 }} 
                             className="text-muted-foreground"
+                            interval="preserveStartEnd"
                           />
                           <YAxis 
-                            tick={{ fontSize: 12 }} 
+                            tick={{ fontSize: 10 }} 
                             className="text-muted-foreground"
+                            width={30}
                           />
                           <Tooltip 
                             contentStyle={{ 
                               backgroundColor: 'hsl(var(--card))',
                               border: '1px solid hsl(var(--border))',
-                              borderRadius: '8px'
+                              borderRadius: '8px',
+                              fontSize: '12px'
                             }}
                           />
                           <Bar 
@@ -331,8 +351,8 @@ const Analytics = () => {
                         </BarChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                        No data available for the selected period
+                      <div className="h-[250px] flex items-center justify-center text-muted-foreground text-sm">
+                        No data available
                       </div>
                     )}
                   </CardContent>
