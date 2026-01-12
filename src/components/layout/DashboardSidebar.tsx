@@ -12,7 +12,8 @@ import {
   BookOpen,
   Users,
   Video,
-  Wallet
+  Wallet,
+  ArrowRightLeft
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -38,7 +39,7 @@ interface DashboardSidebarProps {
   } | null;
 }
 
-type TranslationKeyType = 'dashboardTitle' | 'storeBuilder' | 'productsNav' | 'storeReels' | 'ordersNav' | 'findLeads' | 'ledgerNav' | 'analyticsNav' | 'whatsappNav' | 'settingsNav' | 'wallet';
+type TranslationKeyType = 'dashboardTitle' | 'storeBuilder' | 'productsNav' | 'storeReels' | 'ordersNav' | 'findLeads' | 'ledgerNav' | 'analyticsNav' | 'whatsappNav' | 'settingsNav' | 'wallet' | 'migrate';
 
 const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] = [
   { icon: LayoutDashboard, labelKey: "dashboardTitle", href: "/dashboard" },
@@ -47,6 +48,7 @@ const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] 
   { icon: Video, labelKey: "storeReels", href: "/store-reels" },
   { icon: ShoppingCart, labelKey: "ordersNav", href: "/orders" },
   { icon: Wallet, labelKey: "wallet", href: "/wallet" },
+  { icon: ArrowRightLeft, labelKey: "migrate", href: "/migrate" },
   { icon: Users, labelKey: "findLeads", href: "/leads" },
   { icon: BookOpen, labelKey: "ledgerNav", href: "/ledger" },
   { icon: BarChart3, labelKey: "analyticsNav", href: "/analytics" },

@@ -473,6 +473,62 @@ export type Database = {
           },
         ]
       }
+      migration_requests: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          file_name: string | null
+          file_url: string | null
+          id: string
+          payment_amount: number | null
+          payment_status: string | null
+          request_type: string
+          source_url: string | null
+          status: string
+          store_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          payment_amount?: number | null
+          payment_status?: string | null
+          request_type: string
+          source_url?: string | null
+          status?: string
+          store_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          payment_amount?: number | null
+          payment_status?: string | null
+          request_type?: string
+          source_url?: string | null
+          status?: string
+          store_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "migration_requests_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           affiliate_id: string | null
