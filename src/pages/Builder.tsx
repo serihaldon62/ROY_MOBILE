@@ -6,14 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
-  ArrowLeft,
   Eye,
   Save,
   GripVertical,
   ChevronDown,
   ChevronUp,
   Trash2,
-  ExternalLink,
   Store,
   Image,
   ShoppingBag,
@@ -24,7 +22,10 @@ import {
   Type,
   Megaphone,
   LayoutGrid,
+  Menu,
 } from "lucide-react";
+import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -275,40 +276,51 @@ const Builder = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card border-b border-border px-4 py-3">
-        <div className="flex items-center justify-between max-w-2xl mx-auto">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" asChild>
-              <Link to="/dashboard">
-                <ArrowLeft className="w-5 h-5" />
-              </Link>
-            </Button>
-            <div>
-              <h1 className="font-semibold text-foreground">{store.name}</h1>
-              <p className="text-xs text-muted-foreground">Edit Storefront</p>
+    <div className="min-h-screen bg-background flex w-full">
+      {/* Desktop Sidebar */}
+      <DashboardSidebar />
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-h-screen">
+        {/* Header */}
+        <header className="sticky top-0 z-50 bg-card border-b border-border px-4 py-3">
+          <div className="flex items-center justify-between max-w-2xl mx-auto lg:mx-0 lg:max-w-none lg:px-4">
+            <div className="flex items-center gap-3">
+              {/* Mobile Menu Trigger */}
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" className="lg:hidden">
+                    <Menu className="w-5 h-5" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="p-0 w-64">
+                  <DashboardSidebar />
+                </SheetContent>
+              </Sheet>
+              <div>
+                <h1 className="font-semibold text-foreground">{store.name}</h1>
+                <p className="text-xs text-muted-foreground">Edit Storefront</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {storePreviewUrl && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link to={storePreviewUrl}>
+                    <Eye className="w-4 h-4 mr-1" />
+                    Preview
+                  </Link>
+                </Button>
+              )}
+              <Button size="sm" onClick={handleSave} disabled={saving}>
+                <Save className="w-4 h-4 mr-1" />
+                {saving ? "Saving..." : "Save"}
+              </Button>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {storePreviewUrl && (
-              <Button variant="outline" size="sm" asChild>
-                <Link to={storePreviewUrl}>
-                  <Eye className="w-4 h-4 mr-1" />
-                  Preview
-                </Link>
-              </Button>
-            )}
-            <Button size="sm" onClick={handleSave} disabled={saving}>
-              <Save className="w-4 h-4 mr-1" />
-              {saving ? "Saving..." : "Save"}
-            </Button>
-          </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Content */}
-      <main className="max-w-2xl mx-auto p-4 space-y-3 pb-24">
+        {/* Content */}
+        <main className="max-w-2xl mx-auto lg:mx-0 lg:max-w-3xl p-4 space-y-3 pb-24 flex-1">
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
             Tap to edit, use arrows to reorder sections.
@@ -525,11 +537,12 @@ const Builder = () => {
               className="flex items-center justify-between text-primary hover:underline"
             >
               <span className="font-medium">View your store</span>
-              <ExternalLink className="w-4 h-4" />
+              <Eye className="w-4 h-4" />
             </Link>
           </Card>
         )}
-      </main>
+        </main>
+      </div>
     </div>
   );
 };
