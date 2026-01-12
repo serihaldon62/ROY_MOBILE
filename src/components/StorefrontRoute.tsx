@@ -24,6 +24,7 @@ const RESERVED_ROUTES = [
   'demo-store',
   'migrate',
   'wallet',
+  'ai-helper',
   'api',
   'admin',
   'login',
