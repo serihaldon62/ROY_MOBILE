@@ -21,7 +21,8 @@ import {
   Loader2,
   Tag,
   Package,
-  X
+  X,
+  RefreshCw
 } from "lucide-react";
 import { toast } from "sonner";
 import { useStoreData } from "@/hooks/useStoreData";
@@ -37,6 +38,14 @@ interface Reel {
   is_active: boolean;
   created_at: string;
   product_ids: string[] | null;
+  moderation_status: string | null;
+  quality_score: number | null;
+  safety_score: number | null;
+  positivity_score: number | null;
+  overall_score: number | null;
+  moderation_notes: string | null;
+  rejection_reason: string | null;
+  moderated_at: string | null;
 }
 
 interface Product {
@@ -151,7 +160,7 @@ export default function StoreReels() {
         .getPublicUrl(fileName);
 
       // Create reel record with product tags
-      const { error: insertError } = await supabase
+      const { data: insertData, error: insertError } = await supabase
         .from("store_reels")
         .insert({
           store_id: store.id,
@@ -159,11 +168,20 @@ export default function StoreReels() {
           description: description || null,
           video_url: urlData.publicUrl,
           product_ids: selectedProductIds.length > 0 ? selectedProductIds : null,
-        });
+          moderation_status: 'pending',
+        })
+        .select()
+        .single();
 
       if (insertError) throw insertError;
 
-      toast.success("Reel uploaded successfully!");
+      toast.success("Reel uploaded! AI moderation in progress...");
+      
+      // Trigger AI moderation
+      if (insertData) {
+        triggerModeration(insertData.id, urlData.publicUrl, title, description);
+      }
+      
       setTitle("");
       setDescription("");
       setSelectedFile(null);
@@ -177,6 +195,52 @@ export default function StoreReels() {
       toast.error("Failed to upload reel");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const triggerModeration = async (reelId: string, videoUrl: string, reelTitle: string | null, reelDescription: string | null) => {
+    try {
+      const { data, error } = await supabase.functions.invoke('moderate-reel', {
+        body: {
+          reel_id: reelId,
+          video_url: videoUrl,
+          title: reelTitle,
+          description: reelDescription
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.result?.moderation_status === 'approved') {
+        toast.success("Reel approved! It's now visible in Shopping Reels.");
+      } else if (data?.result?.moderation_status === 'rejected') {
+        toast.error(`Reel not approved: ${data.result.rejection_reason || 'Content guidelines not met'}`);
+      } else {
+        toast.info("Reel under review. We'll notify you once moderation is complete.");
+      }
+      
+      fetchReels();
+    } catch (error) {
+      console.error("Moderation error:", error);
+      // Don't show error toast - moderation can be retried
+    }
+  };
+
+  const retryModeration = async (reel: Reel) => {
+    toast.info("Re-submitting for moderation...");
+    await triggerModeration(reel.id, reel.video_url, reel.title, reel.description);
+  };
+
+  const getModerationBadge = (status: string | null) => {
+    switch (status) {
+      case 'approved':
+        return <Badge className="bg-green-500 text-white">Approved</Badge>;
+      case 'rejected':
+        return <Badge variant="destructive">Rejected</Badge>;
+      case 'under_review':
+        return <Badge variant="secondary">Under Review</Badge>;
+      default:
+        return <Badge variant="outline">Pending</Badge>;
     }
   };
 
@@ -466,9 +530,57 @@ export default function StoreReels() {
                       )}
                     </div>
                     <CardContent className="p-3">
-                      <p className="font-medium text-sm truncate">
-                        {reel.title || "Untitled Reel"}
-                      </p>
+                      <div className="flex items-center justify-between mb-1">
+                        <p className="font-medium text-sm truncate flex-1">
+                          {reel.title || "Untitled Reel"}
+                        </p>
+                        {getModerationBadge(reel.moderation_status)}
+                      </div>
+                      
+                      {/* Moderation scores */}
+                      {reel.moderation_status && reel.moderation_status !== 'pending' && reel.overall_score !== null && (
+                        <div className="mb-2 p-2 bg-muted/50 rounded text-xs">
+                          <div className="flex items-center justify-between mb-1">
+                            <span>Overall Score</span>
+                            <span className="font-semibold">{reel.overall_score}/100</span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-1 text-[10px] text-muted-foreground">
+                            <div className="flex flex-col items-center">
+                              <span>Quality</span>
+                              <span className="font-medium text-foreground">{reel.quality_score || 0}</span>
+                            </div>
+                            <div className="flex flex-col items-center">
+                              <span>Safety</span>
+                              <span className="font-medium text-foreground">{reel.safety_score || 0}</span>
+                            </div>
+                            <div className="flex flex-col items-center">
+                              <span>Positivity</span>
+                              <span className="font-medium text-foreground">{reel.positivity_score || 0}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Rejection reason */}
+                      {reel.moderation_status === 'rejected' && reel.rejection_reason && (
+                        <div className="mb-2 p-2 bg-destructive/10 rounded text-xs text-destructive">
+                          {reel.rejection_reason}
+                        </div>
+                      )}
+                      
+                      {/* Retry moderation for pending/rejected */}
+                      {(reel.moderation_status === 'pending' || reel.moderation_status === 'rejected') && (
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="w-full mb-2 text-xs"
+                          onClick={() => retryModeration(reel)}
+                        >
+                          <RefreshCw className="w-3 h-3 mr-1" />
+                          {reel.moderation_status === 'pending' ? 'Run Moderation' : 'Retry Moderation'}
+                        </Button>
+                      )}
+                      
                       <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Eye className="w-3 h-3" />

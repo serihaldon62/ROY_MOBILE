@@ -69,7 +69,7 @@ export default function ShoppingReels() {
 
   const fetchReels = async () => {
     try {
-      // Fetch only uploaded reels with store info (no live streams)
+      // Fetch only APPROVED uploaded reels with store info (AI moderated for quality)
       const { data: reelsData, error: reelsError } = await supabase
         .from("store_reels")
         .select(`
@@ -82,6 +82,8 @@ export default function ShoppingReels() {
           )
         `)
         .eq("is_active", true)
+        .eq("moderation_status", "approved") // Only show AI-approved reels
+        .order("overall_score", { ascending: false }) // Best quality first
         .order("created_at", { ascending: false })
         .limit(50);
 
