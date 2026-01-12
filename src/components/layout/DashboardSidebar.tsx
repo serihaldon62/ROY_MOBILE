@@ -91,7 +91,7 @@ export function DashboardSidebar({
   // Show checklist if AI setup done but onboarding not completed
   const showChecklist = store?.ai_setup_completed && !onboardingCompleted;
 
-  const SidebarContent = () => (
+  const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <>
       {/* Logo */}
       <div className="p-6 border-b border-border">
@@ -107,14 +107,16 @@ export function DashboardSidebar({
 
       {/* Onboarding Progress - show if not using AI flow */}
       {!onboardingCompleted && !showChecklist && (
-        <div className="p-4 border-b border-border">
+        <div className={isMobile ? "p-3 border-b border-border" : "p-4 border-b border-border"}>
           <Link to="/onboarding" className="block" onClick={() => setMobileOpen(false)}>
-            <div className="bg-primary/10 rounded-lg p-4 hover:bg-primary/15 transition-colors">
+            <div className="bg-primary/10 rounded-lg p-3 hover:bg-primary/15 transition-colors">
               <div className="flex items-center gap-2 mb-2">
                 <Sparkles className="w-4 h-4 text-primary" />
-                <span className="text-sm font-medium text-foreground">{t('dashboardSetupStore')}</span>
+                <span className={isMobile ? "text-xs font-medium text-foreground" : "text-sm font-medium text-foreground"}>
+                  {t('dashboardSetupStore')}
+                </span>
               </div>
-              <Progress value={onboardingPercentage} className="h-2 mb-2" />
+              <Progress value={onboardingPercentage} className="h-1.5 mb-1" />
               <p className="text-xs text-muted-foreground">
                 {onboardingPercentage}% {t('dashboardComplete')}
               </p>
@@ -123,8 +125,14 @@ export function DashboardSidebar({
         </div>
       )}
 
-      {/* Checklist for AI-created stores */}
-      {showChecklist && <OnboardingChecklist store={store} />}
+      {/* Checklist for AI-created stores - collapsed on mobile */}
+      {showChecklist && (
+        <OnboardingChecklist 
+          store={store} 
+          collapsed={isMobile}
+          onItemClick={() => setMobileOpen(false)}
+        />
+      )}
 
       {/* Navigation */}
       <nav className="flex-1 p-4 overflow-y-auto">
@@ -172,7 +180,7 @@ export function DashboardSidebar({
     <>
       {/* Desktop Sidebar */}
       <aside className="w-64 bg-card border-r border-border hidden lg:flex flex-col">
-        <SidebarContent />
+        <SidebarContent isMobile={false} />
       </aside>
 
       {/* Mobile Header with Hamburger */}
@@ -185,7 +193,7 @@ export function DashboardSidebar({
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-[280px] p-0 flex flex-col">
-              <SidebarContent />
+              <SidebarContent isMobile={true} />
             </SheetContent>
           </Sheet>
           
