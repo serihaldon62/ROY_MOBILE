@@ -2,6 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { 
   X, 
   Heart, 
@@ -14,9 +16,22 @@ import {
   ChevronDown,
   Play,
   Radio,
-  Loader2
+  Loader2,
+  ShoppingCart,
+  Tag,
+  ExternalLink
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useCartStore } from "@/stores/cartStore";
+import { toast } from "sonner";
+
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+  images: string[] | null;
+  description: string | null;
+}
 
 interface ReelItem {
   id: string;
@@ -27,12 +42,14 @@ interface ReelItem {
   like_count: number;
   created_at: string;
   store_id: string;
+  product_ids: string[] | null;
   store?: {
     name: string;
     slug: string;
     logo_url: string | null;
     primary_color: string | null;
   };
+  products?: Product[];
   is_live?: boolean;
 }
 
@@ -43,9 +60,11 @@ export default function ShoppingReels() {
   const [loading, setLoading] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [likedReels, setLikedReels] = useState<Set<string>>(new Set());
+  const [showProducts, setShowProducts] = useState(false);
   const videoRefs = useRef<{ [key: string]: HTMLVideoElement }>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
+  const { addItem } = useCartStore();
 
   useEffect(() => {
     fetchReels();
@@ -92,26 +111,43 @@ export default function ShoppingReels() {
 
       if (liveError) throw liveError;
 
-      // Transform live streams into reel format (they'll show as "LIVE" indicators)
+      // Transform live streams into reel format
       const liveReels: ReelItem[] = (liveData || []).map((live: any) => ({
         id: `live-${live.id}`,
         title: live.title,
         description: "Live Now!",
-        video_url: "", // Live streams don't have a static URL
+        video_url: "",
         view_count: live.viewer_count || 0,
         like_count: 0,
         created_at: live.created_at,
         store_id: live.store_id,
+        product_ids: null,
         store: live.stores,
         is_live: true,
       }));
 
-      // Transform reels data
-      const uploadedReels: ReelItem[] = (reelsData || []).map((reel: any) => ({
-        ...reel,
-        store: reel.stores,
-        is_live: false,
-      }));
+      // Transform reels data and fetch products for each
+      const uploadedReels: ReelItem[] = await Promise.all(
+        (reelsData || []).map(async (reel: any) => {
+          let products: Product[] = [];
+          
+          if (reel.product_ids && reel.product_ids.length > 0) {
+            const { data: productData } = await supabase
+              .from("products")
+              .select("id, name, price, images, description")
+              .in("id", reel.product_ids);
+            
+            products = productData || [];
+          }
+
+          return {
+            ...reel,
+            store: reel.stores,
+            products,
+            is_live: false,
+          };
+        })
+      );
 
       // Combine: live streams first, then uploaded reels
       setReels([...liveReels, ...uploadedReels]);
@@ -123,7 +159,7 @@ export default function ShoppingReels() {
   };
 
   const incrementViewCount = async (reelId: string) => {
-    if (reelId.startsWith("live-")) return; // Don't track views for live streams
+    if (reelId.startsWith("live-")) return;
     
     try {
       const currentReel = reels.find(r => r.id === reelId);
@@ -147,6 +183,7 @@ export default function ShoppingReels() {
     }
 
     setCurrentIndex(index);
+    setShowProducts(false);
     
     // Play new video
     const newReel = reels[index];
@@ -248,12 +285,35 @@ export default function ShoppingReels() {
       }
     } else {
       navigator.clipboard.writeText(url);
+      toast.success("Link copied!");
     }
   };
 
   const visitStore = (reel: ReelItem) => {
     if (reel.store?.slug) {
       window.open(`https://${reel.store.slug}.growglobal.cloud`, "_blank");
+    }
+  };
+
+  const handleAddToCart = (product: Product, reel: ReelItem) => {
+    const storeSlug = reel.store?.slug;
+    if (!storeSlug) {
+      toast.error("Store not found");
+      return;
+    }
+    
+    addItem(storeSlug, {
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.images?.[0],
+    });
+    toast.success(`${product.name} added to cart!`);
+  };
+
+  const viewProduct = (product: Product, reel: ReelItem) => {
+    if (reel.store?.slug) {
+      window.open(`/${reel.store.slug}/product/${product.id}`, "_blank");
     }
   };
 
@@ -283,6 +343,7 @@ export default function ShoppingReels() {
   }
 
   const currentReel = reels[currentIndex];
+  const hasProducts = currentReel?.products && currentReel.products.length > 0;
 
   return (
     <div 
@@ -384,8 +445,94 @@ export default function ShoppingReels() {
         </div>
       )}
 
+      {/* Product tag indicator */}
+      {hasProducts && !showProducts && (
+        <motion.button
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          className="absolute bottom-32 left-4 z-50 flex items-center gap-2 bg-white/90 text-black text-sm font-medium px-4 py-2 rounded-full shadow-lg"
+          onClick={() => setShowProducts(true)}
+        >
+          <Tag className="w-4 h-4" />
+          View {currentReel.products?.length} Product{(currentReel.products?.length || 0) > 1 ? "s" : ""}
+        </motion.button>
+      )}
+
+      {/* Products panel */}
+      <AnimatePresence>
+        {showProducts && hasProducts && (
+          <motion.div
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            className="absolute bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl max-h-[60vh] overflow-hidden"
+          >
+            <div className="p-4 border-b border-border flex items-center justify-between">
+              <h3 className="font-semibold text-foreground flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5" />
+                Products in this Reel
+              </h3>
+              <Button variant="ghost" size="icon" onClick={() => setShowProducts(false)}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+            <div className="p-4 space-y-3 overflow-y-auto max-h-[calc(60vh-60px)]">
+              {currentReel.products?.map((product) => (
+                <Card key={product.id} className="p-3 flex gap-3">
+                  {product.images?.[0] ? (
+                    <img 
+                      src={product.images[0]} 
+                      alt={product.name}
+                      className="w-20 h-20 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <div className="w-20 h-20 rounded-lg bg-muted flex items-center justify-center">
+                      <ShoppingBag className="w-8 h-8 text-muted-foreground" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-medium text-foreground truncate">{product.name}</h4>
+                    <p className="text-lg font-bold text-primary mt-1">
+                      ${product.price.toFixed(2)}
+                    </p>
+                    <div className="flex gap-2 mt-2">
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => viewProduct(product, currentReel)}
+                      >
+                        <ExternalLink className="w-3 h-3 mr-1" />
+                        View
+                      </Button>
+                      <Button 
+                        size="sm"
+                        onClick={() => handleAddToCart(product, currentReel)}
+                      >
+                        <ShoppingCart className="w-3 h-3 mr-1" />
+                        Add to Cart
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+              
+              {/* Visit store button */}
+              <Button 
+                variant="outline" 
+                className="w-full mt-2"
+                onClick={() => visitStore(currentReel)}
+              >
+                Visit {currentReel.store?.name || "Store"}
+                <ExternalLink className="w-4 h-4 ml-2" />
+              </Button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Actions sidebar */}
-      <div className="absolute right-4 bottom-24 z-50 flex flex-col items-center gap-6">
+      <div className="absolute right-4 bottom-24 z-40 flex flex-col items-center gap-6">
         {/* Store avatar */}
         <button 
           className="w-12 h-12 rounded-full border-2 border-white overflow-hidden"
@@ -406,6 +553,22 @@ export default function ShoppingReels() {
             </div>
           )}
         </button>
+
+        {/* Products */}
+        {hasProducts && (
+          <button 
+            className="flex flex-col items-center"
+            onClick={() => setShowProducts(true)}
+          >
+            <div className="relative">
+              <ShoppingBag className="w-8 h-8 text-white" />
+              <span className="absolute -top-1 -right-1 bg-primary text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                {currentReel.products?.length}
+              </span>
+            </div>
+            <span className="text-white text-xs mt-1">Shop</span>
+          </button>
+        )}
 
         {/* Like */}
         <button 
@@ -451,7 +614,7 @@ export default function ShoppingReels() {
       </div>
 
       {/* Bottom info */}
-      <div className="absolute bottom-4 left-4 right-20 z-50">
+      <div className="absolute bottom-4 left-4 right-20 z-40">
         <button 
           className="flex items-center gap-2 mb-2"
           onClick={() => visitStore(currentReel)}
@@ -468,7 +631,7 @@ export default function ShoppingReels() {
       </div>
 
       {/* Progress indicators */}
-      <div className="absolute bottom-0 left-0 right-0 z-50 flex gap-1 p-2">
+      <div className="absolute bottom-0 left-0 right-0 z-40 flex gap-1 p-2">
         {reels.map((_, index) => (
           <div
             key={index}
