@@ -141,52 +141,61 @@ const Products = () => {
       />
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto">
-        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="font-display text-2xl font-bold text-foreground">{t('productsNav')}</h1>
-              <p className="text-sm text-muted-foreground">
-                {products.length} {t('products')}
-              </p>
+      <main className="flex-1 overflow-auto pt-[60px] lg:pt-0">
+        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-4 md:px-8 py-4">
+          <div className="flex flex-col gap-3">
+            {/* Title row */}
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display text-xl md:text-2xl font-bold text-foreground">{t('productsNav')}</h1>
+                <p className="text-sm text-muted-foreground">
+                  {products.length} {t('products')}
+                </p>
+              </div>
+              <div className="flex-shrink-0 ml-3">
+                <LanguageSelector variant="outline" showLabel={false} />
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              <LanguageSelector variant="outline" showLabel />
-              <Button variant="outline" size="sm" asChild>
+            
+            {/* Actions row - scrollable on mobile */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
+              <Button variant="outline" size="sm" asChild className="flex-shrink-0 whitespace-nowrap">
                 <Link to="/products/gallery">
-                  <Grid3X3 className="w-4 h-4 mr-2" />
-                  {t('viewAll')}
+                  <Grid3X3 className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">{t('viewAll')}</span>
                 </Link>
               </Button>
               {canAddProduct ? (
-                <Button variant="hero" size="sm" asChild>
+                <Button variant="hero" size="sm" asChild className="flex-shrink-0 whitespace-nowrap">
                   <Link to="/products/new">
-                    <Plus className="w-4 h-4 mr-2" />
-                    {t('addProduct')}
+                    <Plus className="w-4 h-4 sm:mr-2" />
+                    <span className="hidden sm:inline">{t('addProduct')}</span>
+                    <span className="sm:hidden">Add</span>
                   </Link>
                 </Button>
               ) : (
-                <Button variant="hero" size="sm" onClick={() => setShowUpgradeModal(true)}>
-                  <Crown className="w-4 h-4 mr-2" />
-                  Upgrade to Add More
+                <Button variant="hero" size="sm" onClick={() => setShowUpgradeModal(true)} className="flex-shrink-0 whitespace-nowrap">
+                  <Crown className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Upgrade to Add More</span>
+                  <span className="sm:hidden">Upgrade</span>
                 </Button>
               )}
               {!isSuperAdmin && subscription?.plan === 'free' && (
-                <Badge variant="outline" className="ml-2">
-                  {productCount}/2 products
+                <Badge variant="outline" className="flex-shrink-0 whitespace-nowrap">
+                  {productCount}/2
                 </Badge>
               )}
               {isSuperAdmin && (
-                <Badge variant="secondary" className="ml-2 bg-primary/20 text-primary">
+                <Badge variant="secondary" className="flex-shrink-0 whitespace-nowrap bg-primary/20 text-primary">
                   <Crown className="w-3 h-3 mr-1" />
-                  Superadmin
+                  Admin
                 </Badge>
               )}
             </div>
           </div>
         </header>
 
-        <div className="p-8">
+        <div className="p-4 md:p-8">
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-4 mb-6">
             <div className="relative flex-1 min-w-[200px] max-w-md">
