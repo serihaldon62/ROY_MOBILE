@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,10 @@ import {
   Star,
   Mail,
   Shield,
+  Plus,
+  Type,
+  Megaphone,
+  LayoutGrid,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +38,8 @@ interface SectionContent {
   subtitle?: string;
   buttonText?: string;
   description?: string;
+  bgColor?: string;
+  textAlign?: string;
 }
 
 interface Section {
@@ -62,10 +68,29 @@ const SECTION_ICONS: Record<string, React.ComponentType<{ className?: string }>>
   testimonials: Star,
   newsletter: Mail,
   trust: Shield,
+  "trust-badges": Shield,
+  text: Type,
+  announcement: Megaphone,
+  collection: LayoutGrid,
+  featured: Star,
+  image: Image,
 };
+
+const AVAILABLE_SECTIONS = [
+  { type: "hero", label: "Hero Banner" },
+  { type: "products", label: "Product Grid" },
+  { type: "featured", label: "Featured Product" },
+  { type: "testimonials", label: "Testimonials" },
+  { type: "trust-badges", label: "Trust Badges" },
+  { type: "newsletter", label: "Newsletter" },
+  { type: "announcement", label: "Announcement" },
+  { type: "text", label: "Text Block" },
+  { type: "collection", label: "Collections" },
+];
 
 const Builder = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const storeSlugParam = searchParams.get("store");
   const [sections, setSections] = useState<Section[]>([]);
@@ -73,13 +98,15 @@ const Builder = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [openSections, setOpenSections] = useState<Set<string>>(new Set());
+  const [showAddSection, setShowAddSection] = useState(false);
 
   useEffect(() => {
     const fetchStore = async () => {
       setLoading(true);
+      
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        setLoading(false);
+        navigate("/auth");
         return;
       }
 
@@ -90,11 +117,17 @@ const Builder = () => {
 
       if (storeSlugParam) {
         query = query.eq("slug", storeSlugParam);
-      } else {
-        query = query.order("created_at", { ascending: false });
       }
 
-      const { data: storeData } = await query.maybeSingle();
+      // Get the most recently created store
+      const { data: storeData, error } = await query.order("created_at", { ascending: false }).limit(1).maybeSingle();
+
+      if (error) {
+        console.error("Error fetching store:", error);
+        toast({ variant: "destructive", title: "Error", description: "Failed to load store data" });
+        setLoading(false);
+        return;
+      }
 
       if (storeData) {
         setStore(storeData);
@@ -127,12 +160,13 @@ const Builder = () => {
           }
         },
         { id: "2", type: "products", label: "Product Grid" },
-        { id: "3", type: "testimonials", label: "Testimonials" },
+        { id: "3", type: "trust-badges", label: "Trust Badges" },
+        { id: "4", type: "testimonials", label: "Testimonials" },
       ]);
     };
 
     fetchStore();
-  }, [storeSlugParam]);
+  }, [storeSlugParam, navigate, toast]);
 
   const toggleSection = (id: string) => {
     setOpenSections(prev => {
@@ -166,6 +200,18 @@ const Builder = () => {
         ? { ...s, content: { ...s.content, [field]: value } }
         : s
     ));
+  };
+
+  const addSection = (type: string, label: string) => {
+    const newSection: Section = {
+      id: Date.now().toString(),
+      type,
+      label,
+      content: type === 'hero' ? { title: store?.name || 'Welcome', subtitle: 'Discover amazing products', buttonText: 'Shop Now' } : {}
+    };
+    setSections([...sections, newSection]);
+    setShowAddSection(false);
+    toast({ title: "Section added", description: `${label} has been added to your storefront.` });
   };
 
   const handleSave = async () => {
@@ -262,10 +308,44 @@ const Builder = () => {
       </header>
 
       {/* Content */}
-      <main className="max-w-2xl mx-auto p-4 space-y-3">
-        <p className="text-sm text-muted-foreground">
-          Drag to reorder, tap to edit section content.
-        </p>
+      <main className="max-w-2xl mx-auto p-4 space-y-3 pb-24">
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            Tap to edit, use arrows to reorder sections.
+          </p>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setShowAddSection(!showAddSection)}
+          >
+            <Plus className="w-4 h-4 mr-1" />
+            Add Section
+          </Button>
+        </div>
+
+        {/* Add Section Panel */}
+        {showAddSection && (
+          <Card className="p-4 border-dashed border-2 border-primary/30 bg-primary/5">
+            <p className="text-sm font-medium text-foreground mb-3">Choose a section to add:</p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {AVAILABLE_SECTIONS.map((sectionType) => {
+                const Icon = SECTION_ICONS[sectionType.type] || Store;
+                return (
+                  <Button
+                    key={sectionType.type}
+                    variant="outline"
+                    size="sm"
+                    className="justify-start h-auto py-2 px-3"
+                    onClick={() => addSection(sectionType.type, sectionType.label)}
+                  >
+                    <Icon className="w-4 h-4 mr-2 text-primary" />
+                    <span className="text-xs">{sectionType.label}</span>
+                  </Button>
+                );
+              })}
+            </div>
+          </Card>
+        )}
 
         {sections.map((section, index) => {
           const Icon = SECTION_ICONS[section.type] || Store;
@@ -276,12 +356,13 @@ const Builder = () => {
               <Collapsible open={isOpen} onOpenChange={() => toggleSection(section.id)}>
                 <CardHeader className="p-3">
                   <div className="flex items-center gap-3">
-                    <GripVertical className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                    <GripVertical className="w-5 h-5 text-muted-foreground flex-shrink-0 cursor-grab" />
                     <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                       <Icon className="w-4 h-4 text-primary" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <CardTitle className="text-sm font-medium">{section.label}</CardTitle>
+                      <p className="text-xs text-muted-foreground capitalize">{section.type}</p>
                     </div>
                     <div className="flex items-center gap-1">
                       <Button 
@@ -351,24 +432,70 @@ const Builder = () => {
                           </div>
                         </>
                       )}
+                      {section.type === 'text' && (
+                        <>
+                          <div>
+                            <Label className="text-xs">Title</Label>
+                            <Input
+                              value={section.content?.title || ''}
+                              onChange={(e) => updateSectionContent(section.id, 'title', e.target.value)}
+                              placeholder="Section title"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Description</Label>
+                            <Textarea
+                              value={section.content?.description || ''}
+                              onChange={(e) => updateSectionContent(section.id, 'description', e.target.value)}
+                              placeholder="Enter your text content..."
+                              rows={3}
+                            />
+                          </div>
+                        </>
+                      )}
+                      {section.type === 'announcement' && (
+                        <div>
+                          <Label className="text-xs">Announcement Text</Label>
+                          <Input
+                            value={section.content?.title || ''}
+                            onChange={(e) => updateSectionContent(section.id, 'title', e.target.value)}
+                            placeholder="🎉 Free shipping on orders over $50!"
+                          />
+                        </div>
+                      )}
                       {section.type === 'products' && (
                         <p className="text-sm text-muted-foreground">
-                          This section automatically displays your products.
+                          This section automatically displays your products from your catalog.
+                        </p>
+                      )}
+                      {section.type === 'featured' && (
+                        <p className="text-sm text-muted-foreground">
+                          Highlights your top product with a larger display.
                         </p>
                       )}
                       {section.type === 'testimonials' && (
                         <p className="text-sm text-muted-foreground">
-                          Customer testimonials will appear here.
+                          Customer testimonials will appear here. Add reviews from your happy customers.
                         </p>
                       )}
                       {section.type === 'newsletter' && (
                         <p className="text-sm text-muted-foreground">
-                          Email signup form for your customers.
+                          Email signup form for your customers to stay updated.
                         </p>
                       )}
-                      {section.type === 'trust' && (
+                      {(section.type === 'trust' || section.type === 'trust-badges') && (
                         <p className="text-sm text-muted-foreground">
-                          Trust badges and guarantees.
+                          Shows trust badges like free shipping, secure payment, and easy returns.
+                        </p>
+                      )}
+                      {section.type === 'collection' && (
+                        <p className="text-sm text-muted-foreground">
+                          Displays product categories/collections for easy browsing.
+                        </p>
+                      )}
+                      {section.type === 'image' && (
+                        <p className="text-sm text-muted-foreground">
+                          Add a custom image or banner to your storefront.
                         </p>
                       )}
                     </div>
@@ -379,10 +506,14 @@ const Builder = () => {
           );
         })}
 
-        {sections.length === 0 && (
+        {sections.length === 0 && !showAddSection && (
           <Card className="p-8 text-center">
             <Store className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-            <p className="text-muted-foreground">No sections yet. Use AI Rollup to generate your store.</p>
+            <p className="text-muted-foreground mb-4">No sections yet. Add sections to build your storefront.</p>
+            <Button onClick={() => setShowAddSection(true)}>
+              <Plus className="w-4 h-4 mr-2" />
+              Add Your First Section
+            </Button>
           </Card>
         )}
 
