@@ -14,6 +14,7 @@ import { ProductCatalogStep, ProductRow } from "./ProductCatalogStep";
 import { PreviewLaunchStep } from "./PreviewLaunchStep";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useWallet } from "@/hooks/useWallet";
 
 interface AIRollupWizardProps {
   open: boolean;
@@ -49,6 +50,7 @@ export function AIRollupWizard({
 }: AIRollupWizardProps) {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { awardPoints, hasCompletedAction } = useWallet();
   const [step, setStep] = useState(0);
   const [isLaunching, setIsLaunching] = useState(false);
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
@@ -586,10 +588,35 @@ export function AIRollupWizard({
         }
       }
 
-      toast({
-        title: "🚀 Store launched!",
-        description: `Your store is live at /${finalSlug}`,
-      });
+      // Award GLL points for store going live (only for new stores)
+      if (!existingStore && !hasCompletedAction('store_live')) {
+        try {
+          const onboardingResult = await awardPoints('onboarding', storeId, { store_name: storeName });
+          const storeLiveResult = await awardPoints('store_live', storeId, { store_name: storeName });
+          const totalPoints = (onboardingResult.points_earned || 0) + (storeLiveResult.points_earned || 0);
+          if (totalPoints > 0) {
+            toast({
+              title: `🚀 Store launched! +${totalPoints} GLL`,
+              description: `Your store is live at /${finalSlug}`,
+            });
+          } else {
+            toast({
+              title: "🚀 Store launched!",
+              description: `Your store is live at /${finalSlug}`,
+            });
+          }
+        } catch (e) {
+          toast({
+            title: "🚀 Store launched!",
+            description: `Your store is live at /${finalSlug}`,
+          });
+        }
+      } else {
+        toast({
+          title: "🚀 Store launched!",
+          description: `Your store is live at /${finalSlug}`,
+        });
+      }
 
       onOpenChange(false);
       onComplete();

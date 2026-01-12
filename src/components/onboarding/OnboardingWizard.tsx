@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useWallet } from "@/hooks/useWallet";
 import { BusinessTypeStep } from "./steps/BusinessTypeStep";
 import { NicheStep } from "./steps/NicheStep";
 import { CatalogStep } from "./steps/CatalogStep";
@@ -133,6 +134,7 @@ export function OnboardingWizard() {
   const [showAuthDialog, setShowAuthDialog] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
+  const { awardPoints, hasCompletedAction } = useWallet();
 
   // Check authentication status and load existing store data or cached data
   useEffect(() => {
@@ -399,7 +401,22 @@ export function OnboardingWizard() {
     // Clear cache after successful save
     clearCache();
 
-    toast.success(isUpdate ? "Store settings updated! 🎉" : "Store created with AI assistance! 🎉");
+    // Award GLL points for completing onboarding (only for new stores)
+    if (!isUpdate && !hasCompletedAction('onboarding')) {
+      try {
+        const result = await awardPoints('onboarding', store?.id, { store_name: store?.name });
+        if (result.success) {
+          toast.success(`🎉 Store created! You earned ${result.points_earned} GLL points!`);
+        } else {
+          toast.success(isUpdate ? "Store settings updated! 🎉" : "Store created with AI assistance! 🎉");
+        }
+      } catch (e) {
+        toast.success(isUpdate ? "Store settings updated! 🎉" : "Store created with AI assistance! 🎉");
+      }
+    } else {
+      toast.success(isUpdate ? "Store settings updated! 🎉" : "Store created with AI assistance! 🎉");
+    }
+    
     navigate('/dashboard');
   };
 

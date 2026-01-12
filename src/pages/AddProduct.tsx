@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useWallet } from "@/hooks/useWallet";
 
 const categories = [
   "Electronics",
@@ -52,6 +53,7 @@ const AddProduct = () => {
   const { id: productId } = useParams<{ id: string }>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isEditMode = Boolean(productId);
+  const { awardPoints } = useWallet();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -290,17 +292,33 @@ const AddProduct = () => {
         });
       } else {
         // Create new product
-        const { error } = await supabase.from("products").insert({
+        const { data: newProduct, error } = await supabase.from("products").insert({
           store_id: store.id,
           ...productData,
-        });
+        }).select('id').single();
 
         if (error) throw error;
 
-        toast({
-          title: "Product created!",
-          description: `${formData.name} has been added to your store.`,
-        });
+        // Award GLL points for adding a product
+        try {
+          const result = await awardPoints('product_added', newProduct?.id, { product_name: formData.name });
+          if (result.success) {
+            toast({
+              title: `Product created! +${result.points_earned} GLL`,
+              description: `${formData.name} has been added to your store.`,
+            });
+          } else {
+            toast({
+              title: "Product created!",
+              description: `${formData.name} has been added to your store.`,
+            });
+          }
+        } catch (e) {
+          toast({
+            title: "Product created!",
+            description: `${formData.name} has been added to your store.`,
+          });
+        }
       }
 
       navigate("/products");
