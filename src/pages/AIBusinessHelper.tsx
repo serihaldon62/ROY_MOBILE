@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+
 import {
   Brain,
   TrendingUp,
@@ -53,11 +53,6 @@ const quickPrompts = [
   { icon: Lightbulb, label: "Growth Strategies", prompt: "What marketing and growth strategies would you recommend for my business?" },
 ];
 
-const AI_CREDIT_PACKAGES = [
-  { credits: 10, price: 99, label: "Starter" },
-  { credits: 50, price: 399, label: "Growth", popular: true },
-  { credits: 100, price: 699, label: "Pro" },
-];
 
 const AIBusinessHelper = () => {
   const navigate = useNavigate();
@@ -70,7 +65,6 @@ const AIBusinessHelper = () => {
   const [storeId, setStoreId] = useState<string | null>(null);
   const [credits, setCredits] = useState<number | null>(null);
   const [usageHistory, setUsageHistory] = useState<UsageRecord[]>([]);
-  const [showPurchaseDialog, setShowPurchaseDialog] = useState(false);
   const [showHistoryDialog, setShowHistoryDialog] = useState(false);
   const [totalUsedToday, setTotalUsedToday] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -213,36 +207,6 @@ const AIBusinessHelper = () => {
     }
   };
 
-  const purchaseCredits = async (creditsAmount: number) => {
-    // For now, simulate purchase - in production, integrate with payment
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) return;
-
-      const { data, error } = await supabase.rpc("add_ai_credits", {
-        p_user_id: session.user.id,
-        p_credits: creditsAmount,
-        p_source: "purchase",
-      });
-
-      if (error) throw error;
-
-      const result = data as { success: boolean; credits_added: number; new_balance: number };
-      setCredits(result.new_balance);
-      setShowPurchaseDialog(false);
-      toast({
-        title: "Credits added!",
-        description: `${creditsAmount} AI credits have been added to your account.`,
-      });
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Purchase failed",
-        description: error.message,
-      });
-    }
-  };
-
   const runInitialAnalysis = async () => {
     if (!businessData) return;
     
@@ -263,7 +227,7 @@ const AIBusinessHelper = () => {
 
     // Check credits first
     if (credits !== null && credits < 1) {
-      setShowPurchaseDialog(true);
+      navigate("/buy-credits");
       return;
     }
 
@@ -298,12 +262,7 @@ const AIBusinessHelper = () => {
         const data = await response.json();
         if (data.reason === "insufficient_credits") {
           setCredits(data.credits || 0);
-          setShowPurchaseDialog(true);
-          toast({
-            variant: "destructive",
-            title: "No AI credits remaining",
-            description: "Please purchase more credits to continue.",
-          });
+          navigate("/buy-credits");
           setIsLoading(false);
           return;
         }
@@ -429,7 +388,7 @@ const AIBusinessHelper = () => {
               
               <Button
                 size="sm"
-                onClick={() => setShowPurchaseDialog(true)}
+                onClick={() => navigate("/buy-credits")}
               >
                 <Wallet className="w-4 h-4 mr-2" />
                 Buy Credits
@@ -526,7 +485,7 @@ const AIBusinessHelper = () => {
                   <p className="text-sm font-medium text-foreground">Low credits</p>
                   <p className="text-xs text-muted-foreground">You have {credits} credit{credits > 1 ? "s" : ""} remaining.</p>
                 </div>
-                <Button size="sm" onClick={() => setShowPurchaseDialog(true)}>
+                <Button size="sm" onClick={() => navigate("/buy-credits")}>
                   Buy More
                 </Button>
               </div>
@@ -550,7 +509,7 @@ const AIBusinessHelper = () => {
                   </p>
                   
                   {credits === 0 ? (
-                    <Button size="lg" onClick={() => setShowPurchaseDialog(true)}>
+                    <Button size="lg" onClick={() => navigate("/buy-credits")}>
                       <Wallet className="w-4 h-4 mr-2" />
                       Purchase Credits to Start
                     </Button>
@@ -658,56 +617,6 @@ const AIBusinessHelper = () => {
           </div>
         </div>
       </div>
-
-      {/* Purchase Credits Dialog */}
-      <Dialog open={showPurchaseDialog} onOpenChange={setShowPurchaseDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Coins className="w-5 h-5 text-primary" />
-              Purchase AI Credits
-            </DialogTitle>
-            <DialogDescription>
-              Select a package to continue using AI Business Helper
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-3 py-4">
-            {AI_CREDIT_PACKAGES.map((pkg) => (
-              <button
-                key={pkg.credits}
-                onClick={() => purchaseCredits(pkg.credits)}
-                className={`w-full p-4 rounded-lg border text-left transition-all hover:border-primary/50 ${
-                  pkg.popular ? "border-primary bg-primary/5" : "border-border"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-foreground">{pkg.label}</span>
-                      {pkg.popular && (
-                        <Badge variant="default" className="text-xs">Popular</Badge>
-                      )}
-                    </div>
-                    <p className="text-sm text-muted-foreground">{pkg.credits} AI credits</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-lg text-foreground">₹{pkg.price}</p>
-                    <p className="text-xs text-muted-foreground">₹{(pkg.price / pkg.credits).toFixed(1)}/credit</p>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-          
-          <div className="text-center">
-            <Link to="/wallet" className="text-sm text-primary hover:underline">
-              View full wallet & transactions →
-            </Link>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {/* Usage History Dialog */}
       <Dialog open={showHistoryDialog} onOpenChange={setShowHistoryDialog}>
         <DialogContent className="sm:max-w-lg">
