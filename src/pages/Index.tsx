@@ -2,6 +2,7 @@ import { Navbar } from "@/components/landing/Navbar";
 import { Hero } from "@/components/landing/Hero";
 import { TargetAudience } from "@/components/landing/TargetAudience";
 import { Features } from "@/components/landing/Features";
+import { FeatureSpotlight } from "@/components/landing/FeatureSpotlight";
 import { AffiliateSection } from "@/components/landing/AffiliateSection";
 import { Pricing } from "@/components/landing/Pricing";
 import { Footer } from "@/components/landing/Footer";
@@ -15,6 +16,7 @@ const Index = () => {
       <Hero />
       <TargetAudience />
       <Features />
+      <FeatureSpotlight />
       <AffiliateSection />
       <Pricing />
       <Footer />
