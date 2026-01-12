@@ -451,45 +451,58 @@ const AddProduct = () => {
   return (
     <div className="min-h-screen bg-muted">
       {/* Header */}
-      <header className="bg-card border-b border-border px-6 py-4">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/products">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
-              </Link>
-            </Button>
-            <div className="h-6 w-px bg-border" />
-            <h1 className="font-display text-xl font-semibold text-foreground">
-              {isEditMode ? "Edit Product" : "Add New Product"}
-            </h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" asChild>
-              <Link to="/products">Cancel</Link>
-            </Button>
-            <Button
-              variant="hero"
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Saving...
-                </>
-              ) : isEditMode ? (
-                "Update Product"
-              ) : (
-                "Save Product"
-              )}
-            </Button>
+      <header className="bg-card border-b border-border px-4 md:px-6 py-4 sticky top-0 z-40">
+        <div className="max-w-4xl mx-auto">
+          {/* Mobile: Stack layout */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {/* Left side - Back button and title */}
+            <div className="flex items-center gap-3 min-w-0">
+              <Button variant="ghost" size="icon" asChild className="flex-shrink-0 min-w-[40px] min-h-[40px]">
+                <Link to="/products">
+                  <ArrowLeft className="w-4 h-4" />
+                </Link>
+              </Button>
+              <h1 className="font-display text-lg md:text-xl font-semibold text-foreground truncate">
+                {isEditMode ? "Edit Product" : "Add New Product"}
+              </h1>
+            </div>
+            
+            {/* Right side - Action buttons */}
+            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+              <Button variant="outline" size="sm" asChild className="flex-1 sm:flex-none">
+                <Link to="/products">Cancel</Link>
+              </Button>
+              <Button
+                variant="hero"
+                size="sm"
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+                className="flex-1 sm:flex-none min-w-[100px]"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    <span className="hidden sm:inline">Saving...</span>
+                    <span className="sm:hidden">...</span>
+                  </>
+                ) : isEditMode ? (
+                  <>
+                    <span className="hidden sm:inline">Update Product</span>
+                    <span className="sm:hidden">Update</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Save Product</span>
+                    <span className="sm:hidden">Save</span>
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto p-6">
+      <main className="max-w-4xl mx-auto p-4 md:p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Images Section */}
           <div className="bg-card rounded-xl border border-border p-6">
