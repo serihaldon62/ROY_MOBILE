@@ -394,6 +394,41 @@ export type Database = {
           },
         ]
       }
+      live_stream_signals: {
+        Row: {
+          created_at: string
+          id: string
+          signal_data: Json
+          signal_type: string
+          stream_id: string
+          viewer_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          signal_data: Json
+          signal_type: string
+          stream_id: string
+          viewer_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          signal_data?: Json
+          signal_type?: string
+          stream_id?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_stream_signals_stream_id_fkey"
+            columns: ["stream_id"]
+            isOneToOne: false
+            referencedRelation: "live_streams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       live_streams: {
         Row: {
           created_at: string
