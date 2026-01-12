@@ -35,7 +35,10 @@ import {
   Truck,
   MessageCircle,
   Mail,
-  Package
+  Package,
+  FileText,
+  HelpCircle,
+  Sparkles
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -44,6 +47,8 @@ import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { useStoreData } from "@/hooks/useStoreData";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { InvoiceViewer } from "@/components/orders/InvoiceViewer";
+import { ShippingWorkflowGuide } from "@/components/orders/ShippingWorkflowGuide";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-500/10 text-yellow-600 border-yellow-500/20",
@@ -87,7 +92,12 @@ interface Order {
   shipped_at: string | null;
   delivered_at: string | null;
   shipping_address: Record<string, string> | null;
+  invoice_number: string | null;
+  invoice_generated_at: string | null;
 }
+
+// Check if order is demo data
+const isDemoOrder = (order: Order) => order.customer_name.startsWith('Demo Customer');
 
 const Orders = () => {
   const { store, loading: storeLoading, onboardingPercentage } = useStoreData();
@@ -106,6 +116,9 @@ const Orders = () => {
     tracking_number: "",
     delivery_notes: "",
   });
+  const [showInvoice, setShowInvoice] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<Order | null>(null);
+  const [showWorkflowGuide, setShowWorkflowGuide] = useState(true);
   const { toast } = useToast();
 
   const fetchOrders = async () => {
@@ -317,6 +330,13 @@ const Orders = () => {
         </header>
 
         <div className="p-8">
+          {/* Shipping Workflow Guide */}
+          {showWorkflowGuide && (
+            <div className="mb-6">
+              <ShippingWorkflowGuide onClose={() => setShowWorkflowGuide(false)} />
+            </div>
+          )}
+
           {/* Filters */}
           <div className="flex flex-col sm:flex-row gap-4 mb-6">
             <div className="relative flex-1">
@@ -354,6 +374,16 @@ const Orders = () => {
                 <SelectItem value="refunded">Refunded</SelectItem>
               </SelectContent>
             </Select>
+            {!showWorkflowGuide && (
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setShowWorkflowGuide(true)}
+              >
+                <HelpCircle className="w-4 h-4 mr-2" />
+                Shipping Guide
+              </Button>
+            )}
           </div>
 
           {/* Orders Table */}
@@ -388,13 +418,23 @@ const Orders = () => {
                 </TableHeader>
                 <TableBody>
                   {filteredOrders.map((order) => (
-                    <TableRow key={order.id}>
+                    <TableRow key={order.id} className={isDemoOrder(order) ? 'bg-amber-500/5' : ''}>
                       <TableCell className="font-mono text-sm">
-                        #{order.id.slice(0, 8)}
+                        <div className="flex items-center gap-2">
+                          #{order.id.slice(0, 8)}
+                          {isDemoOrder(order) && (
+                            <Badge variant="outline" className="text-[10px] px-1 py-0 bg-amber-500/10 text-amber-600 border-amber-500/30">
+                              <Sparkles className="w-2.5 h-2.5 mr-0.5" />
+                              Demo
+                            </Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div>
-                          <p className="font-medium text-foreground">{order.customer_name}</p>
+                          <p className="font-medium text-foreground">
+                            {isDemoOrder(order) ? order.customer_name.replace('Demo Customer - ', '') : order.customer_name}
+                          </p>
                           <p className="text-sm text-muted-foreground">{order.customer_email}</p>
                         </div>
                       </TableCell>
@@ -479,6 +519,21 @@ const Orders = () => {
                           >
                             <Mail className="w-4 h-4" />
                           </Button>
+                          {/* Invoice Button - only show for paid orders with invoice */}
+                          {order.payment_status === 'paid' && order.invoice_number && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                setSelectedInvoice(order);
+                                setShowInvoice(true);
+                              }}
+                              title="View Invoice"
+                              className="text-primary hover:text-primary/80"
+                            >
+                              <FileText className="w-4 h-4" />
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -662,6 +717,32 @@ const Orders = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Invoice Viewer */}
+      <InvoiceViewer
+        open={showInvoice}
+        onClose={() => {
+          setShowInvoice(false);
+          setSelectedInvoice(null);
+        }}
+        invoice={selectedInvoice ? {
+          invoiceNumber: selectedInvoice.invoice_number || `INV-${selectedInvoice.id.slice(0, 8)}`,
+          orderId: selectedInvoice.id,
+          orderDate: selectedInvoice.created_at,
+          invoiceDate: selectedInvoice.invoice_generated_at || selectedInvoice.created_at,
+          customerName: isDemoOrder(selectedInvoice) 
+            ? selectedInvoice.customer_name.replace('Demo Customer - ', '') 
+            : selectedInvoice.customer_name,
+          customerEmail: selectedInvoice.customer_email,
+          customerPhone: selectedInvoice.customer_phone,
+          shippingAddress: selectedInvoice.shipping_address,
+          items: selectedInvoice.items,
+          subtotal: selectedInvoice.subtotal,
+          total: selectedInvoice.total,
+          storeName: store?.name || 'Your Store',
+          storeGst: store?.gst_number,
+        } : null}
+      />
     </div>
   );
 };

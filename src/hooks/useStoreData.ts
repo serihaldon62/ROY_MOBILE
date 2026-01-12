@@ -16,6 +16,7 @@ interface Store {
   payment_methods: string[] | null;
   delivery_partners: string[] | null;
   gst_registered: boolean | null;
+  gst_number: string | null;
   logo_url: string | null;
   primary_color: string | null;
   social_connections_configured: boolean | null;
