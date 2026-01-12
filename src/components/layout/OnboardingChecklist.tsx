@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Circle, CreditCard, Truck, Receipt, FileText, Palette, Share2 } from "lucide-react";
+import { Check, Circle, CreditCard, Truck, Receipt, FileText, Palette, Share2, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 
 interface OnboardingChecklistProps {
   store: {
@@ -14,6 +16,8 @@ interface OnboardingChecklistProps {
     primary_color: string | null;
     social_connections_configured: boolean | null;
   } | null;
+  collapsed?: boolean;
+  onItemClick?: () => void;
 }
 
 interface ChecklistItem {
@@ -24,7 +28,9 @@ interface ChecklistItem {
   href: string;
 }
 
-export function OnboardingChecklist({ store }: OnboardingChecklistProps) {
+export function OnboardingChecklist({ store, collapsed = false, onItemClick }: OnboardingChecklistProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
   if (!store) return null;
 
   const checklistItems: ChecklistItem[] = [
@@ -75,9 +81,68 @@ export function OnboardingChecklist({ store }: OnboardingChecklistProps) {
   const completedCount = checklistItems.filter((item) => item.completed).length;
   const totalCount = checklistItems.length;
   const allCompleted = completedCount === totalCount;
+  const progressPercentage = Math.round((completedCount / totalCount) * 100);
 
   if (allCompleted) return null;
 
+  // Collapsed view for mobile - just show progress bar with expand option
+  if (collapsed) {
+    return (
+      <div className="p-3 border-b border-border">
+        <button 
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="w-full bg-secondary/50 rounded-lg p-3 hover:bg-secondary/70 transition-colors"
+        >
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              Setup
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-primary">
+                {progressPercentage}%
+              </span>
+              {isExpanded ? (
+                <ChevronUp className="w-4 h-4 text-muted-foreground" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-muted-foreground" />
+              )}
+            </div>
+          </div>
+          <Progress value={progressPercentage} className="h-1.5" />
+        </button>
+        
+        {isExpanded && (
+          <ul className="mt-2 space-y-1">
+            {checklistItems.filter(item => !item.completed).slice(0, 3).map((item) => (
+              <li key={item.id}>
+                <Link
+                  to={item.href}
+                  onClick={onItemClick}
+                  className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm text-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+                >
+                  <Circle className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                  <span className="text-xs">{item.label}</span>
+                </Link>
+              </li>
+            ))}
+            {checklistItems.filter(item => !item.completed).length > 3 && (
+              <li>
+                <Link
+                  to="/onboarding"
+                  onClick={onItemClick}
+                  className="flex items-center gap-2 px-2 py-1 text-xs text-primary hover:underline"
+                >
+                  +{checklistItems.filter(item => !item.completed).length - 3} more
+                </Link>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
+  // Full view for desktop
   return (
     <div className="p-4 border-b border-border">
       <div className="bg-secondary/50 rounded-lg p-3">
@@ -94,6 +159,7 @@ export function OnboardingChecklist({ store }: OnboardingChecklistProps) {
             <li key={item.id}>
               <Link
                 to={item.href}
+                onClick={onItemClick}
                 className={cn(
                   "flex items-center gap-2 px-2 py-1.5 rounded-md text-sm transition-colors",
                   item.completed
