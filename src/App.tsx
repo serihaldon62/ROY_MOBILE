@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { SubdomainRouter } from "@/components/SubdomainRouter";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -45,40 +46,44 @@ const App = () => (
           <BrowserRouter>
             <SubdomainRouter>
               <Routes>
-                {/* App routes - these take priority */}
+                {/* Public routes */}
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
-                <Route path="/create-store" element={<CreateStore />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/builder" element={<Builder />} />
-                <Route path="/products" element={<Products />} />
-                <Route path="/products/new" element={<AddProduct />} />
-                <Route path="/products/gallery" element={<ProductGallery />} />
-                <Route path="/products/:id/edit" element={<AddProduct />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="/orders" element={<Orders />} />
-                <Route path="/onboarding" element={<Onboarding />} />
-                <Route path="/analytics" element={<Analytics />} />
-                <Route path="/ledger" element={<Ledger />} />
-                <Route path="/leads" element={<Leads />} />
-                <Route path="/wallet" element={<Wallet />} />
-                <Route path="/migrate" element={<Migrate />} />
-                <Route path="/reels" element={<ShoppingReels />} />
-                <Route path="/store-reels" element={<StoreReels />} />
-                <Route path="/affiliate" element={<AffiliateSignup />} />
-                <Route path="/affiliate/dashboard" element={<AffiliateDashboard />} />
                 <Route path="/not-found" element={<NotFound />} />
-                {/* Demo storefront - no database required */}
                 <Route path="/demo-store" element={<DemoStorefront />} />
+                <Route path="/affiliate" element={<AffiliateSignup />} />
+                <Route path="/reels" element={<ShoppingReels />} />
+                
+                {/* Protected routes - require authentication */}
+                <Route path="/create-store" element={<ProtectedRoute><CreateStore /></ProtectedRoute>} />
+                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                <Route path="/builder" element={<ProtectedRoute><Builder /></ProtectedRoute>} />
+                <Route path="/products" element={<ProtectedRoute><Products /></ProtectedRoute>} />
+                <Route path="/products/new" element={<ProtectedRoute><AddProduct /></ProtectedRoute>} />
+                <Route path="/products/gallery" element={<ProtectedRoute><ProductGallery /></ProtectedRoute>} />
+                <Route path="/products/:id/edit" element={<ProtectedRoute><AddProduct /></ProtectedRoute>} />
+                <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+                <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+                <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+                <Route path="/ledger" element={<ProtectedRoute><Ledger /></ProtectedRoute>} />
+                <Route path="/leads" element={<ProtectedRoute><Leads /></ProtectedRoute>} />
+                <Route path="/wallet" element={<ProtectedRoute><Wallet /></ProtectedRoute>} />
+                <Route path="/migrate" element={<ProtectedRoute><Migrate /></ProtectedRoute>} />
+                <Route path="/store-reels" element={<ProtectedRoute><StoreReels /></ProtectedRoute>} />
+                <Route path="/affiliate/dashboard" element={<ProtectedRoute><AffiliateDashboard /></ProtectedRoute>} />
+                
                 {/* Legacy store routes for backwards compatibility */}
                 <Route path="/store/:slug" element={<Storefront />} />
                 <Route path="/store/:slug/checkout" element={<Checkout />} />
                 <Route path="/store/:slug/order-confirmation" element={<OrderConfirmation />} />
+                
                 {/* Clean URL storefront routes - must be LAST and validate slug */}
                 <Route path="/:slug" element={<StorefrontRoute />} />
                 <Route path="/:slug/product/:productId" element={<ProductDetailRoute />} />
                 <Route path="/:slug/checkout" element={<CheckoutRoute />} />
                 <Route path="/:slug/order-confirmation" element={<OrderConfirmationRoute />} />
+                
                 {/* Catch-all 404 */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
