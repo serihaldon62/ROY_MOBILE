@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, Loader2, Sparkles } from "lucide-react";
+import { Check, Loader2, Sparkles, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -490,9 +490,19 @@ export function OnboardingWizard() {
           {/* Progress Header */}
           <div className="mb-6 md:mb-8">
             <div className="flex items-center justify-between mb-4 md:mb-6">
-              <h1 className="text-xl md:text-2xl font-bold text-foreground">
-                Set Up Your Store
-              </h1>
+              <div className="flex items-center gap-3">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => navigate("/dashboard")}
+                  className="h-9 w-9"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </Button>
+                <h1 className="text-xl md:text-2xl font-bold text-foreground">
+                  Set Up Your Store
+                </h1>
+              </div>
               <span className="text-sm text-muted-foreground">
                 Step {currentStep + 1} of {STEPS.length}
               </span>
@@ -586,11 +596,11 @@ export function OnboardingWizard() {
             <div className="hidden md:flex justify-between mt-8 pt-6 border-t border-border">
               <Button
                 variant="outline"
-                onClick={prevStep}
-                disabled={currentStep === 0 || isSubmitting}
+                onClick={currentStep === 0 ? () => navigate("/dashboard") : prevStep}
+                disabled={isSubmitting}
                 className="min-h-[44px]"
               >
-                Previous
+                {currentStep === 0 ? "Back to Dashboard" : "Previous"}
               </Button>
               {currentStep < STEPS.length - 1 ? (
                 <Button onClick={nextStep} className="min-h-[44px]">Continue</Button>
@@ -620,11 +630,11 @@ export function OnboardingWizard() {
         <div className="container mx-auto px-4 py-3 flex justify-between gap-3">
           <Button
             variant="outline"
-            onClick={prevStep}
-            disabled={currentStep === 0 || isSubmitting}
+            onClick={currentStep === 0 ? () => navigate("/dashboard") : prevStep}
+            disabled={isSubmitting}
             className="flex-1 min-h-[48px] text-base"
           >
-            Previous
+            {currentStep === 0 ? "Exit" : "Previous"}
           </Button>
           {currentStep < STEPS.length - 1 ? (
             <Button onClick={nextStep} className="flex-1 min-h-[48px] text-base">
