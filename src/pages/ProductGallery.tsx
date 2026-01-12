@@ -78,35 +78,44 @@ const ProductGallery = () => {
 
   const fetchProducts = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      // Get session from cache first (faster than getUser)
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
         navigate("/auth");
         return;
       }
 
-      const { data: store } = await supabase
+      // Fetch store and products in a single query using inner join
+      const { data: storeWithProducts, error } = await supabase
         .from("stores")
-        .select("id")
-        .eq("user_id", user.id)
+        .select(`
+          id,
+          products (
+            id, name, description, price, compare_at_price,
+            images, inventory_quantity, is_active, category, created_at
+          )
+        `)
+        .eq("user_id", session.user.id)
         .maybeSingle();
 
-      if (!store) {
+      if (error) throw error;
+
+      if (!storeWithProducts) {
         setLoading(false);
         return;
       }
 
-      const { data: productsData, error } = await supabase
-        .from("products")
-        .select("*")
-        .eq("store_id", store.id)
-        .order("created_at", { ascending: false });
+      const productsData = (storeWithProducts.products as Product[]) || [];
+      
+      // Sort by created_at descending
+      productsData.sort((a, b) => 
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
 
-      if (error) throw error;
-
-      setProducts(productsData || []);
+      setProducts(productsData);
 
       // Set max price based on products
-      if (productsData && productsData.length > 0) {
+      if (productsData.length > 0) {
         const max = Math.max(...productsData.map((p) => p.price));
         setMaxPrice(Math.ceil(max / 100) * 100 || 1000);
         setPriceRange([0, Math.ceil(max / 100) * 100 || 1000]);
