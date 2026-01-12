@@ -407,131 +407,169 @@ export function OnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
-      <div className="container mx-auto px-4 py-8">
-        {/* Progress Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-bold text-foreground">
-              Set Up Your Store
-            </h1>
-            <span className="text-sm text-muted-foreground">
-              Step {currentStep + 1} of {STEPS.length}
-            </span>
-          </div>
-
-          {/* Step Indicators */}
-          <div className="hidden md:flex items-center justify-between relative">
-            <div className="absolute top-5 left-0 right-0 h-0.5 bg-border" />
-            <div
-              className="absolute top-5 left-0 h-0.5 bg-primary transition-all duration-500"
-              style={{
-                width: `${(currentStep / (STEPS.length - 1)) * 100}%`,
-              }}
-            />
-            {STEPS.map((step, index) => (
-              <button
-                key={step.id}
-                onClick={() => goToStep(index)}
-                disabled={index > currentStep}
-                className={cn(
-                  "relative z-10 flex flex-col items-center gap-2 transition-all",
-                  index <= currentStep
-                    ? "cursor-pointer"
-                    : "cursor-not-allowed opacity-50"
-                )}
-              >
-                <div
-                  className={cn(
-                    "w-10 h-10 rounded-full flex items-center justify-center text-lg transition-all",
-                    index < currentStep
-                      ? "bg-primary text-primary-foreground"
-                      : index === currentStep
-                      ? "bg-primary text-primary-foreground ring-4 ring-primary/20"
-                      : "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {index < currentStep ? (
-                    <Check className="w-5 h-5" />
-                  ) : (
-                    step.icon
-                  )}
-                </div>
-                <span
-                  className={cn(
-                    "text-xs font-medium hidden lg:block",
-                    index === currentStep
-                      ? "text-primary"
-                      : "text-muted-foreground"
-                  )}
-                >
-                  {step.title}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Mobile Progress */}
-          <div className="md:hidden">
-            <div className="flex items-center gap-3 mb-2">
-              <span className="text-2xl">{STEPS[currentStep].icon}</span>
-              <span className="font-semibold text-foreground">
-                {STEPS[currentStep].title}
+    <div className="min-h-screen min-h-[100dvh] bg-gradient-to-br from-background via-background to-primary/5 flex flex-col">
+      {/* Scrollable Content Area */}
+      <div className="flex-1 overflow-y-auto pb-24 md:pb-8">
+        <div className="container mx-auto px-4 py-4 md:py-8 safe-area-inset-x">
+          {/* Progress Header */}
+          <div className="mb-6 md:mb-8">
+            <div className="flex items-center justify-between mb-4 md:mb-6">
+              <h1 className="text-xl md:text-2xl font-bold text-foreground">
+                Set Up Your Store
+              </h1>
+              <span className="text-sm text-muted-foreground">
+                Step {currentStep + 1} of {STEPS.length}
               </span>
             </div>
-            <div className="h-2 bg-muted rounded-full overflow-hidden">
+
+            {/* Step Indicators - Desktop */}
+            <div className="hidden md:flex items-center justify-between relative">
+              <div className="absolute top-5 left-0 right-0 h-0.5 bg-border" />
               <div
-                className="h-full bg-primary transition-all duration-500"
+                className="absolute top-5 left-0 h-0.5 bg-primary transition-all duration-500"
                 style={{
-                  width: `${((currentStep + 1) / STEPS.length) * 100}%`,
+                  width: `${(currentStep / (STEPS.length - 1)) * 100}%`,
                 }}
               />
+              {STEPS.map((step, index) => (
+                <button
+                  key={step.id}
+                  onClick={() => goToStep(index)}
+                  disabled={index > currentStep}
+                  className={cn(
+                    "relative z-10 flex flex-col items-center gap-2 transition-all",
+                    index <= currentStep
+                      ? "cursor-pointer"
+                      : "cursor-not-allowed opacity-50"
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "w-10 h-10 rounded-full flex items-center justify-center text-lg transition-all",
+                      index < currentStep
+                        ? "bg-primary text-primary-foreground"
+                        : index === currentStep
+                        ? "bg-primary text-primary-foreground ring-4 ring-primary/20"
+                        : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {index < currentStep ? (
+                      <Check className="w-5 h-5" />
+                    ) : (
+                      step.icon
+                    )}
+                  </div>
+                  <span
+                    className={cn(
+                      "text-xs font-medium hidden lg:block",
+                      index === currentStep
+                        ? "text-primary"
+                        : "text-muted-foreground"
+                    )}
+                  >
+                    {step.title}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Mobile Progress */}
+            <div className="md:hidden">
+              <div className="flex items-center gap-3 mb-2">
+                <span className="text-2xl">{STEPS[currentStep].icon}</span>
+                <span className="font-semibold text-foreground">
+                  {STEPS[currentStep].title}
+                </span>
+              </div>
+              <div className="h-2 bg-muted rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-primary transition-all duration-500"
+                  style={{
+                    width: `${((currentStep + 1) / STEPS.length) * 100}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Step Content */}
+          <div className="max-w-3xl mx-auto">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentStep}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.3 }}
+              >
+                {renderStep()}
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Desktop Navigation - inline */}
+            <div className="hidden md:flex justify-between mt-8 pt-6 border-t border-border">
+              <Button
+                variant="outline"
+                onClick={prevStep}
+                disabled={currentStep === 0 || isSubmitting}
+                className="min-h-[44px]"
+              >
+                Previous
+              </Button>
+              {currentStep < STEPS.length - 1 ? (
+                <Button onClick={nextStep} className="min-h-[44px]">Continue</Button>
+              ) : (
+                <Button 
+                  className="bg-green-600 hover:bg-green-700 min-h-[44px]"
+                  onClick={handleLaunchStore}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Creating Store...
+                    </>
+                  ) : (
+                    "Launch Store 🚀"
+                  )}
+                </Button>
+              )}
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Step Content */}
-        <div className="max-w-3xl mx-auto">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentStep}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.3 }}
-            >
-              {renderStep()}
-            </motion.div>
-          </AnimatePresence>
-
-          {/* Navigation */}
-          <div className="flex justify-between mt-8 pt-6 border-t border-border">
-            <Button
-              variant="outline"
-              onClick={prevStep}
-              disabled={currentStep === 0 || isSubmitting}
-            >
-              Previous
+      {/* Mobile Fixed Bottom Navigation */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-lg border-t border-border safe-area-inset-bottom z-50">
+        <div className="container mx-auto px-4 py-3 flex justify-between gap-3">
+          <Button
+            variant="outline"
+            onClick={prevStep}
+            disabled={currentStep === 0 || isSubmitting}
+            className="flex-1 min-h-[48px] text-base"
+          >
+            Previous
+          </Button>
+          {currentStep < STEPS.length - 1 ? (
+            <Button onClick={nextStep} className="flex-1 min-h-[48px] text-base">
+              Continue
             </Button>
-            {currentStep < STEPS.length - 1 ? (
-              <Button onClick={nextStep}>Continue</Button>
-            ) : (
-              <Button 
-                className="bg-green-600 hover:bg-green-700"
-                onClick={handleLaunchStore}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Creating Store...
-                  </>
-                ) : (
-                  "Launch Store 🚀"
-                )}
-              </Button>
-            )}
-          </div>
+          ) : (
+            <Button 
+              className="flex-1 bg-green-600 hover:bg-green-700 min-h-[48px] text-base"
+              onClick={handleLaunchStore}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Launch 🚀"
+              )}
+            </Button>
+          )}
         </div>
       </div>
 

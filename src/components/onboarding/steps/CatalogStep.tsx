@@ -68,18 +68,18 @@ export function CatalogStep({ data, updateData }: Props) {
   };
 
   return (
-    <Card className="p-6 md:p-8">
-      <div className="space-y-6">
+    <Card className="p-4 md:p-8">
+      <div className="space-y-5 md:space-y-6">
         <div>
-          <h2 className="text-xl font-semibold text-foreground mb-2">
+          <h2 className="text-lg md:text-xl font-semibold text-foreground mb-2">
             How would you like to add your catalog?
           </h2>
-          <p className="text-muted-foreground">
+          <p className="text-sm md:text-base text-muted-foreground">
             Choose the method that works best for you
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
           {CATALOG_METHODS.map((method) => {
             const Icon = method.icon;
             const isSelected = data.catalogMethod === method.id;
@@ -88,7 +88,7 @@ export function CatalogStep({ data, updateData }: Props) {
                 key={method.id}
                 onClick={() => updateData({ catalogMethod: method.id })}
                 className={cn(
-                  "p-4 rounded-xl border-2 text-left transition-all relative",
+                  "p-4 rounded-xl border-2 text-left transition-all relative min-h-[80px] active:scale-[0.98]",
                   isSelected
                     ? "border-primary bg-primary/5 ring-2 ring-primary/20"
                     : "border-border bg-card hover:border-primary/30"
@@ -104,22 +104,22 @@ export function CatalogStep({ data, updateData }: Props) {
                     {method.badge}
                   </span>
                 )}
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-3 md:gap-4">
                   <div
                     className={cn(
-                      "w-10 h-10 rounded-lg flex items-center justify-center shrink-0",
+                      "w-9 h-9 md:w-10 md:h-10 rounded-lg flex items-center justify-center shrink-0",
                       isSelected
                         ? "bg-primary text-primary-foreground"
                         : "bg-muted text-muted-foreground"
                     )}
                   >
-                    <Icon className="w-5 h-5" />
+                    <Icon className="w-4 h-4 md:w-5 md:h-5" />
                   </div>
-                  <div>
-                    <h3 className="font-medium text-foreground">
+                  <div className="min-w-0">
+                    <h3 className="font-medium text-foreground text-sm md:text-base">
                       {method.label}
                     </h3>
-                    <p className="text-sm text-muted-foreground mt-1">
+                    <p className="text-xs md:text-sm text-muted-foreground mt-0.5 md:mt-1">
                       {method.description}
                     </p>
                   </div>
@@ -136,7 +136,7 @@ export function CatalogStep({ data, updateData }: Props) {
             onDragOver={handleDrag}
             onDrop={handleDrop}
             className={cn(
-              "border-2 border-dashed rounded-xl p-8 text-center transition-all",
+              "border-2 border-dashed rounded-xl p-6 md:p-8 text-center transition-all",
               dragActive
                 ? "border-primary bg-primary/5"
                 : "border-border bg-muted/30"
@@ -144,25 +144,26 @@ export function CatalogStep({ data, updateData }: Props) {
           >
             {data.catalogFile ? (
               <div className="flex flex-col items-center gap-3">
-                <CheckCircle className="w-12 h-12 text-green-500" />
-                <p className="font-medium text-foreground">
+                <CheckCircle className="w-10 h-10 md:w-12 md:h-12 text-green-500" />
+                <p className="font-medium text-foreground text-sm md:text-base truncate max-w-full px-2">
                   {data.catalogFile.name}
                 </p>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => updateData({ catalogFile: undefined })}
+                  className="min-h-[44px]"
                 >
                   Remove
                 </Button>
               </div>
             ) : (
               <>
-                <Upload className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-foreground font-medium mb-1">
+                <Upload className="w-10 h-10 md:w-12 md:h-12 text-muted-foreground mx-auto mb-3 md:mb-4" />
+                <p className="text-foreground font-medium mb-1 text-sm md:text-base">
                   Drag & drop your file here
                 </p>
-                <p className="text-sm text-muted-foreground mb-4">
+                <p className="text-xs md:text-sm text-muted-foreground mb-4">
                   Supports CSV, XLS, XLSX files
                 </p>
                 <label>
@@ -172,7 +173,7 @@ export function CatalogStep({ data, updateData }: Props) {
                     onChange={handleFileChange}
                     className="hidden"
                   />
-                  <Button variant="outline" asChild>
+                  <Button variant="outline" asChild className="min-h-[44px]">
                     <span>Browse Files</span>
                   </Button>
                 </label>
@@ -184,12 +185,12 @@ export function CatalogStep({ data, updateData }: Props) {
         {data.catalogMethod === "ai" && (
           <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl">
             <div className="flex items-start gap-3">
-              <Wand2 className="w-5 h-5 text-primary mt-0.5" />
+              <Wand2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
               <div>
-                <p className="font-medium text-foreground">
+                <p className="font-medium text-foreground text-sm md:text-base">
                   AI-Assisted Catalog Creation
                 </p>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-xs md:text-sm text-muted-foreground mt-1">
                   Our AI will help you generate product descriptions, suggest
                   categories, and optimize your catalog for better discoverability.
                 </p>

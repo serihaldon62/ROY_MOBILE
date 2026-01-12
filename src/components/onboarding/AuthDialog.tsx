@@ -102,34 +102,35 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-center">
+      <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto mx-4 rounded-xl">
+        <DialogHeader className="pb-2">
+          <DialogTitle className="text-xl md:text-2xl font-bold text-center">
             {isSignUp ? "Create Your Account" : "Welcome Back"}
           </DialogTitle>
-          <DialogDescription className="text-center">
+          <DialogDescription className="text-center text-sm">
             {isSignUp
               ? "Sign up to launch your store and start selling"
               : "Sign in to continue creating your store"}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+        <form onSubmit={handleSubmit} className="space-y-4 mt-2">
           {isSignUp && (
             <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
               <div className="relative">
-                <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="name"
                   type="text"
                   placeholder="John Doe"
-                  className="pl-10"
+                  className="pl-10 h-12 text-base"
                   value={formData.name}
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
                   required
+                  autoComplete="name"
                 />
               </div>
             </div>
@@ -138,17 +139,18 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 id="email"
                 type="email"
                 placeholder="you@example.com"
-                className="pl-10"
+                className="pl-10 h-12 text-base"
                 value={formData.email}
                 onChange={(e) =>
                   setFormData({ ...formData, email: e.target.value })
                 }
                 required
+                autoComplete="email"
               />
             </div>
           </div>
@@ -156,23 +158,24 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
           <div className="space-y-2">
             <Label htmlFor="password">Password</Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 id="password"
                 type="password"
                 placeholder="••••••••"
-                className="pl-10"
+                className="pl-10 h-12 text-base"
                 value={formData.password}
                 onChange={(e) =>
                   setFormData({ ...formData, password: e.target.value })
                 }
                 required
                 minLength={6}
+                autoComplete={isSignUp ? "new-password" : "current-password"}
               />
             </div>
           </div>
 
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button type="submit" className="w-full h-12 text-base" disabled={isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -185,7 +188,7 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
             )}
           </Button>
 
-          <div className="relative">
+          <div className="relative py-2">
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t" />
             </div>
@@ -199,7 +202,7 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
           <Button
             type="button"
             variant="outline"
-            className="w-full"
+            className="w-full h-12 text-base"
             onClick={handleGoogleSignIn}
           >
             <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
@@ -223,12 +226,12 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
             Continue with Google
           </Button>
 
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="text-center text-sm text-muted-foreground pt-2">
             {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
             <button
               type="button"
               onClick={() => setIsSignUp(!isSignUp)}
-              className="text-primary hover:underline font-medium"
+              className="text-primary hover:underline font-medium min-h-[44px] px-2"
             >
               {isSignUp ? "Sign in" : "Sign up"}
             </button>

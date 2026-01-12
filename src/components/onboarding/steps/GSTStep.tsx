@@ -20,26 +20,26 @@ export function GSTStep({ data, updateData }: Props) {
   const isValidGST = data.gstNumber ? validateGST(data.gstNumber) : true;
 
   return (
-    <Card className="p-6 md:p-8">
-      <div className="space-y-6">
+    <Card className="p-4 md:p-8">
+      <div className="space-y-5 md:space-y-6">
         <div>
-          <h2 className="text-xl font-semibold text-foreground mb-2">
+          <h2 className="text-lg md:text-xl font-semibold text-foreground mb-2">
             GST & Tax Settings
           </h2>
-          <p className="text-muted-foreground">
+          <p className="text-sm md:text-base text-muted-foreground">
             Configure your tax compliance settings
           </p>
         </div>
 
         {/* GST Registration Toggle */}
         <div className="p-4 bg-muted/50 rounded-xl">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <FileCheck className="w-5 h-5 text-primary" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <FileCheck className="w-4 h-4 md:w-5 md:h-5 text-primary" />
               </div>
-              <div>
-                <Label className="text-foreground font-medium">
+              <div className="min-w-0">
+                <Label className="text-foreground font-medium text-sm md:text-base">
                   GST Registered Business
                 </Label>
                 <p className="text-xs text-muted-foreground">
@@ -59,7 +59,7 @@ export function GSTStep({ data, updateData }: Props) {
         {data.gstRegistered && (
           <div className="space-y-4">
             <div>
-              <Label className="text-foreground">GSTIN Number *</Label>
+              <Label className="text-foreground text-sm">GSTIN Number *</Label>
               <Input
                 value={data.gstNumber}
                 onChange={(e) =>
@@ -67,10 +67,11 @@ export function GSTStep({ data, updateData }: Props) {
                 }
                 placeholder="22AAAAA0000A1Z5"
                 className={cn(
-                  "mt-2 font-mono",
+                  "mt-2 font-mono h-12 text-base",
                   data.gstNumber && !isValidGST && "border-destructive"
                 )}
                 maxLength={15}
+                autoComplete="off"
               />
               {data.gstNumber && !isValidGST && (
                 <p className="text-xs text-destructive mt-1 flex items-center gap-1">
@@ -87,18 +88,20 @@ export function GSTStep({ data, updateData }: Props) {
             </div>
 
             <div>
-              <Label className="text-foreground">Legal Business Name</Label>
+              <Label className="text-foreground text-sm">Legal Business Name</Label>
               <Input
                 placeholder="As registered with GST"
-                className="mt-2"
+                className="mt-2 h-12 text-base"
+                autoComplete="organization"
               />
             </div>
 
             <div>
-              <Label className="text-foreground">Business Address</Label>
+              <Label className="text-foreground text-sm">Business Address</Label>
               <Input
                 placeholder="Registered business address"
-                className="mt-2"
+                className="mt-2 h-12 text-base"
+                autoComplete="street-address"
               />
             </div>
           </div>
@@ -106,13 +109,13 @@ export function GSTStep({ data, updateData }: Props) {
 
         {/* HSN Codes */}
         <div className="pt-4 border-t border-border">
-          <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-                <Calculator className="w-5 h-5 text-blue-600" />
+          <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-muted/50">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
+                <Calculator className="w-4 h-4 md:w-5 md:h-5 text-blue-600" />
               </div>
-              <div>
-                <Label className="text-foreground font-medium">
+              <div className="min-w-0">
+                <Label className="text-foreground font-medium text-sm md:text-base">
                   Enable HSN/SAC Codes
                 </Label>
                 <p className="text-xs text-muted-foreground">
@@ -129,22 +132,22 @@ export function GSTStep({ data, updateData }: Props) {
 
         {/* Tax Rate Selection */}
         <div>
-          <Label className="text-foreground mb-3 block">
+          <Label className="text-foreground mb-3 block text-sm md:text-base">
             Default Tax Rate
           </Label>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-5 gap-2 md:gap-3">
             {[0, 5, 12, 18, 28].map((rate) => (
               <button
                 key={rate}
                 className={cn(
-                  "p-3 rounded-lg border-2 text-center transition-all",
+                  "p-2 md:p-3 rounded-lg border-2 text-center transition-all min-h-[56px] active:scale-95",
                   "border-border bg-card hover:border-primary/30"
                 )}
               >
-                <span className="text-lg font-bold text-foreground">
+                <span className="text-base md:text-lg font-bold text-foreground">
                   {rate}%
                 </span>
-                <p className="text-xs text-muted-foreground">GST</p>
+                <p className="text-[10px] md:text-xs text-muted-foreground">GST</p>
               </button>
             ))}
           </div>
@@ -157,12 +160,12 @@ export function GSTStep({ data, updateData }: Props) {
         {!data.gstRegistered && (
           <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
             <div className="flex items-start gap-3">
-              <Info className="w-5 h-5 text-blue-600 mt-0.5" />
+              <Info className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
               <div>
-                <p className="font-medium text-blue-900">
+                <p className="font-medium text-blue-900 text-sm md:text-base">
                   Not GST Registered?
                 </p>
-                <p className="text-sm text-blue-700 mt-1">
+                <p className="text-xs md:text-sm text-blue-700 mt-1">
                   You can still sell products. GST registration is required
                   only if your annual turnover exceeds ₹40 lakhs (₹20 lakhs
                   for special category states).
