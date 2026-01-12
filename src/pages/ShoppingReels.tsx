@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
   X, 
   Heart, 
@@ -19,11 +21,22 @@ import {
   Loader2,
   ShoppingCart,
   Tag,
-  ExternalLink
+  ExternalLink,
+  Users,
+  Send,
+  Video
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
+import { formatDistanceToNow } from "date-fns";
+
+interface LiveStreamMessage {
+  id: string;
+  sender_name: string;
+  message: string;
+  created_at: string;
+}
 
 interface Product {
   id: string;
@@ -61,9 +74,15 @@ export default function ShoppingReels() {
   const [isMuted, setIsMuted] = useState(false);
   const [likedReels, setLikedReels] = useState<Set<string>>(new Set());
   const [showProducts, setShowProducts] = useState(false);
+  const [showLiveChat, setShowLiveChat] = useState(false);
+  const [liveMessages, setLiveMessages] = useState<LiveStreamMessage[]>([]);
+  const [newMessage, setNewMessage] = useState("");
+  const [viewerName, setViewerName] = useState(() => localStorage.getItem("viewer_name") || "");
+  const [showNameInput, setShowNameInput] = useState(!viewerName);
   const videoRefs = useRef<{ [key: string]: HTMLVideoElement }>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const { addItem } = useCartStore();
 
   useEffect(() => {
@@ -158,6 +177,75 @@ export default function ShoppingReels() {
     }
   };
 
+  // Subscribe to live stream messages when viewing a live reel
+  useEffect(() => {
+    const currentReel = reels[currentIndex];
+    if (!currentReel?.is_live) return;
+
+    const streamId = currentReel.id.replace("live-", "");
+    
+    // Fetch existing messages
+    supabase
+      .from("live_stream_messages")
+      .select("*")
+      .eq("stream_id", streamId)
+      .order("created_at", { ascending: true })
+      .then(({ data }) => {
+        if (data) setLiveMessages(data as LiveStreamMessage[]);
+      });
+
+    // Subscribe to new messages
+    const channel = supabase
+      .channel(`reel_stream_${streamId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "live_stream_messages",
+          filter: `stream_id=eq.${streamId}`,
+        },
+        (payload) => {
+          setLiveMessages((prev) => [...prev, payload.new as LiveStreamMessage]);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      channel.unsubscribe();
+    };
+  }, [currentIndex, reels]);
+
+  // Scroll chat to bottom on new messages
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [liveMessages]);
+
+  const handleSendLiveMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const currentReel = reels[currentIndex];
+    if (!newMessage.trim() || !viewerName.trim() || !currentReel?.is_live) return;
+
+    const streamId = currentReel.id.replace("live-", "");
+    localStorage.setItem("viewer_name", viewerName);
+
+    await supabase.from("live_stream_messages").insert({
+      stream_id: streamId,
+      sender_name: viewerName,
+      message: newMessage,
+    });
+
+    setNewMessage("");
+  };
+
+  const handleSetViewerName = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (viewerName.trim()) {
+      localStorage.setItem("viewer_name", viewerName);
+      setShowNameInput(false);
+    }
+  };
+
   const incrementViewCount = async (reelId: string) => {
     if (reelId.startsWith("live-")) return;
     
@@ -184,7 +272,8 @@ export default function ShoppingReels() {
 
     setCurrentIndex(index);
     setShowProducts(false);
-    
+    setShowLiveChat(false);
+    setLiveMessages([]);
     // Play new video
     const newReel = reels[index];
     if (newReel && !newReel.is_live) {
@@ -403,21 +492,38 @@ export default function ShoppingReels() {
           className="absolute inset-0 flex items-center justify-center"
         >
           {currentReel.is_live ? (
-            // Live stream placeholder
-            <div className="w-full h-full flex flex-col items-center justify-center text-white">
-              <div className="relative">
-                <Radio className="w-20 h-20 animate-pulse text-red-500" />
-                <div className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded">
-                  LIVE
+            // Live stream embedded viewer
+            <div className="w-full h-full flex flex-col">
+              {/* Video area with live indicator */}
+              <div className="flex-1 flex items-center justify-center relative">
+                <div className="text-center text-white p-6">
+                  <div className="relative inline-block mb-6">
+                    <Video className="w-24 h-24 text-white/30" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-16 h-16 rounded-full bg-red-500/20 animate-ping" />
+                    </div>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <Radio className="w-12 h-12 text-red-500 animate-pulse" />
+                    </div>
+                  </div>
+                  <h2 className="text-2xl font-bold mb-2">{currentReel.title}</h2>
+                  <p className="text-white/70 mb-4">by {currentReel.store?.name}</p>
+                  <div className="flex items-center justify-center gap-4 text-sm text-white/60">
+                    <span className="flex items-center gap-1">
+                      <Users className="w-4 h-4" />
+                      {currentReel.view_count} watching
+                    </span>
+                  </div>
                 </div>
               </div>
-              <p className="text-2xl font-bold mt-6">{currentReel.title}</p>
-              <p className="text-white/60 mt-2">{currentReel.store?.name}</p>
+
+              {/* Live chat toggle button */}
               <Button
-                className="mt-6 bg-red-500 hover:bg-red-600"
-                onClick={() => visitStore(currentReel)}
+                className="absolute bottom-28 left-4 z-50 bg-white/20 hover:bg-white/30 text-white"
+                onClick={() => setShowLiveChat(!showLiveChat)}
               >
-                Watch Live Stream
+                <MessageCircle className="w-4 h-4 mr-2" />
+                {showLiveChat ? "Hide Chat" : "Join Live Chat"}
               </Button>
             </div>
           ) : (
@@ -447,6 +553,76 @@ export default function ShoppingReels() {
           LIVE
         </div>
       )}
+
+      {/* Live chat panel */}
+      <AnimatePresence>
+        {showLiveChat && currentReel.is_live && (
+          <motion.div
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            className="absolute top-16 right-0 bottom-20 w-80 z-50 bg-black/80 backdrop-blur-sm rounded-l-xl overflow-hidden flex flex-col"
+          >
+            <div className="py-3 px-4 border-b border-white/20 flex items-center justify-between">
+              <span className="text-sm font-medium text-white flex items-center gap-2">
+                <MessageCircle className="w-4 h-4" />
+                Live Chat
+              </span>
+              <Button variant="ghost" size="icon" className="text-white h-8 w-8" onClick={() => setShowLiveChat(false)}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+
+            <ScrollArea className="flex-1 p-3">
+              <div className="space-y-3">
+                {liveMessages.length === 0 ? (
+                  <p className="text-white/50 text-sm text-center py-4">No messages yet. Be the first to chat!</p>
+                ) : (
+                  liveMessages.map((msg) => (
+                    <div key={msg.id} className="flex flex-col">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-white">{msg.sender_name}</span>
+                        <span className="text-xs text-white/50">
+                          {formatDistanceToNow(new Date(msg.created_at), { addSuffix: true })}
+                        </span>
+                      </div>
+                      <p className="text-sm text-white/80">{msg.message}</p>
+                    </div>
+                  ))
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+            </ScrollArea>
+
+            {showNameInput ? (
+              <form onSubmit={handleSetViewerName} className="p-3 border-t border-white/20 space-y-2">
+                <Input
+                  value={viewerName}
+                  onChange={(e) => setViewerName(e.target.value)}
+                  placeholder="Enter your name to chat..."
+                  className="w-full bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                />
+                <Button type="submit" className="w-full bg-red-500 hover:bg-red-600">
+                  Join Chat
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleSendLiveMessage} className="p-3 border-t border-white/20 flex gap-2">
+                <Input
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  placeholder="Send a message..."
+                  className="flex-1 bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                />
+                <Button type="submit" size="icon" className="bg-red-500 hover:bg-red-600">
+                  <Send className="w-4 h-4" />
+                </Button>
+              </form>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Product tag indicator */}
       {hasProducts && !showProducts && (

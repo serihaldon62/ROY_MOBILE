@@ -59,7 +59,7 @@ export const ShoppingReelsButton = () => {
       {hasLive ? (
         <>
           <Radio className="w-5 h-5 animate-pulse" />
-          <span className="font-medium">Live Now</span>
+          <span className="font-medium">Shopping Reels</span>
           <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-ping" />
           <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full" />
         </>
