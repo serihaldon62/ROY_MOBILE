@@ -133,14 +133,59 @@ export function OnboardingWizard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
 
-  // Check authentication status and restore cached data
+  // Check authentication status and load existing store data or cached data
   useEffect(() => {
-    const checkAuth = async () => {
+    const checkAuthAndLoadData = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       setIsAuthenticated(!!user);
       setAuthChecked(true);
 
-      // Restore cached data if available
+      // If authenticated, try to load existing store data from database first
+      if (user) {
+        const { data: existingStore } = await supabase
+          .from('stores')
+          .select('*')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (existingStore) {
+          // Pre-fill form with existing store data
+          const storeData: Partial<OnboardingData> = {
+            businessType: existingStore.business_type || "",
+            businessName: existingStore.name || "",
+            storeName: existingStore.name || "",
+            niche: existingStore.niches || [],
+            catalogMethod: existingStore.catalog_method || "",
+            paymentMethods: existingStore.payment_methods || [],
+            stripeConnected: existingStore.stripe_connected || false,
+            codEnabled: existingStore.cod_enabled || false,
+            deliveryPartners: existingStore.delivery_partners || [],
+            selfDelivery: existingStore.self_delivery || false,
+            deliveryZones: existingStore.delivery_zones || [],
+            invoiceAutoGenerate: existingStore.invoice_auto_generate ?? true,
+            invoicePrefix: existingStore.invoice_prefix || "INV-",
+            invoiceFooter: existingStore.invoice_footer || "",
+            gstRegistered: existingStore.gst_registered || false,
+            gstNumber: existingStore.gst_number || "",
+            hsnCodes: existingStore.hsn_codes || false,
+            primaryColor: existingStore.primary_color || "#8B5CF6",
+            tagline: existingStore.tagline || "",
+            whatsappCommunityLink: existingStore.whatsapp_community_link || "",
+            instagramHandle: existingStore.instagram_handle || "",
+            facebookPageId: existingStore.facebook_page_id || "",
+            webhookUrl: existingStore.webhook_url || "",
+          };
+          
+          setData({ ...initialData, ...storeData });
+          
+          if (searchParams.get('resume') === 'true') {
+            toast.success("Welcome back! Your store data has been loaded.");
+          }
+          return;
+        }
+      }
+
+      // Fall back to cached data if no store exists
       const cachedData = getCachedData();
       const cachedStep = getCachedStep();
       
@@ -155,7 +200,7 @@ export function OnboardingWizard() {
       }
     };
 
-    checkAuth();
+    checkAuthAndLoadData();
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -229,71 +274,114 @@ export function OnboardingWizard() {
     return urlData.publicUrl;
   };
 
-  const createStore = async (userId: string) => {
-    // Generate AI content for the store
-    toast.info("AI is setting up your store...", { duration: 5000 });
-    
+  const saveStore = async (userId: string) => {
+    // Check if user already has a store
+    const { data: existingStore } = await supabase
+      .from('stores')
+      .select('id, slug')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    const isUpdate = !!existingStore;
+
+    // Only generate AI content for new stores
     let aiContent = null;
-    try {
-      const { data: aiData, error: aiError } = await supabase.functions.invoke('generate-store-content', {
-        body: {
-          businessType: data.businessType,
-          businessName: data.businessName,
-          niches: data.niche,
-          storeName: data.storeName,
-          tagline: data.tagline,
+    if (!isUpdate) {
+      toast.info("AI is setting up your store...", { duration: 5000 });
+      try {
+        const { data: aiData, error: aiError } = await supabase.functions.invoke('generate-store-content', {
+          body: {
+            businessType: data.businessType,
+            businessName: data.businessName,
+            niches: data.niche,
+            storeName: data.storeName,
+            tagline: data.tagline,
+          }
+        });
+        
+        if (!aiError && aiData) {
+          aiContent = aiData;
         }
-      });
-      
-      if (!aiError && aiData) {
-        aiContent = aiData;
+      } catch (aiErr) {
+        console.warn('AI generation failed, using defaults:', aiErr);
       }
-    } catch (aiErr) {
-      console.warn('AI generation failed, using defaults:', aiErr);
     }
 
-    // Generate unique slug from store name
-    const slug = generateSlug(data.storeName || data.businessName);
+    const storeData = {
+      name: data.storeName || data.businessName,
+      description: aiContent?.description || data.tagline,
+      business_type: data.businessType,
+      niches: data.niche,
+      catalog_method: data.catalogMethod,
+      payment_methods: data.paymentMethods,
+      stripe_connected: data.stripeConnected,
+      cod_enabled: data.codEnabled,
+      delivery_partners: data.deliveryPartners,
+      self_delivery: data.selfDelivery,
+      delivery_zones: data.deliveryZones,
+      invoice_auto_generate: data.invoiceAutoGenerate,
+      invoice_prefix: data.invoicePrefix,
+      invoice_footer: data.invoiceFooter,
+      gst_registered: data.gstRegistered,
+      gst_number: data.gstNumber,
+      hsn_codes: data.hsnCodes,
+      primary_color: data.primaryColor,
+      tagline: data.tagline,
+      onboarding_completed: true,
+      whatsapp_community_link: data.whatsappCommunityLink || null,
+      instagram_handle: data.instagramHandle || null,
+      facebook_page_id: data.facebookPageId || null,
+      webhook_url: data.webhookUrl || null,
+      social_connections_configured: !!(data.whatsappCommunityLink || data.instagramHandle || data.facebookPageId),
+    };
 
-    // Create store with all onboarding data + AI content
-    const { data: store, error: storeError } = await supabase
-      .from('stores')
-      .insert({
-        user_id: userId,
-        name: data.storeName || data.businessName,
-        slug,
-        description: aiContent?.description || data.tagline,
-        business_type: data.businessType,
-        niches: data.niche,
-        catalog_method: data.catalogMethod,
-        payment_methods: data.paymentMethods,
-        stripe_connected: data.stripeConnected,
-        cod_enabled: data.codEnabled,
-        delivery_partners: data.deliveryPartners,
-        self_delivery: data.selfDelivery,
-        delivery_zones: data.deliveryZones,
-        invoice_auto_generate: data.invoiceAutoGenerate,
-        invoice_prefix: data.invoicePrefix,
-        invoice_footer: data.invoiceFooter,
-        gst_registered: data.gstRegistered,
-        gst_number: data.gstNumber,
-        hsn_codes: data.hsnCodes,
-        primary_color: data.primaryColor,
-        tagline: data.tagline,
-        onboarding_completed: true,
-        is_published: false,
-        whatsapp_community_link: data.whatsappCommunityLink || null,
-        instagram_handle: data.instagramHandle || null,
-        facebook_page_id: data.facebookPageId || null,
-        webhook_url: data.webhookUrl || null,
-        ai_generated_description: aiContent?.description || null,
-        social_connections_configured: !!(data.whatsappCommunityLink || data.instagramHandle || data.facebookPageId),
-        ai_setup_completed: !!aiContent,
-      })
-      .select()
-      .single();
+    let store;
 
-    if (storeError) throw storeError;
+    if (isUpdate) {
+      // Update existing store
+      const { data: updatedStore, error: updateError } = await supabase
+        .from('stores')
+        .update(storeData)
+        .eq('id', existingStore.id)
+        .select()
+        .single();
+
+      if (updateError) throw updateError;
+      store = updatedStore;
+    } else {
+      // Create new store
+      const slug = generateSlug(data.storeName || data.businessName);
+      
+      const { data: newStore, error: storeError } = await supabase
+        .from('stores')
+        .insert({
+          ...storeData,
+          user_id: userId,
+          slug,
+          is_published: false,
+          ai_generated_description: aiContent?.description || null,
+          ai_setup_completed: !!aiContent,
+        })
+        .select()
+        .single();
+
+      if (storeError) throw storeError;
+      store = newStore;
+
+      // Create sample products from AI if available (only for new stores)
+      if (aiContent?.sampleProducts && store) {
+        const sampleProducts = aiContent.sampleProducts.map((product: any) => ({
+          store_id: store.id,
+          name: product.name,
+          description: product.description,
+          price: product.suggestedPrice || 99,
+          inventory_quantity: 10,
+          is_active: true,
+        }));
+
+        await supabase.from('products').insert(sampleProducts);
+      }
+    }
 
     // Upload logo if provided
     if (data.logo && store) {
@@ -306,24 +394,10 @@ export function OnboardingWizard() {
       }
     }
 
-    // Create sample products from AI if available
-    if (aiContent?.sampleProducts && store) {
-      const sampleProducts = aiContent.sampleProducts.map((product: any) => ({
-        store_id: store.id,
-        name: product.name,
-        description: product.description,
-        price: product.suggestedPrice || 99,
-        inventory_quantity: 10,
-        is_active: true,
-      }));
-
-      await supabase.from('products').insert(sampleProducts);
-    }
-
-    // Clear cache after successful store creation
+    // Clear cache after successful save
     clearCache();
 
-    toast.success("Store created with AI assistance! 🎉");
+    toast.success(isUpdate ? "Store settings updated! 🎉" : "Store created with AI assistance! 🎉");
     navigate('/dashboard');
   };
 
@@ -345,7 +419,7 @@ export function OnboardingWizard() {
         return;
       }
 
-      await createStore(user.id);
+      await saveStore(user.id);
     } catch (error: any) {
       console.error('Store creation error:', error);
       toast.error(error.message || "Failed to create store");
@@ -370,7 +444,7 @@ export function OnboardingWizard() {
         return;
       }
 
-      await createStore(user.id);
+      await saveStore(user.id);
     } catch (error: any) {
       console.error('Store creation error:', error);
       toast.error(error.message || "Failed to create store");
