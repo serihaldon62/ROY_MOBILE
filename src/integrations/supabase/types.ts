@@ -731,6 +731,42 @@ export type Database = {
         }
         Relationships: []
       }
+      reward_actions: {
+        Row: {
+          action_reference_id: string | null
+          action_type: string
+          blockchain_synced: boolean | null
+          blockchain_tx_hash: string | null
+          created_at: string
+          id: string
+          metadata: Json | null
+          points_earned: number
+          user_id: string
+        }
+        Insert: {
+          action_reference_id?: string | null
+          action_type: string
+          blockchain_synced?: boolean | null
+          blockchain_tx_hash?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          points_earned: number
+          user_id: string
+        }
+        Update: {
+          action_reference_id?: string | null
+          action_type?: string
+          blockchain_synced?: boolean | null
+          blockchain_tx_hash?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          points_earned?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       store_reels: {
         Row: {
           created_at: string
@@ -1103,6 +1139,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      award_gll_points: {
+        Args: {
+          p_action_type: string
+          p_metadata?: Json
+          p_points: number
+          p_reference_id?: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       get_seller_whatsapp: { Args: { seller_user_id: string }; Returns: string }
     }
     Enums: {
