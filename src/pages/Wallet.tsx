@@ -17,8 +17,10 @@ import {
   Zap,
   Target,
   Award,
-  ChevronRight
+  ChevronRight,
+  Banknote
 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { useStoreData } from "@/hooks/useStoreData";
 import { useWallet, REWARD_CONFIG } from "@/hooks/useWallet";
@@ -28,6 +30,7 @@ import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { EarningsSection } from "@/components/wallet/EarningsSection";
 import { formatDistanceToNow } from "date-fns";
 
 interface Transaction {
@@ -194,18 +197,31 @@ const Wallet = () => {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="font-display text-xl md:text-2xl font-bold text-foreground">{t('wallet')}</h1>
-              <p className="text-sm text-muted-foreground">Earn GLL tokens for your activities</p>
+              <p className="text-sm text-muted-foreground">Manage your rewards and earnings</p>
             </div>
             <LanguageSelector variant="outline" showLabel />
           </div>
         </header>
 
         <div className="p-4 md:p-8 space-y-6">
-          {/* Main Balance & Stats */}
-          <div className="grid md:grid-cols-3 gap-4">
-            {/* Balance Card */}
-            <Card className="md:col-span-2 bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 border-primary/20">
-              <CardContent className="p-6">
+          <Tabs defaultValue="rewards" className="w-full">
+            <TabsList className="grid w-full max-w-md grid-cols-2">
+              <TabsTrigger value="rewards" className="gap-2">
+                <Gift className="w-4 h-4" />
+                GLL Rewards
+              </TabsTrigger>
+              <TabsTrigger value="earnings" className="gap-2">
+                <Banknote className="w-4 h-4" />
+                Earnings
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="rewards" className="mt-6 space-y-6">
+              {/* Main Balance & Stats */}
+              <div className="grid md:grid-cols-3 gap-4">
+                {/* Balance Card */}
+                <Card className="md:col-span-2 bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 border-primary/20">
+                  <CardContent className="p-6">
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="flex items-center gap-3 mb-2">
@@ -440,6 +456,15 @@ const Wallet = () => {
               )}
             </CardContent>
           </Card>
+            </TabsContent>
+
+            <TabsContent value="earnings" className="mt-6">
+              <EarningsSection 
+                storeId={store?.id} 
+                usePlatformPayments={store?.use_platform_payments ?? false} 
+              />
+            </TabsContent>
+          </Tabs>
         </div>
       </main>
     </div>
