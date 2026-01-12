@@ -45,13 +45,15 @@ const Auth = () => {
   const checkOnboardingStatus = async (userId: string) => {
     const { data: store } = await supabase
       .from("stores")
-      .select("onboarding_completed")
+      .select("id")
       .eq("user_id", userId)
       .maybeSingle();
     
-    if (!store || !store.onboarding_completed) {
-      navigate("/onboarding");
+    if (!store) {
+      // No store - go to fast AI store creation
+      navigate("/create-store");
     } else {
+      // Has store - go to dashboard
       navigate("/dashboard");
     }
   };
@@ -66,7 +68,7 @@ const Auth = () => {
           email: formData.email,
           password: formData.password,
           options: {
-            emailRedirectTo: `${window.location.origin}/onboarding`,
+            emailRedirectTo: `${window.location.origin}/create-store`,
             data: {
               full_name: formData.name,
             }
@@ -108,7 +110,7 @@ const Auth = () => {
     try {
       // In embedded previews (especially on mobile), force OAuth to open at the top-level
       // so the redirect lands on the actual app origin and the session persists.
-      const redirectTo = `${window.location.origin}/onboarding`;
+      const redirectTo = `${window.location.origin}/create-store`;
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",

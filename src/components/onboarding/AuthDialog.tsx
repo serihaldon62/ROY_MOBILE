@@ -77,7 +77,7 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
 
   const handleGoogleSignIn = async () => {
     try {
-      const redirectTo = `${window.location.origin}/onboarding?resume=true`;
+      const redirectTo = `${window.location.origin}/create-store`;
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
