@@ -132,8 +132,8 @@ const Dashboard = () => {
 
       {/* Main content */}
       <main className="flex-1 overflow-auto">
-        {/* Store URL Banner - show when onboarding completed */}
-        {store?.onboarding_completed && store?.slug && store?.id && (
+        {/* Store URL Banner - show when store exists */}
+        {store?.slug && store?.id && (
           <StoreUrlBanner 
             storeSlug={store.slug}
             storeId={store.id}
