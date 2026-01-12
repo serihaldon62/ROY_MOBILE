@@ -203,6 +203,33 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_usage: {
+        Row: {
+          created_at: string
+          credits_used: number
+          feature: string
+          id: string
+          message_preview: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          credits_used?: number
+          feature?: string
+          id?: string
+          message_preview?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credits_used?: number
+          feature?: string
+          id?: string
+          message_preview?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           address: Json | null
@@ -1253,6 +1280,7 @@ export type Database = {
       }
       wallets: {
         Row: {
+          ai_credits: number
           created_at: string
           gll_balance: number
           id: string
@@ -1261,6 +1289,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          ai_credits?: number
           created_at?: string
           gll_balance?: number
           id?: string
@@ -1269,6 +1298,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          ai_credits?: number
           created_at?: string
           gll_balance?: number
           id?: string
@@ -1384,6 +1414,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_ai_credits: {
+        Args: { p_credits: number; p_source?: string; p_user_id: string }
+        Returns: Json
+      }
       award_gll_points: {
         Args: {
           p_action_type: string
@@ -1395,6 +1429,14 @@ export type Database = {
         Returns: Json
       }
       get_seller_whatsapp: { Args: { seller_user_id: string }; Returns: string }
+      use_ai_credit: {
+        Args: {
+          p_feature?: string
+          p_message_preview?: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       affiliate_status: "pending" | "approved" | "rejected" | "suspended"
