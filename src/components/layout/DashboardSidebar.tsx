@@ -11,11 +11,13 @@ import {
   Sparkles,
   BookOpen,
   Users,
-  Video
+  Video,
+  Wallet
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { OnboardingChecklist } from "./OnboardingChecklist";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 interface DashboardSidebarProps {
   onboardingCompleted?: boolean;
@@ -36,17 +38,20 @@ interface DashboardSidebarProps {
   } | null;
 }
 
-const sidebarItems = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-  { icon: Rocket, label: "Store Builder", href: "/builder" },
-  { icon: Package, label: "Products", href: "/products" },
-  { icon: Video, label: "Store Reels", href: "/store-reels" },
-  { icon: ShoppingCart, label: "Orders", href: "/orders" },
-  { icon: Users, label: "Find Leads", href: "/leads" },
-  { icon: BookOpen, label: "Ledger", href: "/ledger" },
-  { icon: BarChart3, label: "Analytics", href: "/analytics" },
-  { icon: MessageCircle, label: "WhatsApp", href: "/settings" },
-  { icon: Settings, label: "Settings", href: "/settings" },
+type TranslationKeyType = 'dashboardTitle' | 'storeBuilder' | 'productsNav' | 'storeReels' | 'ordersNav' | 'findLeads' | 'ledgerNav' | 'analyticsNav' | 'whatsappNav' | 'settingsNav' | 'wallet';
+
+const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] = [
+  { icon: LayoutDashboard, labelKey: "dashboardTitle", href: "/dashboard" },
+  { icon: Rocket, labelKey: "storeBuilder", href: "/builder" },
+  { icon: Package, labelKey: "productsNav", href: "/products" },
+  { icon: Video, labelKey: "storeReels", href: "/store-reels" },
+  { icon: ShoppingCart, labelKey: "ordersNav", href: "/orders" },
+  { icon: Wallet, labelKey: "wallet", href: "/wallet" },
+  { icon: Users, labelKey: "findLeads", href: "/leads" },
+  { icon: BookOpen, labelKey: "ledgerNav", href: "/ledger" },
+  { icon: BarChart3, labelKey: "analyticsNav", href: "/analytics" },
+  { icon: MessageCircle, labelKey: "whatsappNav", href: "/settings" },
+  { icon: Settings, labelKey: "settingsNav", href: "/settings" },
 ];
 
 export function DashboardSidebar({ 
@@ -57,6 +62,7 @@ export function DashboardSidebar({
   store
 }: DashboardSidebarProps) {
   const location = useLocation();
+  const { t } = useLanguage();
   const currentPath = location.pathname;
   const storeUrl = storeSlug ? `https://${storeSlug}.growglobal.cloud` : undefined;
 
@@ -84,11 +90,11 @@ export function DashboardSidebar({
             <div className="bg-primary/10 rounded-lg p-4 hover:bg-primary/15 transition-colors">
               <div className="flex items-center gap-2 mb-2">
                 <Sparkles className="w-4 h-4 text-primary" />
-                <span className="text-sm font-medium text-foreground">Setup Your Store</span>
+                <span className="text-sm font-medium text-foreground">{t('dashboardSetupStore')}</span>
               </div>
               <Progress value={onboardingPercentage} className="h-2 mb-2" />
               <p className="text-xs text-muted-foreground">
-                {onboardingPercentage}% complete
+                {onboardingPercentage}% {t('dashboardComplete')}
               </p>
             </div>
           </Link>
@@ -106,7 +112,7 @@ export function DashboardSidebar({
               (item.href !== '/dashboard' && currentPath.startsWith(item.href));
             
             return (
-              <li key={item.label}>
+              <li key={item.labelKey}>
                 <Link
                   to={item.href}
                   className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 ${
@@ -116,7 +122,7 @@ export function DashboardSidebar({
                   }`}
                 >
                   <item.icon className="w-5 h-5" />
-                  {item.label}
+                  {t(item.labelKey)}
                 </Link>
               </li>
             );
