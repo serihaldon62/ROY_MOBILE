@@ -83,9 +83,9 @@ const Storefront = () => {
       }
 
       try {
-        // Fetch store - RLS allows public to view published stores
+        // Fetch store using secure view that only exposes public-safe columns
         const { data: storeData, error: storeError } = await supabase
-          .from("stores")
+          .from("public_store_info")
           .select("*")
           .eq("slug", slug)
           .maybeSingle();
