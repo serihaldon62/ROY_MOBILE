@@ -522,10 +522,11 @@ const Migrate = () => {
                 <CheckCircle2 className="w-8 h-8 text-green-600" />
               </div>
               <h2 className="text-2xl font-bold text-foreground mb-2">
-                {t('productsFound').replace('{count}', scrapedProducts.length.toString())}
+                {t('productsFound')}
               </h2>
-              <p className="text-muted-foreground">{t('previewDescription')}</p>
-              
+              <p className="text-muted-foreground">
+                {t('previewDescription').replace('{count}', scrapedProducts.length.toString())}
+              </p>
               {selectedSource === 'holvi' && (
                 <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl text-left">
                   <p className="text-sm text-amber-800 dark:text-amber-200">
