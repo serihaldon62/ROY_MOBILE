@@ -35,6 +35,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { useMeditationStore, MeditationTrack } from "@/stores/meditationStore";
+import { useSpotifyStore, parseSpotifyUrl } from "@/stores/spotifyStore";
 import { toast } from "sonner";
 
 const meditationTracks = [
@@ -362,8 +363,8 @@ const SpotifySection = () => {
   const [currentPlaylistIndex, setCurrentPlaylistIndex] = useState(0);
   const [isEmbedLoading, setIsEmbedLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchMode, setSearchMode] = useState<"playlist" | "track">("playlist");
   const [customTrackId, setCustomTrackId] = useState<string | null>(null);
+  const { playTrack, currentTrack } = useSpotifyStore();
 
   const currentPlaylist = spotifyPlaylists[currentPlaylistIndex];
 
@@ -386,16 +387,23 @@ const SpotifySection = () => {
   const handleSearch = () => {
     if (!searchQuery.trim()) return;
     
-    // Extract Spotify ID from URL or use as search
-    const spotifyUrlMatch = searchQuery.match(/spotify\.com\/(track|playlist|album)\/([a-zA-Z0-9]+)/);
+    // Parse Spotify URL
+    const parsed = parseSpotifyUrl(searchQuery);
     
-    if (spotifyUrlMatch) {
-      const type = spotifyUrlMatch[1];
-      const id = spotifyUrlMatch[2];
-      setCustomTrackId(`${type}/${id}`);
+    if (parsed) {
+      setCustomTrackId(`${parsed.type}/${parsed.id}`);
       setIsEmbedLoading(true);
-      toast.success("Loading your track!", {
-        description: "Spotify player will update shortly"
+      
+      // Add to global player for persistent playback indicator
+      playTrack({
+        ...parsed,
+        name: searchQuery.includes('track') ? 'Custom Track' : 
+              searchQuery.includes('playlist') ? 'Custom Playlist' :
+              searchQuery.includes('artist') ? 'Artist' : 'Spotify Music',
+      });
+      
+      toast.success("Now playing!", {
+        description: "Track added to your global player in the top-right corner"
       });
     } else {
       // Open Spotify search in new tab
@@ -410,6 +418,21 @@ const SpotifySection = () => {
     setCustomTrackId(null);
     setSearchQuery("");
     setIsEmbedLoading(true);
+  };
+
+  const handlePlaylistClick = (playlist: typeof spotifyPlaylists[0], idx: number) => {
+    setIsEmbedLoading(true);
+    setCurrentPlaylistIndex(idx);
+    setCustomTrackId(null);
+    
+    // Add to global player
+    playTrack({
+      id: playlist.id,
+      type: 'playlist',
+      name: playlist.title,
+      artist: playlist.category,
+      embedUrl: `https://open.spotify.com/embed/playlist/${playlist.id}?utm_source=generator&theme=0`,
+    });
   };
 
   const getEmbedUrl = () => {
@@ -485,10 +508,7 @@ const SpotifySection = () => {
           {spotifyPlaylists.map((playlist, idx) => (
             <button
               key={playlist.id}
-              onClick={() => {
-                setIsEmbedLoading(true);
-                setCurrentPlaylistIndex(idx);
-              }}
+              onClick={() => handlePlaylistClick(playlist, idx)}
               className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
                 idx === currentPlaylistIndex
                   ? `bg-gradient-to-r ${playlist.gradient} text-white shadow-lg`
