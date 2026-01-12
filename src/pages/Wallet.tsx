@@ -4,26 +4,31 @@ import {
   Wallet as WalletIcon, 
   Gift, 
   TrendingUp, 
-  ChevronRight,
   Sparkles,
   Trophy,
   ArrowUpRight,
-  ArrowDownLeft
+  ArrowDownLeft,
+  Package,
+  Store,
+  Users,
+  ShoppingCart,
+  CheckCircle2,
+  Circle,
+  Zap,
+  Target,
+  Award,
+  ChevronRight
 } from "lucide-react";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { useStoreData } from "@/hooks/useStoreData";
+import { useWallet, REWARD_CONFIG } from "@/hooks/useWallet";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { formatDistanceToNow } from "date-fns";
-
-interface WalletData {
-  id: string;
-  gll_balance: number;
-  total_earned: number;
-}
 
 interface Transaction {
   id: string;
@@ -36,63 +41,134 @@ interface Transaction {
 const Wallet = () => {
   const { store, loading, onboardingPercentage } = useStoreData();
   const { t } = useLanguage();
-  const [wallet, setWallet] = useState<WalletData | null>(null);
+  const { 
+    wallet, 
+    loading: walletLoading, 
+    rewardStats, 
+    hasCompletedAction,
+    getActionCount,
+    refetch 
+  } = useWallet();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [walletLoading, setWalletLoading] = useState(true);
 
   useEffect(() => {
-    const fetchWallet = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setWalletLoading(false);
-        return;
-      }
-
-      // Try to get existing wallet
-      const { data: walletData, error: walletError } = await supabase
-        .from('wallets')
+    const fetchTransactions = async () => {
+      if (!wallet?.id) return;
+      
+      const { data: txData } = await supabase
+        .from('wallet_transactions')
         .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (walletError && walletError.code !== 'PGRST116') {
-        console.error('Wallet fetch error:', walletError);
+        .eq('wallet_id', wallet.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      
+      if (txData) {
+        setTransactions(txData);
       }
-
-      if (walletData) {
-        setWallet(walletData);
-        
-        // Fetch transactions
-        const { data: txData } = await supabase
-          .from('wallet_transactions')
-          .select('*')
-          .eq('wallet_id', walletData.id)
-          .order('created_at', { ascending: false })
-          .limit(10);
-        
-        if (txData) {
-          setTransactions(txData);
-        }
-      } else {
-        // Create wallet if it doesn't exist
-        const { data: newWallet, error: createError } = await supabase
-          .from('wallets')
-          .insert({ user_id: user.id, gll_balance: 0, total_earned: 0 })
-          .select()
-          .single();
-
-        if (createError) {
-          console.error('Wallet creation error:', createError);
-        } else {
-          setWallet(newWallet);
-        }
-      }
-
-      setWalletLoading(false);
     };
 
-    fetchWallet();
-  }, []);
+    fetchTransactions();
+  }, [wallet?.id]);
+
+  // Calculate earning potential
+  const earnedFromSales = rewardStats.salesRewards;
+  const earnedFromProducts = rewardStats.productRewards;
+  const earnedFromStore = rewardStats.storeRewards;
+  const salesCount = getActionCount('sale');
+  const productsAdded = getActionCount('product_added');
+
+  // Earning opportunities based on what's not yet done
+  const opportunities = [
+    {
+      id: 'onboarding',
+      icon: Sparkles,
+      label: 'Complete Onboarding',
+      description: 'Finish setting up your store',
+      points: 100,
+      completed: hasCompletedAction('onboarding'),
+      action: '/onboarding',
+      actionLabel: 'Complete Setup',
+      color: 'text-purple-500',
+      bgColor: 'bg-purple-500/10',
+    },
+    {
+      id: 'store_live',
+      icon: Store,
+      label: 'Publish Your Store',
+      description: 'Make your storefront live for customers',
+      points: 50,
+      completed: hasCompletedAction('store_live'),
+      action: '/dashboard',
+      actionLabel: 'Go to Dashboard',
+      color: 'text-blue-500',
+      bgColor: 'bg-blue-500/10',
+    },
+    {
+      id: 'first_sale',
+      icon: Trophy,
+      label: 'Get Your First Sale',
+      description: 'Celebrate your first customer order',
+      points: 25,
+      completed: hasCompletedAction('first_sale'),
+      action: store?.slug ? `/${store.slug}` : '/dashboard',
+      actionLabel: 'View Store',
+      color: 'text-amber-500',
+      bgColor: 'bg-amber-500/10',
+    },
+    {
+      id: 'product_added',
+      icon: Package,
+      label: 'Add Products',
+      description: `Earn 5 GLL per product (${productsAdded} added)`,
+      points: 5,
+      completed: false, // Can always add more
+      repeatable: true,
+      earnedSoFar: earnedFromProducts,
+      action: '/dashboard/products/add',
+      actionLabel: 'Add Product',
+      color: 'text-green-500',
+      bgColor: 'bg-green-500/10',
+    },
+    {
+      id: 'sale',
+      icon: ShoppingCart,
+      label: 'Make Sales',
+      description: `Earn 10 GLL per sale (${salesCount} sales)`,
+      points: 10,
+      completed: false, // Can always make more
+      repeatable: true,
+      earnedSoFar: earnedFromSales,
+      action: '/orders',
+      actionLabel: 'View Orders',
+      color: 'text-emerald-500',
+      bgColor: 'bg-emerald-500/10',
+    },
+    {
+      id: 'referral',
+      icon: Users,
+      label: 'Refer Friends',
+      description: 'Invite others to join GrowGlobal',
+      points: 50,
+      completed: false,
+      repeatable: true,
+      comingSoon: true,
+      color: 'text-pink-500',
+      bgColor: 'bg-pink-500/10',
+    },
+  ];
+
+  // Calculate progress towards milestones
+  const milestones = [
+    { target: 100, label: 'Starter', icon: '🌱' },
+    { target: 500, label: 'Growing', icon: '🌿' },
+    { target: 1000, label: 'Thriving', icon: '🌳' },
+    { target: 5000, label: 'Champion', icon: '🏆' },
+  ];
+  
+  const currentMilestone = milestones.findIndex(m => (wallet?.total_earned || 0) < m.target);
+  const nextMilestone = milestones[currentMilestone] || milestones[milestones.length - 1];
+  const prevMilestone = currentMilestone > 0 ? milestones[currentMilestone - 1] : { target: 0 };
+  const progressToNext = Math.min(100, ((wallet?.total_earned || 0) - prevMilestone.target) / (nextMilestone.target - prevMilestone.target) * 100);
 
   if (loading || walletLoading) {
     return (
@@ -118,117 +194,209 @@ const Wallet = () => {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="font-display text-xl md:text-2xl font-bold text-foreground">{t('wallet')}</h1>
-              <p className="text-sm text-muted-foreground">{t('walletSubtitle')}</p>
+              <p className="text-sm text-muted-foreground">Earn GLL tokens for your activities</p>
             </div>
             <LanguageSelector variant="outline" showLabel />
           </div>
         </header>
 
-        <div className="p-4 md:p-8">
-          {/* Balance Card */}
-          <Card className="mb-8 bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 border-primary/20">
-            <CardContent className="p-6 md:p-8">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-                <div>
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                      <WalletIcon className="w-6 h-6 text-white" />
+        <div className="p-4 md:p-8 space-y-6">
+          {/* Main Balance & Stats */}
+          <div className="grid md:grid-cols-3 gap-4">
+            {/* Balance Card */}
+            <Card className="md:col-span-2 bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 border-primary/20">
+              <CardContent className="p-6">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                        <WalletIcon className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">{t('gllBalance')}</p>
+                        <h2 className="text-3xl md:text-4xl font-bold text-foreground">
+                          {wallet?.gll_balance || 0} <span className="text-lg text-primary">GLL</span>
+                        </h2>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">{t('gllBalance')}</p>
-                      <h2 className="text-3xl md:text-4xl font-bold text-foreground">
-                        {wallet?.gll_balance || 0} <span className="text-lg text-primary">GLL</span>
-                      </h2>
+                    <div className="flex items-center gap-4 mt-4 text-sm">
+                      <div className="flex items-center gap-1.5">
+                        <TrendingUp className="w-4 h-4 text-green-500" />
+                        <span className="text-muted-foreground">Total earned:</span>
+                        <span className="font-semibold">{wallet?.total_earned || 0} GLL</span>
+                      </div>
                     </div>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    {t('totalEarned')}: {wallet?.total_earned || 0} GLL
-                  </p>
-                </div>
-                
-                <div className="flex flex-col sm:flex-row gap-3">
                   <Button variant="outline" size="sm" className="gap-2">
                     <Gift className="w-4 h-4" />
-                    {t('redeemPoints')}
+                    Redeem
                   </Button>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
 
-          {/* Onboarding Bonus Card - show if onboarding not complete */}
-          {!store?.onboarding_completed && (
-            <Card className="mb-8 border-2 border-accent/30 bg-accent/5">
-              <CardContent className="p-6">
-                <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
-                  <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-accent/20 to-primary/20 flex items-center justify-center">
-                    <Trophy className="w-7 h-7 text-accent" />
+                {/* Milestone Progress */}
+                <div className="mt-6 pt-4 border-t border-border/50">
+                  <div className="flex items-center justify-between text-sm mb-2">
+                    <span className="text-muted-foreground">Progress to {nextMilestone.icon} {nextMilestone.label}</span>
+                    <span className="font-medium">{wallet?.total_earned || 0} / {nextMilestone.target} GLL</span>
                   </div>
-                  <div className="flex-1">
-                    <h3 className="text-lg font-semibold text-foreground mb-1">
-                      {t('completeOnboardingBonus')}
-                    </h3>
-                    <p className="text-sm text-muted-foreground mb-3">
-                      {t('completeOnboardingBonusDesc')}
-                    </p>
-                    <Button variant="accent" size="sm" asChild>
-                      <Link to="/onboarding">
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        {t('completeSetup')}
-                      </Link>
-                    </Button>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-2xl font-bold text-accent">+100</span>
-                    <p className="text-sm text-muted-foreground">GLL</p>
+                  <Progress value={progressToNext} className="h-2" />
+                  <div className="flex justify-between mt-2">
+                    {milestones.map((m, i) => (
+                      <div 
+                        key={m.target} 
+                        className={`text-center ${(wallet?.total_earned || 0) >= m.target ? 'text-primary' : 'text-muted-foreground/50'}`}
+                      >
+                        <span className="text-lg">{m.icon}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </CardContent>
             </Card>
-          )}
 
-          {/* Ways to Earn */}
-          <h3 className="text-lg font-semibold text-foreground mb-4">{t('waysToEarn')}</h3>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-            <Card className="hover:shadow-card transition-shadow">
-              <CardContent className="p-5">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Sparkles className="w-5 h-5 text-primary" />
+            {/* Earnings Breakdown */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Target className="w-4 h-4 text-primary" />
+                  Earnings Breakdown
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span className="text-sm">Sales</span>
                   </div>
-                  <span className="font-medium text-foreground">{t('completeOnboarding')}</span>
+                  <span className="font-medium text-sm">{rewardStats.salesRewards} GLL</span>
                 </div>
-                <p className="text-sm text-muted-foreground mb-2">{t('completeOnboardingDesc')}</p>
-                <span className="text-lg font-bold text-primary">+100 GLL</span>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-card transition-shadow">
-              <CardContent className="p-5">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-                    <TrendingUp className="w-5 h-5 text-accent" />
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-green-500" />
+                    <span className="text-sm">Products</span>
                   </div>
-                  <span className="font-medium text-foreground">{t('makeSales')}</span>
+                  <span className="font-medium text-sm">{rewardStats.productRewards} GLL</span>
                 </div>
-                <p className="text-sm text-muted-foreground mb-2">{t('makeSalesDesc')}</p>
-                <span className="text-lg font-bold text-accent">+10 GLL/{t('perSale')}</span>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-card transition-shadow">
-              <CardContent className="p-5">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
-                    <Gift className="w-5 h-5 text-green-500" />
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-blue-500" />
+                    <span className="text-sm">Store</span>
                   </div>
-                  <span className="font-medium text-foreground">{t('referFriends')}</span>
+                  <span className="font-medium text-sm">{rewardStats.storeRewards} GLL</span>
                 </div>
-                <p className="text-sm text-muted-foreground mb-2">{t('referFriendsDesc')}</p>
-                <span className="text-lg font-bold text-green-500">+50 GLL</span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-purple-500" />
+                    <span className="text-sm">Onboarding</span>
+                  </div>
+                  <span className="font-medium text-sm">{rewardStats.onboardingRewards} GLL</span>
+                </div>
+                {rewardStats.referralRewards > 0 && (
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-pink-500" />
+                      <span className="text-sm">Referrals</span>
+                    </div>
+                    <span className="font-medium text-sm">{rewardStats.referralRewards} GLL</span>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
+
+          {/* Ways to Earn */}
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Zap className="w-5 h-5 text-amber-500" />
+                Ways to Earn GLL
+              </h3>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {opportunities.map((opp) => {
+                const Icon = opp.icon;
+                const isCompleted = opp.completed && !opp.repeatable;
+                
+                return (
+                  <Card 
+                    key={opp.id} 
+                    className={`relative overflow-hidden transition-all ${
+                      isCompleted 
+                        ? 'bg-secondary/30 border-green-500/20' 
+                        : opp.comingSoon 
+                          ? 'opacity-60' 
+                          : 'hover:shadow-card hover:border-primary/30'
+                    }`}
+                  >
+                    {isCompleted && (
+                      <div className="absolute top-3 right-3">
+                        <CheckCircle2 className="w-5 h-5 text-green-500" />
+                      </div>
+                    )}
+                    {opp.comingSoon && (
+                      <div className="absolute top-3 right-3">
+                        <span className="text-xs bg-muted px-2 py-0.5 rounded-full">Coming Soon</span>
+                      </div>
+                    )}
+                    <CardContent className="p-5">
+                      <div className="flex items-start gap-3 mb-3">
+                        <div className={`w-10 h-10 rounded-lg ${opp.bgColor} flex items-center justify-center`}>
+                          <Icon className={`w-5 h-5 ${opp.color}`} />
+                        </div>
+                        <div className="flex-1">
+                          <span className="font-medium text-foreground">{opp.label}</span>
+                          <p className="text-sm text-muted-foreground">{opp.description}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center justify-between mt-3">
+                        <div>
+                          <span className={`text-lg font-bold ${opp.color}`}>
+                            +{opp.points} GLL
+                            {opp.repeatable && <span className="text-xs font-normal text-muted-foreground ml-1">each</span>}
+                          </span>
+                          {opp.earnedSoFar !== undefined && opp.earnedSoFar > 0 && (
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              Earned so far: {opp.earnedSoFar} GLL
+                            </p>
+                          )}
+                        </div>
+                        {!isCompleted && !opp.comingSoon && opp.action && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            asChild
+                            className="gap-1"
+                          >
+                            <Link to={opp.action}>
+                              {opp.actionLabel}
+                              <ChevronRight className="w-4 h-4" />
+                            </Link>
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Blockchain Ready Notice */}
+          <Card className="bg-gradient-to-r from-amber-500/5 via-orange-500/5 to-amber-500/5 border-amber-500/20">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
+                <Award className="w-5 h-5 text-amber-500" />
+              </div>
+              <div className="flex-1">
+                <h4 className="font-medium text-foreground">Blockchain-Ready Rewards</h4>
+                <p className="text-sm text-muted-foreground">
+                  Your GLL tokens are tracked and ready for future blockchain integration. 
+                  Earn now, convert later!
+                </p>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Transaction History */}
           <Card>
@@ -240,7 +408,7 @@ const Wallet = () => {
                 <div className="text-center py-8 text-muted-foreground">
                   <WalletIcon className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p className="text-sm">{t('noTransactions')}</p>
-                  <p className="text-xs mt-1">{t('noTransactionsDesc')}</p>
+                  <p className="text-xs mt-1">Start earning by completing activities above!</p>
                 </div>
               ) : (
                 <div className="space-y-3">
