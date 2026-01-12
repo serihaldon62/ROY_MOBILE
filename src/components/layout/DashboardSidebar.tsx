@@ -10,7 +10,8 @@ import {
   ExternalLink,
   Sparkles,
   BookOpen,
-  Users
+  Users,
+  Video
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -39,6 +40,7 @@ const sidebarItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
   { icon: Rocket, label: "Store Builder", href: "/builder" },
   { icon: Package, label: "Products", href: "/products" },
+  { icon: Video, label: "Store Reels", href: "/store-reels" },
   { icon: ShoppingCart, label: "Orders", href: "/orders" },
   { icon: Users, label: "Find Leads", href: "/leads" },
   { icon: BookOpen, label: "Ledger", href: "/ledger" },

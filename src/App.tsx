@@ -26,6 +26,8 @@ import DemoStorefront from "./pages/DemoStorefront";
 import NotFound from "./pages/NotFound";
 import AffiliateSignup from "./pages/AffiliateSignup";
 import AffiliateDashboard from "./pages/AffiliateDashboard";
+import StoreReels from "./pages/StoreReels";
+import ShoppingReels from "./pages/ShoppingReels";
 import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute, ProductDetailRoute } from "@/components/StorefrontRoute";
 
 const queryClient = new QueryClient();
@@ -55,9 +57,10 @@ const App = () => (
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/ledger" element={<Ledger />} />
               <Route path="/leads" element={<Leads />} />
+              <Route path="/reels" element={<ShoppingReels />} />
+              <Route path="/store-reels" element={<StoreReels />} />
               <Route path="/affiliate" element={<AffiliateSignup />} />
               <Route path="/affiliate/dashboard" element={<AffiliateDashboard />} />
-              <Route path="/not-found" element={<NotFound />} />
               <Route path="/not-found" element={<NotFound />} />
               {/* Demo storefront - no database required */}
               <Route path="/demo-store" element={<DemoStorefront />} />
