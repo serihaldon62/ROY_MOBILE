@@ -86,15 +86,12 @@ const ProductDetail = () => {
 
         setStore(storeData);
 
-        // Fetch seller's WhatsApp
-        const { data: settingsData } = await supabase
-          .from("user_settings")
-          .select("whatsapp_phone_number")
-          .eq("user_id", storeData.user_id)
-          .maybeSingle();
+        // Fetch seller's WhatsApp using secure RPC function (only exposes phone number)
+        const { data: whatsappNumber } = await supabase
+          .rpc('get_seller_whatsapp', { seller_user_id: storeData.user_id });
 
-        if (settingsData?.whatsapp_phone_number) {
-          setSellerWhatsApp(settingsData.whatsapp_phone_number);
+        if (whatsappNumber) {
+          setSellerWhatsApp(whatsappNumber);
         }
 
         // Fetch product

@@ -1103,7 +1103,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_seller_whatsapp: { Args: { seller_user_id: string }; Returns: string }
     }
     Enums: {
       affiliate_status: "pending" | "approved" | "rejected" | "suspended"
