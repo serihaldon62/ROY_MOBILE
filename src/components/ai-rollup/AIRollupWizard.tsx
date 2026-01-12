@@ -663,8 +663,8 @@ export function AIRollupWizard({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="max-w-2xl max-h-[90dvh] overflow-hidden flex flex-col mx-4 rounded-xl safe-area-inset-x">
+        <DialogHeader className="flex-shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-primary" />
             AI Store Rollup
@@ -672,7 +672,7 @@ export function AIRollupWizard({
         </DialogHeader>
 
         {/* Progress */}
-        <div className="space-y-2">
+        <div className="space-y-2 flex-shrink-0 px-1">
           <div className="flex justify-between text-sm text-muted-foreground">
             {STEPS.map((s, i) => (
               <span
@@ -686,15 +686,18 @@ export function AIRollupWizard({
           <Progress value={((step + 1) / STEPS.length) * 100} className="h-2" />
         </div>
 
-        {/* Step Content */}
-        <div className="py-4">{renderStep()}</div>
+        {/* Step Content - Scrollable */}
+        <div className="flex-1 overflow-y-auto py-4 min-h-0 overscroll-contain -mx-2 px-2">
+          {renderStep()}
+        </div>
 
-        {/* Navigation */}
-        <div className="flex justify-between pt-4 border-t border-border">
+        {/* Navigation - Fixed at bottom */}
+        <div className="flex justify-between pt-4 border-t border-border flex-shrink-0 safe-area-inset-bottom gap-3">
           <Button
             variant="outline"
             onClick={() => setStep((s) => s - 1)}
             disabled={step === 0}
+            className="min-h-[44px] flex-1 sm:flex-none active:scale-[0.98] transition-transform"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back
@@ -704,6 +707,7 @@ export function AIRollupWizard({
             <Button
               onClick={() => setStep((s) => s + 1)}
               disabled={!canProceed()}
+              className="min-h-[44px] flex-1 sm:flex-none active:scale-[0.98] transition-transform"
             >
               Next
               <ArrowRight className="w-4 h-4 ml-2" />
@@ -713,6 +717,7 @@ export function AIRollupWizard({
               variant="hero"
               onClick={handleLaunch}
               disabled={isLaunching || !canProceed()}
+              className="min-h-[44px] flex-1 sm:flex-none active:scale-[0.98] transition-transform"
             >
               {isLaunching ? (
                 <>

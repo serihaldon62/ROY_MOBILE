@@ -103,13 +103,13 @@ export function StoreBasicsStep({
   }, [storeName]);
 
   return (
-    <div className="space-y-6">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 rounded-2xl bg-primary/20 flex items-center justify-center mx-auto mb-4">
-          <Sparkles className="w-8 h-8 text-primary" />
+    <div className="space-y-6 pb-2">
+      <div className="text-center mb-6">
+        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary/20 flex items-center justify-center mx-auto mb-3">
+          <Sparkles className="w-7 h-7 sm:w-8 sm:h-8 text-primary" />
         </div>
-        <h2 className="text-2xl font-bold text-foreground">Let's set up your store</h2>
-        <p className="text-muted-foreground mt-2">Start with the basics - we'll help with the rest</p>
+        <h2 className="text-xl sm:text-2xl font-bold text-foreground">Let's set up your store</h2>
+        <p className="text-muted-foreground mt-1 text-sm sm:text-base">Start with the basics - we'll help with the rest</p>
       </div>
 
       {/* Store Name */}
@@ -120,22 +120,22 @@ export function StoreBasicsStep({
           placeholder="e.g., Artisan Treasures, Modern Essentials"
           value={storeName}
           onChange={(e) => onUpdate({ storeName: e.target.value })}
-          className="text-lg"
+          className="text-base sm:text-lg min-h-[44px]"
         />
       </div>
 
       {/* Store Slug / URL */}
       <div className="space-y-2">
         <Label htmlFor="slug">Store URL *</Label>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground whitespace-nowrap">growglobal.fi/shop/</span>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">growglobal.fi/shop/</span>
           <div className="relative flex-1">
             <Input
               id="slug"
               placeholder="your-store-name"
               value={slug}
               onChange={(e) => handleSlugChange(e.target.value)}
-              className={`pr-10 ${
+              className={`pr-10 min-h-[44px] ${
                 isSlugAvailable === true ? "border-green-500 focus-visible:ring-green-500" : 
                 isSlugAvailable === false ? "border-destructive focus-visible:ring-destructive" : ""
               }`}
@@ -173,6 +173,8 @@ export function StoreBasicsStep({
           placeholder="e.g., +1 234 567 8900"
           value={whatsappNumber}
           onChange={(e) => onUpdate({ whatsappNumber: e.target.value })}
+          className="min-h-[44px]"
+          type="tel"
         />
         <p className="text-xs text-muted-foreground">
           Customer enquiries and leads will be routed to this number
@@ -182,30 +184,32 @@ export function StoreBasicsStep({
       {/* Tagline */}
       <div className="space-y-2">
         <Label htmlFor="tagline">
-          Tagline <span className="text-muted-foreground text-sm">(optional - AI will generate if empty)</span>
+          Tagline <span className="text-muted-foreground text-xs sm:text-sm">(optional - AI will generate if empty)</span>
         </Label>
         <Input
           id="tagline"
           placeholder="e.g., Handcrafted with love, delivered with care"
           value={tagline}
           onChange={(e) => onUpdate({ tagline: e.target.value })}
+          className="min-h-[44px]"
         />
       </div>
 
       {/* Logo Upload */}
       <div className="space-y-2">
         <Label>
-          Logo <span className="text-muted-foreground text-sm">(optional - AI will generate if empty)</span>
+          Logo <span className="text-muted-foreground text-xs sm:text-sm">(optional - AI will generate if empty)</span>
         </Label>
         {logoUrl ? (
           <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-xl border border-border overflow-hidden bg-secondary">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border border-border overflow-hidden bg-secondary flex-shrink-0">
               <img src={logoUrl} alt="Store logo" className="w-full h-full object-contain" />
             </div>
             <Button
               variant="outline"
               size="sm"
               onClick={() => onUpdate({ logoUrl: null })}
+              className="min-h-[44px] active:scale-[0.98] transition-transform"
             >
               <X className="w-4 h-4 mr-2" />
               Remove
@@ -214,16 +218,16 @@ export function StoreBasicsStep({
         ) : (
           <div className="space-y-3">
             <div
-              className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors ${
+              className={`border-2 border-dashed rounded-xl p-4 sm:p-6 text-center transition-colors ${
                 dragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
               }`}
               onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
               onDragLeave={() => setDragOver(false)}
               onDrop={handleDrop}
             >
-              <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground mb-2">
-                Drag and drop your logo, or click to browse
+              <Upload className="w-7 h-7 sm:w-8 sm:h-8 mx-auto mb-2 text-muted-foreground" />
+              <p className="text-xs sm:text-sm text-muted-foreground mb-2">
+                Drag and drop your logo, or tap to browse
               </p>
               <input
                 type="file"
@@ -232,7 +236,7 @@ export function StoreBasicsStep({
                 className="hidden"
                 id="logo-upload"
               />
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" size="sm" asChild className="min-h-[44px] active:scale-[0.98] transition-transform">
                 <label htmlFor="logo-upload" className="cursor-pointer">
                   Choose File
                 </label>
@@ -241,11 +245,11 @@ export function StoreBasicsStep({
             
             {/* AI Logo Generation */}
             <div className="text-center">
-              <span className="text-sm text-muted-foreground">or</span>
+              <span className="text-xs sm:text-sm text-muted-foreground">or</span>
             </div>
             <Button
               variant="secondary"
-              className="w-full"
+              className="w-full min-h-[44px] active:scale-[0.98] transition-transform"
               onClick={onGenerateLogo}
               disabled={!storeName.trim() || isGeneratingLogo}
             >
@@ -273,7 +277,7 @@ export function StoreBasicsStep({
             <button
               key={color.value}
               type="button"
-              className={`w-10 h-10 rounded-full border-2 transition-all ${
+              className={`w-11 h-11 sm:w-10 sm:h-10 rounded-full border-2 transition-all active:scale-95 ${
                 primaryColor === color.value
                   ? "border-foreground scale-110"
                   : "border-transparent hover:scale-105"
@@ -288,7 +292,7 @@ export function StoreBasicsStep({
               type="color"
               value={primaryColor}
               onChange={(e) => onUpdate({ primaryColor: e.target.value })}
-              className="w-10 h-10 rounded-full cursor-pointer border-2 border-border"
+              className="w-11 h-11 sm:w-10 sm:h-10 rounded-full cursor-pointer border-2 border-border"
             />
           </div>
         </div>
@@ -306,40 +310,40 @@ export function StoreBasicsStep({
           className="space-y-3"
         >
           <div 
-            className={`flex items-start space-x-3 p-4 border rounded-lg cursor-pointer transition-colors ${
+            className={`flex items-start space-x-3 p-3 sm:p-4 border rounded-lg cursor-pointer transition-all active:scale-[0.99] ${
               usePlatformPayments ? "border-primary bg-primary/5" : "border-border hover:bg-secondary/50"
             }`}
             onClick={() => onUpdate({ usePlatformPayments: true })}
           >
-            <RadioGroupItem value="platform" id="platform" className="mt-1" />
-            <div className="flex-1">
+            <RadioGroupItem value="platform" id="platform" className="mt-1 min-w-[20px] min-h-[20px]" />
+            <div className="flex-1 min-w-0">
               <Label htmlFor="platform" className="cursor-pointer">
-                <div className="flex items-center gap-2 font-medium">
-                  <Building2 className="w-4 h-4 text-primary" />
-                  Let Grow Global collect payments
+                <div className="flex items-center gap-2 font-medium text-sm sm:text-base">
+                  <Building2 className="w-4 h-4 text-primary flex-shrink-0" />
+                  <span>Let Grow Global collect payments</span>
                 </div>
               </Label>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                 We'll receive payments on your behalf and settle with you. Perfect for getting started quickly!
               </p>
             </div>
           </div>
           
           <div 
-            className={`flex items-start space-x-3 p-4 border rounded-lg cursor-pointer transition-colors ${
+            className={`flex items-start space-x-3 p-3 sm:p-4 border rounded-lg cursor-pointer transition-all active:scale-[0.99] ${
               !usePlatformPayments ? "border-primary bg-primary/5" : "border-border hover:bg-secondary/50"
             }`}
             onClick={() => onUpdate({ usePlatformPayments: false })}
           >
-            <RadioGroupItem value="own" id="own" className="mt-1" />
-            <div className="flex-1">
+            <RadioGroupItem value="own" id="own" className="mt-1 min-w-[20px] min-h-[20px]" />
+            <div className="flex-1 min-w-0">
               <Label htmlFor="own" className="cursor-pointer">
-                <div className="flex items-center gap-2 font-medium">
-                  <CreditCard className="w-4 h-4" />
-                  I have my own Stripe account
+                <div className="flex items-center gap-2 font-medium text-sm sm:text-base">
+                  <CreditCard className="w-4 h-4 flex-shrink-0" />
+                  <span>I have my own Stripe account</span>
                 </div>
               </Label>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                 Receive payments directly to your Stripe account. You can configure your keys in Settings later.
               </p>
             </div>
