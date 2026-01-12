@@ -22,6 +22,8 @@ const RESERVED_ROUTES = [
   'affiliate',
   'create-store',
   'demo-store',
+  'migrate',
+  'wallet',
   'api',
   'admin',
   'login',
