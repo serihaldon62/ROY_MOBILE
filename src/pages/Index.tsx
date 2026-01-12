@@ -6,6 +6,7 @@ import { AffiliateSection } from "@/components/landing/AffiliateSection";
 import { Pricing } from "@/components/landing/Pricing";
 import { Footer } from "@/components/landing/Footer";
 import { CookieConsent } from "@/components/gdpr/CookieConsent";
+import { ShoppingReelsButton } from "@/components/landing/ShoppingReelsButton";
 
 const Index = () => {
   return (
@@ -18,6 +19,7 @@ const Index = () => {
       <Pricing />
       <Footer />
       <CookieConsent />
+      <ShoppingReelsButton />
     </div>
   );
 };

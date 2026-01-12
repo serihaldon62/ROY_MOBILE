@@ -1,0 +1,350 @@
+import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
+import { StoreUrlBanner } from "@/components/layout/StoreUrlBanner";
+import { 
+  Upload, 
+  Video, 
+  Trash2, 
+  Play, 
+  Pause,
+  Eye,
+  ArrowLeft,
+  Loader2
+} from "lucide-react";
+import { toast } from "sonner";
+import { useStoreData } from "@/hooks/useStoreData";
+
+interface Reel {
+  id: string;
+  title: string | null;
+  description: string | null;
+  video_url: string;
+  thumbnail_url: string | null;
+  view_count: number;
+  like_count: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export default function StoreReels() {
+  const navigate = useNavigate();
+  const { store, loading: storeLoading } = useStoreData();
+  const [reels, setReels] = useState<Reel[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRefs = useRef<{ [key: string]: HTMLVideoElement }>({});
+
+  useEffect(() => {
+    if (store?.id) {
+      fetchReels();
+    }
+  }, [store?.id]);
+
+  const fetchReels = async () => {
+    if (!store?.id) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from("store_reels")
+        .select("*")
+        .eq("store_id", store.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setReels(data || []);
+    } catch (error) {
+      console.error("Error fetching reels:", error);
+      toast.error("Failed to load reels");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (!file.type.startsWith("video/")) {
+        toast.error("Please select a video file");
+        return;
+      }
+      if (file.size > 100 * 1024 * 1024) {
+        toast.error("Video must be under 100MB");
+        return;
+      }
+      setSelectedFile(file);
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile || !store?.id) return;
+
+    setUploading(true);
+    try {
+      // Upload video to storage
+      const fileExt = selectedFile.name.split(".").pop();
+      const fileName = `${store.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from("reel-videos")
+        .upload(fileName, selectedFile);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: urlData } = supabase.storage
+        .from("reel-videos")
+        .getPublicUrl(fileName);
+
+      // Create reel record
+      const { error: insertError } = await supabase
+        .from("store_reels")
+        .insert({
+          store_id: store.id,
+          title: title || null,
+          description: description || null,
+          video_url: urlData.publicUrl,
+        });
+
+      if (insertError) throw insertError;
+
+      toast.success("Reel uploaded successfully!");
+      setTitle("");
+      setDescription("");
+      setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      fetchReels();
+    } catch (error) {
+      console.error("Error uploading reel:", error);
+      toast.error("Failed to upload reel");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDelete = async (reelId: string) => {
+    try {
+      const { error } = await supabase
+        .from("store_reels")
+        .delete()
+        .eq("id", reelId);
+
+      if (error) throw error;
+
+      setReels(reels.filter(r => r.id !== reelId));
+      toast.success("Reel deleted");
+    } catch (error) {
+      console.error("Error deleting reel:", error);
+      toast.error("Failed to delete reel");
+    }
+  };
+
+  const togglePlay = (reelId: string) => {
+    const video = videoRefs.current[reelId];
+    if (!video) return;
+
+    if (playingId === reelId) {
+      video.pause();
+      setPlayingId(null);
+    } else {
+      // Pause all other videos
+      Object.values(videoRefs.current).forEach(v => v.pause());
+      video.play();
+      setPlayingId(reelId);
+    }
+  };
+
+  if (storeLoading || loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      <DashboardSidebar 
+        onboardingCompleted={store?.onboarding_completed}
+        storeName={store?.name}
+        storeSlug={store?.slug}
+        store={store}
+      />
+      
+      <div className="flex-1">
+        {store?.slug && store?.id && (
+          <StoreUrlBanner 
+            storeSlug={store.slug} 
+            storeId={store.id}
+            isPublished={store.is_published}
+          />
+        )}
+        
+        <main className="p-6">
+          <div className="flex items-center gap-4 mb-6">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">Store Reels</h1>
+              <p className="text-muted-foreground">Upload videos to showcase your products</p>
+            </div>
+          </div>
+
+          {/* Upload Section */}
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Upload className="w-5 h-5" />
+                Upload New Reel
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Title (optional)</label>
+                    <Input
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="Give your reel a catchy title"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Description (optional)</label>
+                    <Textarea
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Describe what's in your reel"
+                      rows={3}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Video File</label>
+                    <div 
+                      className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary transition-colors"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="video/*"
+                        onChange={handleFileSelect}
+                        className="hidden"
+                      />
+                      <Video className="w-10 h-10 mx-auto mb-2 text-muted-foreground" />
+                      {selectedFile ? (
+                        <p className="text-sm text-foreground">{selectedFile.name}</p>
+                      ) : (
+                        <>
+                          <p className="text-sm text-muted-foreground">Click to select a video</p>
+                          <p className="text-xs text-muted-foreground mt-1">Max 100MB</p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <Button 
+                    onClick={handleUpload} 
+                    disabled={!selectedFile || uploading}
+                    className="w-full"
+                  >
+                    {uploading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-4 h-4 mr-2" />
+                        Upload Reel
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Reels Grid */}
+          <div>
+            <h2 className="text-lg font-semibold mb-4">Your Reels ({reels.length})</h2>
+            {reels.length === 0 ? (
+              <Card className="p-8 text-center">
+                <Video className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-muted-foreground">No reels yet. Upload your first video above!</p>
+              </Card>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {reels.map((reel) => (
+                  <Card key={reel.id} className="overflow-hidden group">
+                    <div className="relative aspect-[9/16] bg-black">
+                      <video
+                        ref={(el) => { if (el) videoRefs.current[reel.id] = el; }}
+                        src={reel.video_url}
+                        className="w-full h-full object-cover"
+                        loop
+                        playsInline
+                        muted
+                        onEnded={() => setPlayingId(null)}
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="rounded-full"
+                          onClick={() => togglePlay(reel.id)}
+                        >
+                          {playingId === reel.id ? (
+                            <Pause className="w-5 h-5" />
+                          ) : (
+                            <Play className="w-5 h-5" />
+                          )}
+                        </Button>
+                      </div>
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => handleDelete(reel.id)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                    <CardContent className="p-3">
+                      <p className="font-medium text-sm truncate">
+                        {reel.title || "Untitled Reel"}
+                      </p>
+                      <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Eye className="w-3 h-3" />
+                          {reel.view_count}
+                        </span>
+                        <span>
+                          {new Date(reel.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
