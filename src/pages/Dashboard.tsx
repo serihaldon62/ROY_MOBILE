@@ -18,6 +18,8 @@ import {
   Wand2,
   Video
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { LanguageSelector } from "@/components/LanguageSelector";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { StoreUrlBanner } from "@/components/layout/StoreUrlBanner";
 import { useStoreData } from "@/hooks/useStoreData";
@@ -34,6 +36,7 @@ import { LiveStreamBroadcaster } from "@/components/live/LiveStreamBroadcaster";
 const Dashboard = () => {
   const { store, loading, onboardingPercentage, hasStore, refetch } = useStoreData();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [publishing, setPublishing] = useState(false);
   const [showAIRollup, setShowAIRollup] = useState(false);
   const [showLiveStream, setShowLiveStream] = useState(false);
@@ -48,28 +51,28 @@ const Dashboard = () => {
 
   const stats = [
     { 
-      label: "Total Revenue", 
+      label: t('totalRevenue'), 
       value: formatCurrency(dashboardStats.totalRevenue), 
       change: dashboardStats.revenueChange, 
       icon: DollarSign, 
       trend: dashboardStats.revenueChange >= 0 ? "up" : "down" 
     },
     { 
-      label: "Orders", 
+      label: t('ordersNav'), 
       value: dashboardStats.totalOrders.toString(), 
       change: dashboardStats.ordersChange, 
       icon: ShoppingCart, 
       trend: dashboardStats.ordersChange >= 0 ? "up" : "down" 
     },
     { 
-      label: "Products", 
+      label: t('productsNav'), 
       value: dashboardStats.totalProducts.toString(), 
       change: 0, 
       icon: Package, 
       trend: "up" 
     },
     { 
-      label: "Customers", 
+      label: t('customers'), 
       value: dashboardStats.totalCustomers.toString(), 
       change: dashboardStats.customersChange, 
       icon: Users, 
@@ -91,10 +94,10 @@ const Dashboard = () => {
       if (error) throw error;
 
       toast({
-        title: newStatus ? "Store Published!" : "Store Unpublished",
+        title: newStatus ? t('storePublished') : t('storeUnpublished'),
         description: newStatus 
-          ? "Your store is now live and accessible to customers." 
-          : "Your store is now hidden from customers.",
+          ? t('storePublishedDesc') 
+          : t('storeUnpublishedDesc'),
       });
       
       refetch();
@@ -145,16 +148,19 @@ const Dashboard = () => {
         <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-8 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="font-display text-2xl font-bold text-foreground">Dashboard</h1>
-              <p className="text-sm text-muted-foreground">{store?.name || "Welcome to GrowGlobal"}</p>
+              <h1 className="font-display text-2xl font-bold text-foreground">{t('dashboardTitle')}</h1>
+              <p className="text-sm text-muted-foreground">{store?.name || t('brand')}</p>
             </div>
           <div className="flex items-center gap-3">
+              {/* Language Selector */}
+              <LanguageSelector variant="outline" showLabel />
+              
               {/* Publish Toggle */}
               {store?.onboarding_completed && (
                 <div className="flex items-center gap-3 px-4 py-2 bg-secondary/50 rounded-lg">
                   <Globe className="w-4 h-4 text-muted-foreground" />
                   <span className="text-sm font-medium text-foreground">
-                    {store.is_published ? "Live" : "Draft"}
+                    {store.is_published ? t('live') : t('draft')}
                   </span>
                   <Switch
                     checked={store.is_published ?? false}
@@ -172,19 +178,19 @@ const Dashboard = () => {
                   className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
                 >
                   <Video className="w-4 h-4 mr-2" />
-                  Start Live Selling
+                  {t('startLiveSelling')}
                 </Button>
               )}
               <Button variant="outline" size="sm" asChild>
                 <Link to="/settings">
                   <MessageCircle className="w-4 h-4 mr-2" />
-                  Connect WhatsApp
+                  {t('connectWhatsApp')}
                 </Link>
               </Button>
               <Button variant="hero" size="sm" asChild>
                 <Link to={store?.slug ? `/builder?store=${store.slug}` : "/builder"}>
                   <Plus className="w-4 h-4 mr-2" />
-                  Edit Store
+                  {t('editStore')}
                 </Link>
               </Button>
             </div>
@@ -204,13 +210,13 @@ const Dashboard = () => {
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
-                      <h2 className="text-lg font-semibold text-foreground">Complete Your Store Setup</h2>
+                      <h2 className="text-lg font-semibold text-foreground">{t('completeStoreSetup')}</h2>
                       <span className="px-2 py-0.5 text-xs font-semibold bg-accent/20 text-accent-foreground rounded-full">
-                        {onboardingPercentage}% Complete
+                        {onboardingPercentage}% {t('dashboardComplete')}
                       </span>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Finish configuring payments, delivery, invoicing, and more to unlock all features.
+                      {t('completeStoreSetupDesc')}
                     </p>
                     <div className="max-w-md mb-4">
                       <Progress value={onboardingPercentage} className="h-2" />
@@ -218,7 +224,7 @@ const Dashboard = () => {
                     <Button variant="outline" size="sm" asChild>
                       <Link to="/onboarding">
                         <Sparkles className="w-4 h-4 mr-2" />
-                        Continue Setup
+                        {t('continueSetup')}
                       </Link>
                     </Button>
                   </div>
@@ -240,16 +246,16 @@ const Dashboard = () => {
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
-                      <h2 className="text-xl font-bold text-foreground">Roll Up My AI Store</h2>
+                      <h2 className="text-xl font-bold text-foreground">{t('rollUpAIStore')}</h2>
                       <span className="px-2 py-0.5 text-xs font-semibold bg-primary text-primary-foreground rounded-full">NEW</span>
                     </div>
                     <p className="text-muted-foreground mb-4">
-                      Launch your complete store in seconds. Just add your products - AI handles the rest: descriptions, SEO, and a beautiful storefront.
+                      {t('rollUpAIStoreDesc')}
                     </p>
                     <Button variant="hero" size="lg" asChild className="shadow-lg">
                       <Link to="/create-store">
                         <Sparkles className="w-4 h-4 mr-2" />
-                        Create AI Store Now
+                        {t('createAIStoreNow')}
                       </Link>
                     </Button>
                   </div>
@@ -270,9 +276,9 @@ const Dashboard = () => {
                     </div>
                   </div>
                   <div className="flex-1">
-                    <h2 className="text-xl font-bold text-foreground mb-2">Edit Your AI Store</h2>
+                    <h2 className="text-xl font-bold text-foreground mb-2">{t('editAIStore')}</h2>
                     <p className="text-muted-foreground mb-4">
-                      Update your store details, products, and branding. All your existing data is pre-loaded.
+                      {t('editAIStoreDesc')}
                     </p>
                     <Button 
                       variant="hero" 
@@ -281,7 +287,7 @@ const Dashboard = () => {
                       className="shadow-lg"
                     >
                       <Sparkles className="w-4 h-4 mr-2" />
-                      Edit AI Store
+                      {t('editAIStore')}
                     </Button>
                   </div>
                 </div>
@@ -323,10 +329,10 @@ const Dashboard = () => {
             {/* Recent Orders */}
             <div className="lg:col-span-2 bg-card rounded-xl border border-border">
               <div className="flex items-center justify-between p-6 border-b border-border">
-                <h2 className="font-display font-semibold text-lg text-foreground">Recent Orders</h2>
+                <h2 className="font-display font-semibold text-lg text-foreground">{t('recentOrders')}</h2>
                 <Button variant="ghost" size="sm" asChild>
                   <Link to="/orders">
-                    View All
+                    {t('viewAll')}
                     <ChevronRight className="w-4 h-4 ml-1" />
                   </Link>
                 </Button>
@@ -335,8 +341,8 @@ const Dashboard = () => {
                 {recentOrders.length === 0 ? (
                   <div className="p-8 text-center text-muted-foreground">
                     <ShoppingCart className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p className="text-sm">No orders yet</p>
-                    <p className="text-xs mt-1">Orders will appear here once customers start purchasing</p>
+                    <p className="text-sm">{t('noOrdersYet')}</p>
+                    <p className="text-xs mt-1">{t('ordersWillAppear')}</p>
                   </div>
                 ) : (
                   recentOrders.map((order) => (
@@ -376,40 +382,40 @@ const Dashboard = () => {
             <div className="space-y-6">
               {/* Product limit warning */}
               <div className="bg-accent/10 rounded-xl p-6 border border-accent/20">
-                <h3 className="font-semibold text-foreground mb-2">Free Plan</h3>
+                <h3 className="font-semibold text-foreground mb-2">{t('freePlan')}</h3>
                 <p className="text-sm text-muted-foreground mb-4">
-                  You're using 2 of 2 free products. Upgrade to add more.
+                  {t('freePlanDesc')}
                 </p>
                 <div className="w-full h-2 rounded-full bg-background mb-4">
                   <div className="w-full h-full rounded-full gradient-accent" />
                 </div>
                 <Button variant="accent" size="sm" className="w-full">
-                  Upgrade to Growth
+                  {t('upgradeToGrowth')}
                 </Button>
               </div>
 
               {/* Quick Actions */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Quick Actions</CardTitle>
+                  <CardTitle className="text-lg">{t('quickActions')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
                   <Button variant="outline" size="sm" className="w-full justify-start" asChild>
                     <Link to="/products/new">
                       <Plus className="w-4 h-4 mr-2" />
-                      Add Product
+                      {t('addProduct')}
                     </Link>
                   </Button>
                   <Button variant="outline" size="sm" className="w-full justify-start" asChild>
                     <Link to={store?.slug ? `/builder?store=${store.slug}` : "/builder"}>
                       <Sparkles className="w-4 h-4 mr-2" />
-                      Edit Storefront
+                      {t('editStore')}
                     </Link>
                   </Button>
                   <Button variant="outline" size="sm" className="w-full justify-start" asChild>
                     <Link to="/analytics">
                       <TrendingUp className="w-4 h-4 mr-2" />
-                      View Analytics
+                      {t('analyticsNav')}
                     </Link>
                   </Button>
                 </CardContent>
