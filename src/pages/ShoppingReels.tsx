@@ -271,7 +271,8 @@ export default function ShoppingReels() {
 
   const handleShare = async (reel: ReelItem) => {
     const storeSlug = reel.store?.slug;
-    const url = storeSlug ? `https://${storeSlug}.growglobal.cloud` : window.location.href;
+    // Use path-based URL which works with current SSL setup
+    const url = storeSlug ? `${window.location.origin}/${storeSlug}` : window.location.href;
     
     if (navigator.share) {
       try {
@@ -291,7 +292,8 @@ export default function ShoppingReels() {
 
   const visitStore = (reel: ReelItem) => {
     if (reel.store?.slug) {
-      window.open(`https://${reel.store.slug}.growglobal.cloud`, "_blank");
+      // Use path-based routing which works with current SSL setup
+      navigate(`/${reel.store.slug}`);
     }
   };
 
@@ -313,7 +315,8 @@ export default function ShoppingReels() {
 
   const viewProduct = (product: Product, reel: ReelItem) => {
     if (reel.store?.slug) {
-      window.open(`/${reel.store.slug}/product/${product.id}`, "_blank");
+      // Use path-based routing
+      navigate(`/${reel.store.slug}/product/${product.id}`);
     }
   };
 
