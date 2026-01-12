@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { 
   Rocket, 
@@ -15,7 +16,9 @@ import {
   ArrowRightLeft,
   LogOut,
   Brain,
-  Leaf
+  Leaf,
+  Menu,
+  X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -23,6 +26,7 @@ import { OnboardingChecklist } from "./OnboardingChecklist";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 interface DashboardSidebarProps {
   onboardingCompleted?: boolean;
@@ -73,6 +77,7 @@ export function DashboardSidebar({
   const navigate = useNavigate();
   const { t } = useLanguage();
   const currentPath = location.pathname;
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -86,11 +91,11 @@ export function DashboardSidebar({
   // Show checklist if AI setup done but onboarding not completed
   const showChecklist = store?.ai_setup_completed && !onboardingCompleted;
 
-  return (
-    <aside className="w-64 bg-card border-r border-border hidden lg:flex flex-col">
+  const SidebarContent = () => (
+    <>
       {/* Logo */}
       <div className="p-6 border-b border-border">
-        <Link to="/" className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2" onClick={() => setMobileOpen(false)}>
           <div className="w-9 h-9 gradient-primary rounded-lg flex items-center justify-center shadow-soft">
             <Rocket className="w-5 h-5 text-primary-foreground" />
           </div>
@@ -103,7 +108,7 @@ export function DashboardSidebar({
       {/* Onboarding Progress - show if not using AI flow */}
       {!onboardingCompleted && !showChecklist && (
         <div className="p-4 border-b border-border">
-          <Link to="/onboarding" className="block">
+          <Link to="/onboarding" className="block" onClick={() => setMobileOpen(false)}>
             <div className="bg-primary/10 rounded-lg p-4 hover:bg-primary/15 transition-colors">
               <div className="flex items-center gap-2 mb-2">
                 <Sparkles className="w-4 h-4 text-primary" />
@@ -122,7 +127,7 @@ export function DashboardSidebar({
       {showChecklist && <OnboardingChecklist store={store} />}
 
       {/* Navigation */}
-      <nav className="flex-1 p-4">
+      <nav className="flex-1 p-4 overflow-y-auto">
         <ul className="space-y-1">
           {sidebarItems.map((item) => {
             const isActive = currentPath === item.href || 
@@ -132,6 +137,7 @@ export function DashboardSidebar({
               <li key={item.labelKey}>
                 <Link
                   to={item.href}
+                  onClick={() => setMobileOpen(false)}
                   className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 ${
                     isActive
                       ? "bg-primary/10 text-primary font-medium"
@@ -159,6 +165,42 @@ export function DashboardSidebar({
           <LogOut className="w-4 h-4" />
         </Button>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside className="w-64 bg-card border-r border-border hidden lg:flex flex-col">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile Header with Hamburger */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-lg border-b border-border">
+        <div className="flex items-center justify-between px-4 py-3 safe-area-top">
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="min-w-[44px] min-h-[44px]">
+                <Menu className="w-5 h-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-[280px] p-0 flex flex-col">
+              <SidebarContent />
+            </SheetContent>
+          </Sheet>
+          
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center">
+              <Rocket className="w-4 h-4 text-primary-foreground" />
+            </div>
+            <span className="font-display font-bold text-lg text-foreground">
+              Grow<span className="text-gradient">Global</span>
+            </span>
+          </Link>
+          
+          <div className="w-11" /> {/* Spacer for centering */}
+        </div>
+      </div>
+    </>
   );
 }

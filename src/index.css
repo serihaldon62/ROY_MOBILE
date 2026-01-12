@@ -250,10 +250,27 @@
   @apply bg-muted-foreground/30;
 }
 
+/* Hide scrollbar utility */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
 /* iOS-specific fixes */
 @supports (-webkit-touch-callout: none) {
   /* Use dvh for better mobile viewport handling */
   .min-h-screen {
     min-height: 100dvh;
   }
+}
+
+/* Safe area padding for mobile */
+.safe-area-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }

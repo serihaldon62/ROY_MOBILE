@@ -131,7 +131,7 @@ const Dashboard = () => {
       />
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 overflow-auto pt-[60px] lg:pt-0">
         {/* Store URL Banner - show when store exists */}
         {store?.slug && store?.id && (
           <StoreUrlBanner 
@@ -145,21 +145,26 @@ const Dashboard = () => {
         )}
 
         {/* Header */}
-        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="font-display text-2xl font-bold text-foreground">{t('dashboardTitle')}</h1>
-              <p className="text-sm text-muted-foreground">{store?.name || t('brand')}</p>
+        <header className="sticky top-0 lg:top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border px-4 md:px-8 py-4">
+          <div className="flex flex-col gap-4">
+            {/* Title row */}
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display text-xl md:text-2xl font-bold text-foreground truncate">{t('dashboardTitle')}</h1>
+                <p className="text-sm text-muted-foreground truncate">{store?.name || t('brand')}</p>
+              </div>
+              <div className="flex-shrink-0 ml-4">
+                <LanguageSelector variant="outline" showLabel={false} />
+              </div>
             </div>
-          <div className="flex items-center gap-3">
-              {/* Language Selector */}
-              <LanguageSelector variant="outline" showLabel />
-              
+            
+            {/* Actions row - scrollable on mobile */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
               {/* Publish Toggle */}
               {store?.onboarding_completed && (
-                <div className="flex items-center gap-3 px-4 py-2 bg-secondary/50 rounded-lg">
+                <div className="flex items-center gap-2 px-3 py-2 bg-secondary/50 rounded-lg flex-shrink-0">
                   <Globe className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-sm font-medium text-foreground">
+                  <span className="text-sm font-medium text-foreground whitespace-nowrap">
                     {store.is_published ? t('live') : t('draft')}
                   </span>
                   <Switch
@@ -175,29 +180,30 @@ const Dashboard = () => {
                   variant="outline" 
                   size="sm" 
                   onClick={() => setShowLiveStream(true)}
-                  className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                  className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 flex-shrink-0 whitespace-nowrap"
                 >
                   <Video className="w-4 h-4 mr-2" />
-                  {t('startLiveSelling')}
+                  <span className="hidden sm:inline">{t('startLiveSelling')}</span>
+                  <span className="sm:hidden">Live</span>
                 </Button>
               )}
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" size="sm" asChild className="flex-shrink-0 whitespace-nowrap">
                 <Link to="/settings">
-                  <MessageCircle className="w-4 h-4 mr-2" />
-                  {t('connectWhatsApp')}
+                  <MessageCircle className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">{t('connectWhatsApp')}</span>
                 </Link>
               </Button>
-              <Button variant="hero" size="sm" asChild>
+              <Button variant="hero" size="sm" asChild className="flex-shrink-0 whitespace-nowrap">
                 <Link to={store?.slug ? `/builder?store=${store.slug}` : "/builder"}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  {t('editStore')}
+                  <Plus className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">{t('editStore')}</span>
                 </Link>
               </Button>
             </div>
           </div>
         </header>
 
-        <div className="p-8">
+        <div className="p-4 md:p-8">
           {/* Onboarding Progress Card - Show if AI setup done but onboarding not completed */}
           {store?.ai_setup_completed && !store?.onboarding_completed && (
             <Card className="mb-8 border-border bg-secondary/30">
