@@ -184,11 +184,11 @@ const DemoStorefront = () => {
                     )}
                   </button>
                 </SheetTrigger>
-                <SheetContent className="w-full sm:max-w-md">
+                <SheetContent className="w-full sm:max-w-md flex flex-col max-h-[100dvh]">
                   <SheetHeader>
                     <SheetTitle>Your Cart ({cartCount})</SheetTitle>
                   </SheetHeader>
-                  <div className="mt-6 flex flex-col h-full">
+                  <div className="mt-6 flex-1 flex flex-col overflow-hidden">
                     {cartItems.length === 0 ? (
                       <div className="flex-1 flex items-center justify-center">
                         <div className="text-center">
@@ -225,12 +225,15 @@ const DemoStorefront = () => {
                             </div>
                           ))}
                         </div>
-                        <div className="border-t border-border pt-4 mt-4 space-y-4">
+                        <div
+                          className="border-t border-border pt-4 mt-4 space-y-4 bg-background relative z-10"
+                          style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+                        >
                           <div className="flex justify-between text-lg font-semibold">
                             <span>Total</span>
                             <span>${cartTotal.toFixed(2)}</span>
                           </div>
-                          <Button className="w-full text-white" style={{ backgroundColor: primaryColor }} onClick={() => toast.info("This is a demo store - checkout is disabled")}>
+                          <Button className="w-full text-white touch-manipulation" style={{ backgroundColor: primaryColor }} onClick={() => toast.info("This is a demo store - checkout is disabled")}>
                             Checkout (Demo)
                             <ArrowRight className="w-4 h-4 ml-2" />
                           </Button>
