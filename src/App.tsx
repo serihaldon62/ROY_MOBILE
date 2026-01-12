@@ -8,6 +8,7 @@ import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { SubdomainRouter } from "@/components/SubdomainRouter";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { GeoGate } from "@/components/GeoGate";
+import { GlobalMeditationPlayer } from "@/components/meditation/GlobalMeditationPlayer";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -48,6 +49,7 @@ const App = () => (
           <TooltipProvider>
             <Toaster />
             <Sonner />
+            <GlobalMeditationPlayer />
           <BrowserRouter>
             <SubdomainRouter>
               <Routes>

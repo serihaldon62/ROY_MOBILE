@@ -15,7 +15,8 @@ import {
   Star,
   Zap,
   Target,
-  Smile
+  Smile,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,12 +24,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
+import { useMeditationStore, MeditationTrack } from "@/stores/meditationStore";
+import { toast } from "sonner";
 
 const meditationTracks = [
   {
     id: 1,
+    trackId: "morning-calm",
     title: "Morning Calm",
-    duration: "10 min",
+    duration: "~2 min",
     category: "Focus",
     icon: Sun,
     gradient: "from-amber-400 to-orange-500",
@@ -36,8 +40,9 @@ const meditationTracks = [
   },
   {
     id: 2,
+    trackId: "deep-relaxation",
     title: "Deep Relaxation",
-    duration: "15 min",
+    duration: "~2 min",
     category: "Stress Relief",
     icon: Moon,
     gradient: "from-indigo-400 to-purple-500",
@@ -45,8 +50,9 @@ const meditationTracks = [
   },
   {
     id: 3,
+    trackId: "abundance-flow",
     title: "Abundance Flow",
-    duration: "12 min",
+    duration: "~2 min",
     category: "Manifestation",
     icon: Sparkles,
     gradient: "from-emerald-400 to-teal-500",
@@ -54,8 +60,9 @@ const meditationTracks = [
   },
   {
     id: 4,
+    trackId: "breath-of-life",
     title: "Breath of Life",
-    duration: "8 min",
+    duration: "~1 min",
     category: "Breathing",
     icon: Wind,
     gradient: "from-sky-400 to-blue-500",
@@ -63,8 +70,9 @@ const meditationTracks = [
   },
   {
     id: 5,
+    trackId: "gratitude-garden",
     title: "Gratitude Garden",
-    duration: "10 min",
+    duration: "~2 min",
     category: "Gratitude",
     icon: Heart,
     gradient: "from-pink-400 to-rose-500",
@@ -72,8 +80,9 @@ const meditationTracks = [
   },
   {
     id: 6,
+    trackId: "laser-focus",
     title: "Laser Focus",
-    duration: "20 min",
+    duration: "~2 min",
     category: "Productivity",
     icon: Target,
     gradient: "from-violet-400 to-purple-600",
@@ -155,12 +164,21 @@ const mindfulnessTips = [
   }
 ];
 
-const MeditationCard = ({ track, isPlaying, onPlay }: { 
+const MeditationCard = ({ track, isPlaying, isLoading, onPlay }: { 
   track: typeof meditationTracks[0]; 
-  isPlaying: boolean; 
+  isPlaying: boolean;
+  isLoading: boolean;
   onPlay: () => void;
 }) => {
   const Icon = track.icon;
+  const { currentTime, duration } = useMeditationStore();
+  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+  
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
   
   return (
     <motion.div
@@ -194,8 +212,11 @@ const MeditationCard = ({ track, isPlaying, onPlay }: {
               size="sm" 
               variant={isPlaying ? "default" : "outline"}
               className={`rounded-full w-10 h-10 p-0 ${isPlaying ? `bg-gradient-to-r ${track.gradient} border-0` : ''}`}
+              disabled={isLoading}
             >
-              {isPlaying ? (
+              {isLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : isPlaying ? (
                 <Pause className="w-4 h-4" />
               ) : (
                 <Play className="w-4 h-4 ml-0.5" />
@@ -211,8 +232,10 @@ const MeditationCard = ({ track, isPlaying, onPlay }: {
             >
               <div className="flex items-center gap-3">
                 <Volume2 className="w-4 h-4 text-muted-foreground" />
-                <Progress value={35} className="flex-1 h-1.5" />
-                <span className="text-xs text-muted-foreground">3:30 / {track.duration}</span>
+                <Progress value={progress} className="flex-1 h-1.5" />
+                <span className="text-xs text-muted-foreground">
+                  {formatTime(currentTime)} / {formatTime(duration)}
+                </span>
               </div>
             </motion.div>
           )}
@@ -279,9 +302,44 @@ const YogaVideoCard = ({ video }: { video: typeof yogaVideos[0] }) => {
 };
 
 export default function MentalWellBeing() {
-  const [playingTrack, setPlayingTrack] = useState<number | null>(null);
   const [breathCount, setBreathCount] = useState(0);
   const [isBreathing, setIsBreathing] = useState(false);
+  
+  const { 
+    currentTrack, 
+    isPlaying, 
+    isLoading, 
+    playTrack, 
+    pause, 
+    resume 
+  } = useMeditationStore();
+
+  const handlePlayTrack = async (track: typeof meditationTracks[0]) => {
+    if (currentTrack?.id === track.id) {
+      if (isPlaying) {
+        pause();
+      } else {
+        resume();
+      }
+    } else {
+      try {
+        await playTrack({
+          id: track.id,
+          trackId: track.trackId,
+          title: track.title,
+          duration: track.duration,
+          category: track.category,
+          gradient: track.gradient,
+          description: track.description,
+        });
+        toast.success(`Now playing: ${track.title}`, {
+          description: "Audio will continue playing in the background"
+        });
+      } catch (error) {
+        toast.error("Failed to load meditation audio");
+      }
+    }
+  };
 
   const startBreathingExercise = () => {
     setIsBreathing(true);
@@ -417,8 +475,9 @@ export default function MentalWellBeing() {
                   <MeditationCard
                     key={track.id}
                     track={track}
-                    isPlaying={playingTrack === track.id}
-                    onPlay={() => setPlayingTrack(playingTrack === track.id ? null : track.id)}
+                    isPlaying={currentTrack?.id === track.id && isPlaying}
+                    isLoading={currentTrack?.id === track.id && isLoading}
+                    onPlay={() => handlePlayTrack(track)}
                   />
                 ))}
               </div>
