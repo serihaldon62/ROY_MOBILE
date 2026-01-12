@@ -397,11 +397,38 @@ const Orders = () => {
               <div className="p-12 text-center">
                 <ShoppingCart className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
                 <h3 className="font-semibold text-foreground mb-2">No orders found</h3>
-                <p className="text-muted-foreground">
+                <p className="text-muted-foreground mb-4">
                   {orders.length === 0 
                     ? "You haven't received any orders yet" 
                     : "No orders match your current filters"}
                 </p>
+                {orders.length === 0 && store && (
+                  <Button 
+                    variant="outline" 
+                    onClick={async () => {
+                      try {
+                        const demoOrders = [
+                          { customer_name: 'Demo Customer - Priya Sharma', customer_email: 'priya.demo@example.com', customer_phone: '+919876543210', items: [{ product_id: 'demo-1', name: 'Organic Cotton T-Shirt', quantity: 2, price: 29.99 }], subtotal: 59.98, total: 64.98, status: 'delivered', payment_status: 'paid', delivery_notes: 'Demo order - Delivered successfully', shipping_address: { line1: '123 Demo Street', city: 'Mumbai', state: 'Maharashtra', pincode: '400001' }, invoice_number: 'INV-DEMO-001', invoice_generated_at: new Date().toISOString() },
+                          { customer_name: 'Demo Customer - Rahul Kumar', customer_email: 'rahul.demo@example.com', customer_phone: '+919876543211', items: [{ product_id: 'demo-2', name: 'Handmade Leather Wallet', quantity: 1, price: 49.99 }, { product_id: 'demo-3', name: 'Silver Keychain', quantity: 1, price: 15.99 }], subtotal: 65.98, total: 70.98, status: 'shipped', payment_status: 'paid', delivery_partner: 'BlueDart', tracking_number: 'BD123456789', delivery_notes: 'Demo order - In transit', shipping_address: { line1: '456 Sample Avenue', city: 'Delhi', state: 'Delhi', pincode: '110001' }, invoice_number: 'INV-DEMO-002', invoice_generated_at: new Date().toISOString() },
+                          { customer_name: 'Demo Customer - Anita Patel', customer_email: 'anita.demo@example.com', customer_phone: '+919876543212', items: [{ product_id: 'demo-4', name: 'Artisan Ceramic Mug Set', quantity: 1, price: 34.99 }], subtotal: 34.99, total: 39.99, status: 'packed', payment_status: 'paid', delivery_notes: 'Demo order - Ready for pickup', shipping_address: { line1: '789 Example Road', city: 'Bangalore', state: 'Karnataka', pincode: '560001' }, invoice_number: 'INV-DEMO-003', invoice_generated_at: new Date().toISOString() },
+                          { customer_name: 'Demo Customer - Vikram Singh', customer_email: 'vikram.demo@example.com', customer_phone: '+919876543213', items: [{ product_id: 'demo-5', name: 'Handwoven Silk Scarf', quantity: 1, price: 89.99 }], subtotal: 89.99, total: 94.99, status: 'processing', payment_status: 'paid', delivery_notes: 'Demo order - Being prepared', shipping_address: { line1: '101 Trial Lane', city: 'Chennai', state: 'Tamil Nadu', pincode: '600001' }, invoice_number: 'INV-DEMO-004', invoice_generated_at: new Date().toISOString() },
+                          { customer_name: 'Demo Customer - Meera Reddy', customer_email: 'meera.demo@example.com', customer_phone: '+919876543214', items: [{ product_id: 'demo-6', name: 'Bamboo Phone Stand', quantity: 3, price: 19.99 }], subtotal: 59.97, total: 64.97, status: 'pending', payment_status: 'pending', delivery_notes: 'Demo order - Awaiting payment', shipping_address: { line1: '202 Test Boulevard', city: 'Hyderabad', state: 'Telangana', pincode: '500001' }, invoice_number: null, invoice_generated_at: null },
+                        ];
+                        
+                        for (const order of demoOrders) {
+                          await supabase.from('orders').insert({ ...order, store_id: store.id });
+                        }
+                        toast({ title: 'Demo Data Added', description: '5 demo orders created to showcase the workflow' });
+                        fetchOrders();
+                      } catch (error) {
+                        toast({ title: 'Error', description: 'Failed to create demo orders', variant: 'destructive' });
+                      }
+                    }}
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Load Demo Orders
+                  </Button>
+                )}
               </div>
             ) : (
               <Table>
