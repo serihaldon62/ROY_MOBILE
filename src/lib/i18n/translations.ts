@@ -208,6 +208,7 @@ export const translations = {
     // Dashboard translations
     dashboardTitle: 'Dashboard',
     aiHelper: 'AI Business Help',
+    wellBeing: 'Mental Well-Being',
     storeBuilder: 'Store Builder',
     productsNav: 'Products',
     storeReels: 'Store Reels',
@@ -537,6 +538,7 @@ export const translations = {
     // Dashboard translations
     dashboardTitle: 'Hallintapaneeli',
     aiHelper: 'AI Liiketoiminta-apu',
+    wellBeing: 'Henkinen hyvinvointi',
     storeBuilder: 'Kaupan rakentaja',
     productsNav: 'Tuotteet',
     storeReels: 'Kaupan Reelsit',
@@ -866,6 +868,7 @@ export const translations = {
     // Dashboard translations
     dashboardTitle: 'डैशबोर्ड',
     aiHelper: 'AI बिज़नेस हेल्प',
+    wellBeing: 'मानसिक स्वास्थ्य',
     storeBuilder: 'स्टोर बिल्डर',
     productsNav: 'प्रोडक्ट्स',
     storeReels: 'स्टोर रील्स',
@@ -1195,6 +1198,7 @@ export const translations = {
     // Dashboard translations
     dashboardTitle: 'ড্যাশবোর্ড',
     aiHelper: 'AI বিজনেস হেল্প',
+    wellBeing: 'মানসিক সুস্থতা',
     storeBuilder: 'স্টোর বিল্ডার',
     productsNav: 'প্রোডাক্ট',
     storeReels: 'স্টোর রিলস',

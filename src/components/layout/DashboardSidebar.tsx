@@ -14,7 +14,8 @@ import {
   Wallet,
   ArrowRightLeft,
   LogOut,
-  Brain
+  Brain,
+  Leaf
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -42,11 +43,12 @@ interface DashboardSidebarProps {
   } | null;
 }
 
-type TranslationKeyType = 'dashboardTitle' | 'storeBuilder' | 'productsNav' | 'storeReels' | 'ordersNav' | 'findLeads' | 'ledgerNav' | 'analyticsNav' | 'whatsappNav' | 'settingsNav' | 'wallet' | 'migrate' | 'aiHelper';
+type TranslationKeyType = 'dashboardTitle' | 'storeBuilder' | 'productsNav' | 'storeReels' | 'ordersNav' | 'findLeads' | 'ledgerNav' | 'analyticsNav' | 'whatsappNav' | 'settingsNav' | 'wallet' | 'migrate' | 'aiHelper' | 'wellBeing';
 
 const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] = [
   { icon: LayoutDashboard, labelKey: "dashboardTitle", href: "/dashboard" },
   { icon: Brain, labelKey: "aiHelper", href: "/ai-helper" },
+  { icon: Leaf, labelKey: "wellBeing", href: "/well-being" },
   { icon: Rocket, labelKey: "storeBuilder", href: "/builder" },
   { icon: Package, labelKey: "productsNav", href: "/products" },
   { icon: Video, labelKey: "storeReels", href: "/store-reels" },
