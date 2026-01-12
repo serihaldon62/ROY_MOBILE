@@ -888,7 +888,15 @@ export type Database = {
           id: string
           is_active: boolean | null
           like_count: number | null
+          moderated_at: string | null
+          moderation_notes: string | null
+          moderation_status: string | null
+          overall_score: number | null
+          positivity_score: number | null
           product_ids: string[] | null
+          quality_score: number | null
+          rejection_reason: string | null
+          safety_score: number | null
           store_id: string
           thumbnail_url: string | null
           title: string | null
@@ -903,7 +911,15 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           like_count?: number | null
+          moderated_at?: string | null
+          moderation_notes?: string | null
+          moderation_status?: string | null
+          overall_score?: number | null
+          positivity_score?: number | null
           product_ids?: string[] | null
+          quality_score?: number | null
+          rejection_reason?: string | null
+          safety_score?: number | null
           store_id: string
           thumbnail_url?: string | null
           title?: string | null
@@ -918,7 +934,15 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           like_count?: number | null
+          moderated_at?: string | null
+          moderation_notes?: string | null
+          moderation_status?: string | null
+          overall_score?: number | null
+          positivity_score?: number | null
           product_ids?: string[] | null
+          quality_score?: number | null
+          rejection_reason?: string | null
+          safety_score?: number | null
           store_id?: string
           thumbnail_url?: string | null
           title?: string | null
