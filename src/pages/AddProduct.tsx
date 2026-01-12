@@ -505,12 +505,12 @@ const AddProduct = () => {
       <main className="max-w-4xl mx-auto p-4 md:p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Images Section */}
-          <div className="bg-card rounded-xl border border-border p-6">
+          <div className="bg-card rounded-xl border border-border p-4 md:p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <ImageIcon className="w-5 h-5 text-primary" />
               Product Images
             </h2>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
               <p className="text-sm text-muted-foreground">
                 Add up to 10 images. Click the star to set the hero image.
               </p>
@@ -520,17 +520,17 @@ const AddProduct = () => {
                 size="sm"
                 onClick={generateProductImage}
                 disabled={isGeneratingImage || images.length >= 10}
-                className="gap-2"
+                className="gap-2 w-full sm:w-auto flex-shrink-0"
               >
                 {isGeneratingImage ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Generating...
+                    <span className="sm:inline">Generating...</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    Generate with AI
+                    <span>AI Generate</span>
                   </>
                 )}
               </Button>
@@ -607,7 +607,7 @@ const AddProduct = () => {
           </div>
 
           {/* Basic Info */}
-          <div className="bg-card rounded-xl border border-border p-6">
+          <div className="bg-card rounded-xl border border-border p-4 md:p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <Package className="w-5 h-5 text-primary" />
               Basic Information
@@ -685,7 +685,7 @@ const AddProduct = () => {
           </div>
 
           {/* Pricing */}
-          <div className="bg-card rounded-xl border border-border p-6">
+          <div className="bg-card rounded-xl border border-border p-4 md:p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <DollarSign className="w-5 h-5 text-primary" />
               Pricing
@@ -761,7 +761,7 @@ const AddProduct = () => {
           </div>
 
           {/* Inventory */}
-          <div className="bg-card rounded-xl border border-border p-6">
+          <div className="bg-card rounded-xl border border-border p-4 md:p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <Tag className="w-5 h-5 text-primary" />
               Inventory
@@ -796,7 +796,7 @@ const AddProduct = () => {
           </div>
 
           {/* Status */}
-          <div className="bg-card rounded-xl border border-border p-6">
+          <div className="bg-card rounded-xl border border-border p-4 md:p-6">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-semibold text-foreground">Product Status</h2>
