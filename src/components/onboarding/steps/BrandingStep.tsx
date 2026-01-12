@@ -35,13 +35,13 @@ export function BrandingStep({ data, updateData }: Props) {
   };
 
   return (
-    <Card className="p-6 md:p-8">
-      <div className="space-y-6">
+    <Card className="p-4 md:p-8">
+      <div className="space-y-5 md:space-y-6">
         <div>
-          <h2 className="text-xl font-semibold text-foreground mb-2">
+          <h2 className="text-lg md:text-xl font-semibold text-foreground mb-2">
             Brand your store
           </h2>
-          <p className="text-muted-foreground">
+          <p className="text-sm md:text-base text-muted-foreground">
             Make your store uniquely yours
           </p>
         </div>
@@ -49,11 +49,11 @@ export function BrandingStep({ data, updateData }: Props) {
         {/* Logo Upload */}
         <div>
           <Label className="text-foreground mb-3 block">Store Logo</Label>
-          <div className="flex items-start gap-6">
-            <label className="cursor-pointer">
+          <div className="flex items-start gap-4 md:gap-6">
+            <label className="cursor-pointer flex-shrink-0">
               <div
                 className={cn(
-                  "w-24 h-24 rounded-xl border-2 border-dashed flex items-center justify-center transition-all",
+                  "w-20 h-20 md:w-24 md:h-24 rounded-xl border-2 border-dashed flex items-center justify-center transition-all active:scale-95",
                   logoPreview
                     ? "border-primary bg-primary/5"
                     : "border-border hover:border-primary/50 bg-muted/30"
@@ -66,7 +66,7 @@ export function BrandingStep({ data, updateData }: Props) {
                     className="w-full h-full object-contain rounded-xl"
                   />
                 ) : (
-                  <Upload className="w-8 h-8 text-muted-foreground" />
+                  <Upload className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
                 )}
               </div>
               <input
@@ -76,7 +76,7 @@ export function BrandingStep({ data, updateData }: Props) {
                 className="hidden"
               />
             </label>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <p className="text-sm text-foreground font-medium">
                 Upload your logo
               </p>
@@ -101,7 +101,8 @@ export function BrandingStep({ data, updateData }: Props) {
               value={data.storeName}
               onChange={(e) => updateData({ storeName: e.target.value })}
               placeholder="My Awesome Store"
-              className="mt-2"
+              className="mt-2 h-12 text-base"
+              autoComplete="organization"
             />
           </div>
 
@@ -111,7 +112,7 @@ export function BrandingStep({ data, updateData }: Props) {
               value={data.tagline}
               onChange={(e) => updateData({ tagline: e.target.value })}
               placeholder="Quality products, delivered fast"
-              className="mt-2"
+              className="mt-2 h-12 text-base"
             />
             <p className="text-xs text-muted-foreground mt-1">
               A short description that appears below your store name
@@ -125,13 +126,13 @@ export function BrandingStep({ data, updateData }: Props) {
             <Palette className="w-4 h-4" />
             Primary Brand Color
           </Label>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2 md:gap-3">
             {COLOR_PRESETS.map((color) => (
               <button
                 key={color.value}
                 onClick={() => updateData({ primaryColor: color.value })}
                 className={cn(
-                  "w-10 h-10 rounded-full transition-all",
+                  "w-10 h-10 md:w-10 md:h-10 rounded-full transition-all active:scale-90",
                   data.primaryColor === color.value
                     ? "ring-2 ring-offset-2 ring-primary scale-110"
                     : "hover:scale-105"
@@ -145,7 +146,7 @@ export function BrandingStep({ data, updateData }: Props) {
                 type="color"
                 value={data.primaryColor}
                 onChange={(e) => updateData({ primaryColor: e.target.value })}
-                className="absolute inset-0 opacity-0 cursor-pointer"
+                className="absolute inset-0 opacity-0 cursor-pointer w-10 h-10"
               />
               <div className="w-10 h-10 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground hover:border-primary/50 transition-all">
                 +
@@ -155,46 +156,46 @@ export function BrandingStep({ data, updateData }: Props) {
         </div>
 
         {/* Preview */}
-        <div className="p-6 rounded-xl bg-gradient-to-br from-background to-muted/50 border border-border">
-          <p className="text-xs text-muted-foreground mb-4 uppercase tracking-wider">
+        <div className="p-4 md:p-6 rounded-xl bg-gradient-to-br from-background to-muted/50 border border-border">
+          <p className="text-xs text-muted-foreground mb-3 md:mb-4 uppercase tracking-wider">
             Preview
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 md:gap-4">
             {logoPreview ? (
               <img
                 src={logoPreview}
                 alt="Logo"
-                className="w-16 h-16 rounded-xl object-contain"
+                className="w-12 h-12 md:w-16 md:h-16 rounded-xl object-contain flex-shrink-0"
               />
             ) : (
               <div
-                className="w-16 h-16 rounded-xl flex items-center justify-center text-white text-2xl font-bold"
+                className="w-12 h-12 md:w-16 md:h-16 rounded-xl flex items-center justify-center text-white text-xl md:text-2xl font-bold flex-shrink-0"
                 style={{ backgroundColor: data.primaryColor }}
               >
                 {data.storeName?.[0]?.toUpperCase() || "S"}
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <h3
-                className="text-xl font-bold"
+                className="text-lg md:text-xl font-bold truncate"
                 style={{ color: data.primaryColor }}
               >
                 {data.storeName || "Your Store Name"}
               </h3>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs md:text-sm text-muted-foreground truncate">
                 {data.tagline || "Your tagline goes here"}
               </p>
             </div>
           </div>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-3 md:mt-4 flex gap-2 flex-wrap">
             <button
-              className="px-4 py-2 rounded-lg text-white text-sm font-medium"
+              className="px-3 md:px-4 py-2 rounded-lg text-white text-xs md:text-sm font-medium"
               style={{ backgroundColor: data.primaryColor }}
             >
               Shop Now
             </button>
             <button
-              className="px-4 py-2 rounded-lg text-sm font-medium border"
+              className="px-3 md:px-4 py-2 rounded-lg text-xs md:text-sm font-medium border"
               style={{
                 borderColor: data.primaryColor,
                 color: data.primaryColor,

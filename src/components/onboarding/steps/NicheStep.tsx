@@ -42,13 +42,13 @@ export function NicheStep({ data, updateData }: Props) {
   };
 
   return (
-    <Card className="p-6 md:p-8">
-      <div className="space-y-6">
+    <Card className="p-4 md:p-8">
+      <div className="space-y-5 md:space-y-6">
         <div>
-          <h2 className="text-xl font-semibold text-foreground mb-2">
+          <h2 className="text-lg md:text-xl font-semibold text-foreground mb-2">
             What's your niche?
           </h2>
-          <p className="text-muted-foreground">
+          <p className="text-sm md:text-base text-muted-foreground">
             Select all that apply to help customers find you
           </p>
         </div>
@@ -59,11 +59,11 @@ export function NicheStep({ data, updateData }: Props) {
             placeholder="Search niches..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="pl-9 h-12 text-base"
           />
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
           {filteredNiches.map((niche) => {
             const isSelected = (data.niche || []).includes(niche.id);
             return (
@@ -71,16 +71,16 @@ export function NicheStep({ data, updateData }: Props) {
                 key={niche.id}
                 onClick={() => toggleNiche(niche.id)}
                 className={cn(
-                  "p-3 rounded-lg border-2 text-left transition-all flex items-center gap-3",
+                  "p-3 md:p-3 rounded-lg border-2 text-left transition-all flex items-center gap-2 md:gap-3 min-h-[48px] active:scale-[0.98]",
                   isSelected
                     ? "border-primary bg-primary/5"
                     : "border-border hover:border-primary/30 bg-card"
                 )}
               >
-                <span className="text-xl">{niche.emoji}</span>
+                <span className="text-lg md:text-xl flex-shrink-0">{niche.emoji}</span>
                 <span
                   className={cn(
-                    "text-sm font-medium",
+                    "text-xs md:text-sm font-medium line-clamp-2",
                     isSelected ? "text-primary" : "text-foreground"
                   )}
                 >
@@ -92,15 +92,15 @@ export function NicheStep({ data, updateData }: Props) {
         </div>
 
         {data.niche && data.niche.length > 0 && (
-          <div className="p-4 bg-primary/5 rounded-lg">
-            <p className="text-sm text-muted-foreground mb-2">Selected niches:</p>
+          <div className="p-3 md:p-4 bg-primary/5 rounded-lg">
+            <p className="text-xs md:text-sm text-muted-foreground mb-2">Selected niches:</p>
             <div className="flex flex-wrap gap-2">
               {data.niche.map((nicheId) => {
                 const niche = NICHES.find((n) => n.id === nicheId);
                 return (
                   <span
                     key={nicheId}
-                    className="px-3 py-1 bg-primary text-primary-foreground rounded-full text-sm"
+                    className="px-2 md:px-3 py-1 bg-primary text-primary-foreground rounded-full text-xs md:text-sm"
                   >
                     {niche?.emoji} {niche?.label}
                   </span>

@@ -167,22 +167,22 @@ export function ReviewStep({ data, goToStep }: Props) {
   ).length;
 
   return (
-    <Card className="p-6 md:p-8">
-      <div className="space-y-6">
+    <Card className="p-4 md:p-8">
+      <div className="space-y-5 md:space-y-6">
         <div>
-          <h2 className="text-xl font-semibold text-foreground mb-2">
+          <h2 className="text-lg md:text-xl font-semibold text-foreground mb-2">
             Review your setup
           </h2>
-          <p className="text-muted-foreground">
+          <p className="text-sm md:text-base text-muted-foreground">
             Make sure everything looks good before launching
           </p>
         </div>
 
         {incompleteCount > 0 && (
-          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+          <div className="p-3 md:p-4 bg-amber-50 border border-amber-200 rounded-xl">
             <div className="flex items-center gap-2 text-amber-800">
-              <AlertCircle className="w-5 h-5" />
-              <span className="font-medium">
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              <span className="font-medium text-sm md:text-base">
                 {incompleteCount} section{incompleteCount > 1 ? "s" : ""} need
                 attention
               </span>
@@ -190,19 +190,19 @@ export function ReviewStep({ data, goToStep }: Props) {
           </div>
         )}
 
-        <div className="space-y-3">
+        <div className="space-y-2 md:space-y-3">
           {sections.map((section) => {
             const Icon = section.icon;
             return (
               <button
                 key={section.title}
                 onClick={() => goToStep(section.step)}
-                className="w-full p-4 rounded-xl border border-border bg-card hover:bg-accent/50 transition-all text-left"
+                className="w-full p-3 md:p-4 rounded-xl border border-border bg-card hover:bg-accent/50 transition-all text-left active:scale-[0.99] min-h-[68px]"
               >
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3 md:gap-4">
                   <div
                     className={cn(
-                      "w-10 h-10 rounded-lg flex items-center justify-center",
+                      "w-9 h-9 md:w-10 md:h-10 rounded-lg flex items-center justify-center flex-shrink-0",
                       section.status === "complete"
                         ? "bg-green-100 text-green-600"
                         : section.status === "incomplete"
@@ -211,22 +211,22 @@ export function ReviewStep({ data, goToStep }: Props) {
                     )}
                   >
                     {section.status === "complete" ? (
-                      <Check className="w-5 h-5" />
+                      <Check className="w-4 h-4 md:w-5 md:h-5" />
                     ) : section.status === "incomplete" ? (
-                      <AlertCircle className="w-5 h-5" />
+                      <AlertCircle className="w-4 h-4 md:w-5 md:h-5" />
                     ) : (
-                      <Icon className="w-5 h-5" />
+                      <Icon className="w-4 h-4 md:w-5 md:h-5" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-medium text-foreground">
+                    <h3 className="font-medium text-foreground text-sm md:text-base">
                       {section.title}
                     </h3>
-                    <p className="text-sm text-muted-foreground truncate">
+                    <p className="text-xs md:text-sm text-muted-foreground truncate">
                       {section.summary}
                     </p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                  <ChevronRight className="w-5 h-5 text-muted-foreground flex-shrink-0" />
                 </div>
               </button>
             );
@@ -234,29 +234,29 @@ export function ReviewStep({ data, goToStep }: Props) {
         </div>
 
         {/* Store Preview Card */}
-        <div className="p-6 rounded-xl bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20">
-          <p className="text-xs text-primary uppercase tracking-wider mb-4">
+        <div className="p-4 md:p-6 rounded-xl bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20">
+          <p className="text-xs text-primary uppercase tracking-wider mb-3 md:mb-4">
             Your Store Preview
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 md:gap-4">
             <div
-              className="w-16 h-16 rounded-xl flex items-center justify-center text-white text-2xl font-bold"
+              className="w-12 h-12 md:w-16 md:h-16 rounded-xl flex items-center justify-center text-white text-xl md:text-2xl font-bold flex-shrink-0"
               style={{ backgroundColor: data.primaryColor || "#8B5CF6" }}
             >
               {data.storeName?.[0]?.toUpperCase() || "S"}
             </div>
-            <div>
+            <div className="min-w-0">
               <h3
-                className="text-xl font-bold"
+                className="text-lg md:text-xl font-bold truncate"
                 style={{ color: data.primaryColor || "#8B5CF6" }}
               >
                 {data.storeName || "Your Store Name"}
               </h3>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs md:text-sm text-muted-foreground truncate">
                 {data.tagline || "Your tagline goes here"}
               </p>
               {data.businessType && (
-                <span className="inline-block mt-1 px-2 py-0.5 bg-muted rounded text-xs text-muted-foreground">
+                <span className="inline-block mt-1 px-2 py-0.5 bg-muted rounded text-[10px] md:text-xs text-muted-foreground">
                   {BUSINESS_TYPES_MAP[data.businessType]}
                 </span>
               )}
