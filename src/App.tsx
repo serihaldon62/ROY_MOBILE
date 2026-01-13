@@ -47,6 +47,7 @@ import EcommerceGuide from "./pages/workflows/EcommerceGuide";
 import InstagramSellerGuide from "./pages/workflows/InstagramSellerGuide";
 import DigitalMarketerGuide from "./pages/workflows/DigitalMarketerGuide";
 import IndependentArtistGuide from "./pages/workflows/IndependentArtistGuide";
+import SocialAds from "./pages/SocialAds";
 import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute, ProductDetailRoute } from "@/components/StorefrontRoute";
 
 const queryClient = new QueryClient();
@@ -100,6 +101,7 @@ const App = () => (
                 <Route path="/well-being" element={<ProtectedRoute><MentalWellBeing /></ProtectedRoute>} />
                 <Route path="/buy-credits" element={<ProtectedRoute><BuyCredits /></ProtectedRoute>} />
                 <Route path="/store-reels" element={<ProtectedRoute><StoreReels /></ProtectedRoute>} />
+                <Route path="/social-ads" element={<ProtectedRoute><SocialAds /></ProtectedRoute>} />
                 <Route path="/affiliate/dashboard" element={<ProtectedRoute><AffiliateDashboard /></ProtectedRoute>} />
                 
                 {/* Legacy store routes for backwards compatibility */}
