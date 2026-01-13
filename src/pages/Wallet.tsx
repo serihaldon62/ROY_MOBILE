@@ -176,6 +176,11 @@ const Wallet = () => {
   const prevMilestone = currentMilestone > 0 ? milestones[currentMilestone - 1] : { target: 0 };
   const progressToNext = Math.min(100, ((wallet?.total_earned || 0) - prevMilestone.target) / (nextMilestone.target - prevMilestone.target) * 100);
 
+  const { isRefreshing, pullProgress, containerRef, pullIndicatorStyle } = usePullToRefresh({
+    onRefresh: refetch,
+    disabled: loading || walletLoading,
+  });
+
   if (loading || walletLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -183,11 +188,6 @@ const Wallet = () => {
       </div>
     );
   }
-
-  const { isRefreshing, pullProgress, containerRef, pullIndicatorStyle } = usePullToRefresh({
-    onRefresh: refetch,
-    disabled: loading || walletLoading,
-  });
 
   return (
     <div className="min-h-screen bg-background flex">
