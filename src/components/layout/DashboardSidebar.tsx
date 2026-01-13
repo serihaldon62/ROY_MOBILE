@@ -56,7 +56,7 @@ const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] 
   { icon: Rocket, labelKey: "storeBuilder", href: "/builder" },
   { icon: Package, labelKey: "productsNav", href: "/products" },
   { icon: Video, labelKey: "storeReels", href: "/store-reels" },
-  { icon: Megaphone, labelKey: "socialAds", href: "/social-ads" },
+  // { icon: Megaphone, labelKey: "socialAds", href: "/social-ads" }, // Hidden temporarily - re-enable when ready
   { icon: ShoppingCart, labelKey: "ordersNav", href: "/orders" },
   { icon: Wallet, labelKey: "wallet", href: "/wallet" },
   { icon: ArrowRightLeft, labelKey: "migrate", href: "/migrate" },
