@@ -41,6 +41,12 @@ import BuyCredits from "./pages/BuyCredits";
 import MentalWellBeing from "./pages/MentalWellBeing";
 import LiveWatch from "./pages/LiveWatch";
 import WorkflowGuide from "./pages/WorkflowGuide";
+import FreelancerGuide from "./pages/workflows/FreelancerGuide";
+import StoreOwnerGuide from "./pages/workflows/StoreOwnerGuide";
+import EcommerceGuide from "./pages/workflows/EcommerceGuide";
+import InstagramSellerGuide from "./pages/workflows/InstagramSellerGuide";
+import DigitalMarketerGuide from "./pages/workflows/DigitalMarketerGuide";
+import IndependentArtistGuide from "./pages/workflows/IndependentArtistGuide";
 import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute, ProductDetailRoute } from "@/components/StorefrontRoute";
 
 const queryClient = new QueryClient();
@@ -66,6 +72,12 @@ const App = () => (
                 <Route path="/affiliate" element={<AffiliateSignup />} />
                 <Route path="/reels" element={<ShoppingReels />} />
                 <Route path="/workflow-guide" element={<WorkflowGuide />} />
+                <Route path="/how-to-use-as-freelancer" element={<FreelancerGuide />} />
+                <Route path="/how-to-use-as-store-owner" element={<StoreOwnerGuide />} />
+                <Route path="/how-to-use-as-ecommerce-merchant" element={<EcommerceGuide />} />
+                <Route path="/how-to-use-as-instagram-seller" element={<InstagramSellerGuide />} />
+                <Route path="/how-to-use-as-digital-marketer" element={<DigitalMarketerGuide />} />
+                <Route path="/how-to-use-as-independent-artist" element={<IndependentArtistGuide />} />
                 <Route path="/live/:streamId" element={<LiveWatch />} />
                 
                 {/* Protected routes - require authentication */}
