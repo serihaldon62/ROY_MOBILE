@@ -5,7 +5,7 @@ import { Video, Loader2, WifiOff } from "lucide-react";
 interface LiveVideoPlayerProps {
   streamId: string;
   storeName: string;
-  onConnectionChange?: (state: RTCPeerConnectionState) => void;
+  onConnectionChange?: (state: string) => void;
 }
 
 export function LiveVideoPlayer({ streamId, storeName, onConnectionChange }: LiveVideoPlayerProps) {
