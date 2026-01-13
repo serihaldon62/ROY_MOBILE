@@ -320,6 +320,11 @@ const Settings = () => {
     return typeof value === 'string' && value.length > 0;
   };
 
+  const { isRefreshing, pullProgress, containerRef, pullIndicatorStyle } = usePullToRefresh({
+    onRefresh: fetchSettings,
+    disabled: loading,
+  });
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -327,11 +332,6 @@ const Settings = () => {
       </div>
     );
   }
-
-  const { isRefreshing, pullProgress, containerRef, pullIndicatorStyle } = usePullToRefresh({
-    onRefresh: fetchSettings,
-    disabled: loading,
-  });
 
   return (
     <div className="min-h-screen bg-muted overflow-auto relative" ref={containerRef as React.RefObject<HTMLDivElement>}>

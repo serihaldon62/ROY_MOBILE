@@ -161,6 +161,11 @@ const Analytics = () => {
     },
   ];
 
+  const { isRefreshing, pullProgress, containerRef, pullIndicatorStyle } = usePullToRefresh({
+    onRefresh: fetchAnalytics,
+    disabled: loading || loadingData,
+  });
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -168,11 +173,6 @@ const Analytics = () => {
       </div>
     );
   }
-
-  const { isRefreshing, pullProgress, containerRef, pullIndicatorStyle } = usePullToRefresh({
-    onRefresh: fetchAnalytics,
-    disabled: loadingData,
-  });
 
   return (
     <div className="min-h-screen bg-background flex">
