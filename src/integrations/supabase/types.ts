@@ -907,6 +907,166 @@ export type Database = {
           },
         ]
       }
+      social_ad_accounts: {
+        Row: {
+          access_token: string
+          account_id: string
+          account_name: string | null
+          created_at: string
+          id: string
+          is_active: boolean | null
+          permissions: string[] | null
+          platform: string
+          refresh_token: string | null
+          store_id: string | null
+          token_expires_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          access_token: string
+          account_id: string
+          account_name?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          permissions?: string[] | null
+          platform: string
+          refresh_token?: string | null
+          store_id?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token?: string
+          account_id?: string
+          account_name?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          permissions?: string[] | null
+          platform?: string
+          refresh_token?: string | null
+          store_id?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_ad_accounts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_ad_accounts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_ad_campaigns: {
+        Row: {
+          ad_account_id: string | null
+          ad_creative: Json | null
+          ai_generated_content: Json | null
+          budget_amount: number | null
+          budget_type: string | null
+          created_at: string
+          currency: string | null
+          end_date: string | null
+          id: string
+          name: string
+          objective: string
+          performance_metrics: Json | null
+          platform: string
+          platform_ad_id: string | null
+          platform_adset_id: string | null
+          platform_campaign_id: string | null
+          start_date: string | null
+          status: string
+          store_id: string | null
+          targeting: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ad_account_id?: string | null
+          ad_creative?: Json | null
+          ai_generated_content?: Json | null
+          budget_amount?: number | null
+          budget_type?: string | null
+          created_at?: string
+          currency?: string | null
+          end_date?: string | null
+          id?: string
+          name: string
+          objective: string
+          performance_metrics?: Json | null
+          platform: string
+          platform_ad_id?: string | null
+          platform_adset_id?: string | null
+          platform_campaign_id?: string | null
+          start_date?: string | null
+          status?: string
+          store_id?: string | null
+          targeting?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ad_account_id?: string | null
+          ad_creative?: Json | null
+          ai_generated_content?: Json | null
+          budget_amount?: number | null
+          budget_type?: string | null
+          created_at?: string
+          currency?: string | null
+          end_date?: string | null
+          id?: string
+          name?: string
+          objective?: string
+          performance_metrics?: Json | null
+          platform?: string
+          platform_ad_id?: string | null
+          platform_adset_id?: string | null
+          platform_campaign_id?: string | null
+          start_date?: string | null
+          status?: string
+          store_id?: string | null
+          targeting?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_ad_campaigns_ad_account_id_fkey"
+            columns: ["ad_account_id"]
+            isOneToOne: false
+            referencedRelation: "social_ad_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_ad_campaigns_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_ad_campaigns_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_reels: {
         Row: {
           created_at: string

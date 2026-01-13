@@ -29,3 +29,15 @@ verify_jwt = true
 
 [functions.generate-product-description]
 verify_jwt = true
+
+[functions.meta-oauth-callback]
+verify_jwt = false
+
+[functions.generate-ad-content]
+verify_jwt = true
+
+[functions.generate-ad-image]
+verify_jwt = true
+
+[functions.publish-meta-ad]
+verify_jwt = true
