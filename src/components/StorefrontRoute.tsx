@@ -44,6 +44,16 @@ const RESERVED_ROUTES = [
   'pricing',
   'features',
   'not-found',
+  'workflow-guide',
+  'how-to-use-as-freelancer',
+  'how-to-use-as-store-owner',
+  'how-to-use-as-ecommerce-merchant',
+  'how-to-use-as-instagram-seller',
+  'how-to-use-as-digital-marketer',
+  'how-to-use-as-independent-artist',
+  'well-being',
+  'buy-credits',
+  'live',
 ];
 
 export function StorefrontRoute() {
