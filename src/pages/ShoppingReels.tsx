@@ -16,11 +16,14 @@ import {
   ShoppingCart,
   Tag,
   ExternalLink,
-  Pause
+  Pause,
+  Radio,
+  Users
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
+import { LiveVideoPlayer } from "@/components/live/LiveVideoPlayer";
 
 interface Product {
   id: string;
@@ -47,6 +50,9 @@ interface ReelItem {
     primary_color: string | null;
   };
   products?: Product[];
+  // Live stream specific fields
+  isLive?: boolean;
+  viewer_count?: number;
 }
 
 export default function ShoppingReels() {
@@ -58,6 +64,7 @@ export default function ShoppingReels() {
   const [showProducts, setShowProducts] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [playingStates, setPlayingStates] = useState<{ [key: string]: boolean }>({});
+  const [liveConnectionStates, setLiveConnectionStates] = useState<{ [key: string]: string }>({});
   const videoRefs = useRef<{ [key: string]: HTMLVideoElement }>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
@@ -65,10 +72,72 @@ export default function ShoppingReels() {
 
   useEffect(() => {
     fetchReels();
+    
+    // Subscribe to live stream changes
+    const channel = supabase
+      .channel('reels-live-streams')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'live_streams',
+          filter: 'status=eq.live'
+        },
+        () => {
+          // Refresh when live streams change
+          fetchReels();
+        }
+      )
+      .subscribe();
+    
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const fetchReels = async () => {
     try {
+      // Fetch live streams first (they get priority)
+      const { data: liveStreams, error: liveError } = await supabase
+        .from("live_streams")
+        .select(`
+          id,
+          title,
+          viewer_count,
+          created_at,
+          store_id,
+          stores:store_id (
+            name,
+            slug,
+            logo_url,
+            primary_color
+          )
+        `)
+        .eq("status", "live")
+        .order("viewer_count", { ascending: false });
+
+      if (liveError) {
+        console.error("Error fetching live streams:", liveError);
+      }
+
+      // Transform live streams to reel format
+      const liveReels: ReelItem[] = (liveStreams || []).map((stream: any) => ({
+        id: stream.id,
+        title: stream.title || "Live Now!",
+        description: `${stream.stores?.name || 'Store'} is live! Join the stream.`,
+        video_url: "", // Not used for live streams
+        view_count: stream.viewer_count || 0,
+        like_count: 0,
+        created_at: stream.created_at,
+        store_id: stream.store_id,
+        product_ids: null,
+        store: stream.stores,
+        products: [],
+        isLive: true,
+        viewer_count: stream.viewer_count || 0,
+      }));
+
       // Fetch only APPROVED uploaded reels with store info (AI moderated for quality)
       const { data: reelsData, error: reelsError } = await supabase
         .from("store_reels")
@@ -107,11 +176,13 @@ export default function ShoppingReels() {
             ...reel,
             store: reel.stores,
             products,
+            isLive: false,
           };
         })
       );
 
-      setReels(uploadedReels);
+      // Combine: Live streams first, then uploaded reels
+      setReels([...liveReels, ...uploadedReels]);
     } catch (error) {
       console.error("Error fetching reels:", error);
     } finally {
@@ -127,7 +198,17 @@ export default function ShoppingReels() {
       (entries) => {
         entries.forEach((entry) => {
           const reelId = entry.target.getAttribute("data-reel-id");
+          const isLive = entry.target.getAttribute("data-is-live") === "true";
           if (!reelId) return;
+
+          // Skip observer logic for live streams (they handle their own playback)
+          if (isLive) {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+              const index = reels.findIndex(r => r.id === reelId);
+              setCurrentIndex(index);
+            }
+            return;
+          }
 
           const video = videoRefs.current[reelId];
           
@@ -169,6 +250,8 @@ export default function ShoppingReels() {
   const incrementViewCount = async (reelId: string) => {
     try {
       const currentReel = reels.find(r => r.id === reelId);
+      if (currentReel?.isLive) return; // Don't increment for live streams
+      
       await supabase
         .from("store_reels")
         .update({ view_count: (currentReel?.view_count || 0) + 1 })
@@ -204,13 +287,19 @@ export default function ShoppingReels() {
   };
 
   const handleShare = async (reel: ReelItem) => {
-    const storeSlug = reel.store?.slug;
-    const url = storeSlug ? `${window.location.origin}/${storeSlug}` : window.location.href;
+    let url: string;
+    
+    if (reel.isLive) {
+      url = `${window.location.origin}/live/${reel.id}`;
+    } else {
+      const storeSlug = reel.store?.slug;
+      url = storeSlug ? `${window.location.origin}/${storeSlug}` : window.location.href;
+    }
     
     if (navigator.share) {
       try {
         await navigator.share({
-          title: reel.title || "Check out this reel!",
+          title: reel.isLive ? `${reel.store?.name} is LIVE!` : (reel.title || "Check out this reel!"),
           text: reel.description || "Amazing products on GrowGlobal",
           url,
         });
@@ -226,6 +315,12 @@ export default function ShoppingReels() {
   const visitStore = (reel: ReelItem) => {
     if (reel.store?.slug) {
       navigate(`/${reel.store.slug}`);
+    }
+  };
+
+  const openLiveStream = (reel: ReelItem) => {
+    if (reel.isLive) {
+      navigate(`/live/${reel.id}`);
     }
   };
 
@@ -249,6 +344,10 @@ export default function ShoppingReels() {
     if (reel.store?.slug) {
       navigate(`/${reel.store.slug}/product/${product.id}`);
     }
+  };
+
+  const handleLiveConnectionChange = (reelId: string, state: string) => {
+    setLiveConnectionStates(prev => ({ ...prev, [reelId]: state }));
   };
 
   if (loading) {
@@ -306,30 +405,63 @@ export default function ShoppingReels() {
           <div
             key={reel.id}
             data-reel-id={reel.id}
+            data-is-live={reel.isLive ? "true" : "false"}
             className="h-full w-full snap-start snap-always relative flex items-center justify-center"
             style={{ scrollSnapAlign: "start" }}
           >
-            {/* Video */}
-            <video
-              ref={(el) => { if (el) videoRefs.current[reel.id] = el; }}
-              src={reel.video_url}
-              className="absolute inset-0 w-full h-full object-cover"
-              loop
-              playsInline
-              muted={isMuted}
-              onClick={() => togglePlayPause(reel.id)}
-            />
-
-            {/* Play/Pause indicator overlay */}
-            {!playingStates[reel.id] && (
-              <div 
-                className="absolute inset-0 flex items-center justify-center bg-black/20 cursor-pointer"
-                onClick={() => togglePlayPause(reel.id)}
-              >
-                <div className="w-20 h-20 rounded-full bg-black/50 flex items-center justify-center">
-                  <Play className="w-10 h-10 text-white ml-1" />
+            {/* Live Stream Video */}
+            {reel.isLive ? (
+              <>
+                <LiveVideoPlayer 
+                  streamId={reel.id}
+                  storeName={reel.store?.name || "Store"}
+                  onConnectionChange={(state) => handleLiveConnectionChange(reel.id, state)}
+                />
+                
+                {/* LIVE badge */}
+                <div className="absolute top-16 left-3 z-40 flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 bg-red-600 text-white text-xs font-bold px-2.5 py-1 rounded-full animate-pulse">
+                    <Radio className="w-3 h-3" />
+                    LIVE
+                  </div>
+                  <div className="flex items-center gap-1 bg-black/50 text-white text-xs px-2 py-1 rounded-full">
+                    <Users className="w-3 h-3" />
+                    {reel.viewer_count || 0}
+                  </div>
                 </div>
-              </div>
+
+                {/* Tap to open full stream */}
+                <button 
+                  className="absolute inset-0 z-30"
+                  onClick={() => openLiveStream(reel)}
+                  aria-label="Open live stream"
+                />
+              </>
+            ) : (
+              <>
+                {/* Regular Video */}
+                <video
+                  ref={(el) => { if (el) videoRefs.current[reel.id] = el; }}
+                  src={reel.video_url}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  loop
+                  playsInline
+                  muted={isMuted}
+                  onClick={() => togglePlayPause(reel.id)}
+                />
+
+                {/* Play/Pause indicator overlay */}
+                {!playingStates[reel.id] && (
+                  <div 
+                    className="absolute inset-0 flex items-center justify-center bg-black/20 cursor-pointer"
+                    onClick={() => togglePlayPause(reel.id)}
+                  >
+                    <div className="w-20 h-20 rounded-full bg-black/50 flex items-center justify-center">
+                      <Play className="w-10 h-10 text-white ml-1" />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             {/* Actions sidebar */}
@@ -382,8 +514,8 @@ export default function ShoppingReels() {
                 <Share2 className="w-7 h-7 text-white" />
               </button>
 
-              {/* Products */}
-              {reel.products && reel.products.length > 0 && (
+              {/* Products - only for regular reels */}
+              {!reel.isLive && reel.products && reel.products.length > 0 && (
                 <button 
                   className="flex flex-col items-center"
                   onClick={() => {
@@ -400,17 +532,30 @@ export default function ShoppingReels() {
                 </button>
               )}
 
-              {/* Mute toggle */}
-              <button 
-                className="flex flex-col items-center"
-                onClick={() => setIsMuted(!isMuted)}
-              >
-                {isMuted ? (
-                  <VolumeX className="w-7 h-7 text-white" />
-                ) : (
-                  <Volume2 className="w-7 h-7 text-white" />
-                )}
-              </button>
+              {/* Mute toggle - only for regular reels */}
+              {!reel.isLive && (
+                <button 
+                  className="flex flex-col items-center"
+                  onClick={() => setIsMuted(!isMuted)}
+                >
+                  {isMuted ? (
+                    <VolumeX className="w-7 h-7 text-white" />
+                  ) : (
+                    <Volume2 className="w-7 h-7 text-white" />
+                  )}
+                </button>
+              )}
+
+              {/* Open in full page - only for live streams */}
+              {reel.isLive && (
+                <button 
+                  className="flex flex-col items-center"
+                  onClick={() => openLiveStream(reel)}
+                >
+                  <ExternalLink className="w-7 h-7 text-white" />
+                  <span className="text-white text-xs mt-1">Open</span>
+                </button>
+              )}
             </div>
 
             {/* Bottom info */}
@@ -420,6 +565,9 @@ export default function ShoppingReels() {
                 onClick={() => visitStore(reel)}
               >
                 <span className="text-white font-semibold text-sm">@{reel.store?.slug || "store"}</span>
+                {reel.isLive && (
+                  <span className="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">LIVE</span>
+                )}
               </button>
               {reel.title && (
                 <p className="text-white font-medium text-sm">{reel.title}</p>
@@ -428,8 +576,8 @@ export default function ShoppingReels() {
                 <p className="text-white/80 text-xs mt-1 line-clamp-2">{reel.description}</p>
               )}
               
-              {/* Product tag preview */}
-              {reel.products && reel.products.length > 0 && (
+              {/* Product tag preview - only for regular reels */}
+              {!reel.isLive && reel.products && reel.products.length > 0 && (
                 <button
                   className="mt-3 flex items-center gap-2 bg-white/20 backdrop-blur-sm text-white text-xs font-medium px-3 py-1.5 rounded-full"
                   onClick={() => {
@@ -441,6 +589,17 @@ export default function ShoppingReels() {
                   View Products
                 </button>
               )}
+
+              {/* Join live button */}
+              {reel.isLive && (
+                <button
+                  className="mt-3 flex items-center gap-2 bg-red-600 text-white text-xs font-medium px-4 py-2 rounded-full"
+                  onClick={() => openLiveStream(reel)}
+                >
+                  <Radio className="w-3 h-3" />
+                  Join Live Stream
+                </button>
+              )}
             </div>
           </div>
         ))}
@@ -448,7 +607,7 @@ export default function ShoppingReels() {
 
       {/* Products panel */}
       <AnimatePresence>
-        {showProducts && hasProducts && (
+        {showProducts && hasProducts && !currentReel?.isLive && (
           <motion.div
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
@@ -498,37 +657,16 @@ export default function ShoppingReels() {
                         onClick={() => handleAddToCart(product, currentReel)}
                       >
                         <ShoppingCart className="w-3 h-3 mr-1" />
-                        Add to Cart
+                        Add
                       </Button>
                     </div>
                   </div>
                 </Card>
               ))}
-              
-              {/* Visit store button */}
-              <Button 
-                variant="outline" 
-                className="w-full mt-2"
-                onClick={() => visitStore(currentReel)}
-              >
-                Visit {currentReel.store?.name || "Store"}
-                <ExternalLink className="w-4 h-4 ml-2" />
-              </Button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Custom scrollbar hide styles */}
-      <style>{`
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-      `}</style>
     </div>
   );
 }
