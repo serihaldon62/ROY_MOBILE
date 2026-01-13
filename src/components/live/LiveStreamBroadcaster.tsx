@@ -3,16 +3,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Video, VideoOff, Mic, MicOff, Users, Send, X, SwitchCamera } from "lucide-react";
+import { Video, VideoOff, Mic, MicOff, Users, Send, X, SwitchCamera, Link2, CheckCircle, Copy } from "lucide-react";
 import { useLiveStream } from "@/hooks/useLiveStream";
 import { useWebRTCBroadcaster } from "@/hooks/useWebRTCBroadcaster";
 import { formatDistanceToNow } from "date-fns";
+import { toast } from "sonner";
 
 interface LiveStreamBroadcasterProps {
   storeId: string;
   storeName: string;
   onClose: () => void;
 }
+
 
 export function LiveStreamBroadcaster({ storeId, storeName, onClose }: LiveStreamBroadcasterProps) {
   const {
@@ -35,8 +37,26 @@ export function LiveStreamBroadcaster({ storeId, storeName, onClose }: LiveStrea
   const [newMessage, setNewMessage] = useState("");
   const [isVideoEnabled, setIsVideoEnabled] = useState(true);
   const [isAudioEnabled, setIsAudioEnabled] = useState(true);
+  const [linkCopied, setLinkCopied] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Generate shareable link
+  const shareableLink = stream?.id 
+    ? `${window.location.origin}/live/${stream.id}` 
+    : null;
+
+  const copyShareLink = async () => {
+    if (!shareableLink) return;
+    try {
+      await navigator.clipboard.writeText(shareableLink);
+      setLinkCopied(true);
+      toast.success("Link copied! Share it with your audience.");
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      toast.error("Failed to copy link");
+    }
+  };
 
   // Attach stream to video element
   useEffect(() => {
@@ -102,9 +122,31 @@ export function LiveStreamBroadcaster({ storeId, storeName, onClose }: LiveStrea
               {isLive ? stream?.title : "Start Live Selling"}
             </h1>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose}>
-            <X className="w-5 h-5" />
-          </Button>
+          <div className="flex items-center gap-2">
+            {isLive && shareableLink && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={copyShareLink}
+                className="gap-2"
+              >
+                {linkCopied ? (
+                  <>
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="w-4 h-4" />
+                    Copy Stream Link
+                  </>
+                )}
+              </Button>
+            )}
+            <Button variant="ghost" size="icon" onClick={onClose}>
+              <X className="w-5 h-5" />
+            </Button>
+          </div>
         </div>
 
         <div className="flex-1 grid lg:grid-cols-3 gap-4 overflow-hidden">

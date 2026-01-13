@@ -215,7 +215,7 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
   };
 
   const formatPrice = (amount: number): string => {
-    const { currency, currencySymbol } = regionInfo;
+    const { currency, currencySymbol, countryCode } = regionInfo;
     
     // Convert EUR to INR (approximate rate)
     const convertedAmount = currency === 'INR' ? amount * 90 : amount;
@@ -224,7 +224,17 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
       return `${currencySymbol}${Math.round(convertedAmount)}`;
     }
     
-    return `${currencySymbol}${convertedAmount.toFixed(2)}`;
+    // Finnish/EU formatting: use comma as decimal separator
+    // Format: €10,50 for Finland, €10.50 for others
+    const isEuropean = countryCode === 'FI' || countryCode === 'EE';
+    const formattedNumber = convertedAmount.toFixed(2);
+    
+    if (isEuropean) {
+      // Replace period with comma for European format
+      return `${formattedNumber.replace('.', ',')} ${currencySymbol}`;
+    }
+    
+    return `${currencySymbol}${formattedNumber}`;
   };
 
   return (
