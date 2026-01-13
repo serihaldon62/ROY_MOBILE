@@ -18,7 +18,8 @@ import {
   Brain,
   Leaf,
   Menu,
-  X
+  X,
+  Megaphone
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -47,7 +48,7 @@ interface DashboardSidebarProps {
   } | null;
 }
 
-type TranslationKeyType = 'dashboardTitle' | 'storeBuilder' | 'productsNav' | 'storeReels' | 'ordersNav' | 'findLeads' | 'ledgerNav' | 'analyticsNav' | 'whatsappNav' | 'settingsNav' | 'wallet' | 'migrate' | 'aiHelper' | 'wellBeing';
+type TranslationKeyType = 'dashboardTitle' | 'storeBuilder' | 'productsNav' | 'storeReels' | 'ordersNav' | 'findLeads' | 'ledgerNav' | 'analyticsNav' | 'whatsappNav' | 'settingsNav' | 'wallet' | 'migrate' | 'aiHelper' | 'wellBeing' | 'socialAds';
 
 const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] = [
   { icon: LayoutDashboard, labelKey: "dashboardTitle", href: "/dashboard" },
@@ -55,6 +56,7 @@ const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] 
   { icon: Rocket, labelKey: "storeBuilder", href: "/builder" },
   { icon: Package, labelKey: "productsNav", href: "/products" },
   { icon: Video, labelKey: "storeReels", href: "/store-reels" },
+  { icon: Megaphone, labelKey: "socialAds", href: "/social-ads" },
   { icon: ShoppingCart, labelKey: "ordersNav", href: "/orders" },
   { icon: Wallet, labelKey: "wallet", href: "/wallet" },
   { icon: ArrowRightLeft, labelKey: "migrate", href: "/migrate" },
