@@ -39,6 +39,7 @@ import Migrate from "./pages/Migrate";
 import AIBusinessHelper from "./pages/AIBusinessHelper";
 import BuyCredits from "./pages/BuyCredits";
 import MentalWellBeing from "./pages/MentalWellBeing";
+import LiveWatch from "./pages/LiveWatch";
 import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute, ProductDetailRoute } from "@/components/StorefrontRoute";
 
 const queryClient = new QueryClient();
@@ -63,6 +64,7 @@ const App = () => (
                 <Route path="/demo-store" element={<DemoStorefront />} />
                 <Route path="/affiliate" element={<AffiliateSignup />} />
                 <Route path="/reels" element={<ShoppingReels />} />
+                <Route path="/live/:streamId" element={<LiveWatch />} />
                 
                 {/* Protected routes - require authentication */}
                 <Route path="/create-store" element={<ProtectedRoute><CreateStore /></ProtectedRoute>} />
