@@ -48,6 +48,7 @@ import InstagramSellerGuide from "./pages/workflows/InstagramSellerGuide";
 import DigitalMarketerGuide from "./pages/workflows/DigitalMarketerGuide";
 import IndependentArtistGuide from "./pages/workflows/IndependentArtistGuide";
 import SocialAds from "./pages/SocialAds";
+import ResetPassword from "./pages/ResetPassword";
 import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute, ProductDetailRoute } from "@/components/StorefrontRoute";
 
 const queryClient = new QueryClient();
@@ -68,6 +69,7 @@ const App = () => (
                 {/* Public routes */}
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/not-found" element={<NotFound />} />
                 <Route path="/demo-store" element={<DemoStorefront />} />
                 <Route path="/affiliate" element={<AffiliateSignup />} />
