@@ -506,12 +506,33 @@ const CreateStore = () => {
       <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
         <div className="container mx-auto px-4 py-8">
           {/* Header */}
-          <div className="text-center mb-8">
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <Sparkles className="w-8 h-8 text-primary" />
-              <h1 className="text-3xl font-bold text-foreground">Create Your AI Store</h1>
+          <div className="mb-8">
+            <div className="flex items-center justify-between mb-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate(isAuthenticated ? '/dashboard' : '/')}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                {isAuthenticated ? 'Dashboard' : 'Home'}
+              </Button>
+              
+              {isAuthenticated && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 px-3 py-1.5 rounded-full">
+                  <div className="w-2 h-2 bg-green-500 rounded-full" />
+                  <span className="hidden sm:inline">Signed in</span>
+                </div>
+              )}
             </div>
-            <p className="text-muted-foreground">Launch in seconds. AI handles the heavy lifting.</p>
+            
+            <div className="text-center">
+              <div className="flex items-center justify-center gap-2 mb-4">
+                <Sparkles className="w-8 h-8 text-primary" />
+                <h1 className="text-3xl font-bold text-foreground">Create Your AI Store</h1>
+              </div>
+              <p className="text-muted-foreground">Launch in seconds. AI handles the heavy lifting.</p>
+            </div>
           </div>
 
           {/* Progress */}
@@ -552,11 +573,11 @@ const CreateStore = () => {
             <div className="flex items-center justify-between">
               <Button
                 variant="outline"
-                onClick={() => step > 0 ? setStep(step - 1) : navigate("/")}
+                onClick={() => step > 0 ? setStep(step - 1) : navigate(isAuthenticated ? "/dashboard" : "/")}
                 disabled={isLaunching}
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                {step === 0 ? "Back to Home" : "Back"}
+                {step === 0 ? (isAuthenticated ? "Dashboard" : "Back") : "Back"}
               </Button>
 
               {step < STEPS.length - 1 ? (
