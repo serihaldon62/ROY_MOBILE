@@ -80,6 +80,14 @@ const Auth = () => {
   }, [navigate]);
 
   const checkOnboardingStatus = async (userId: string) => {
+    // Check for checkout redirect first
+    const checkoutRedirect = sessionStorage.getItem('checkoutRedirect');
+    if (checkoutRedirect) {
+      sessionStorage.removeItem('checkoutRedirect');
+      navigate(checkoutRedirect);
+      return;
+    }
+
     const { data: store } = await supabase
       .from("stores")
       .select("id")
