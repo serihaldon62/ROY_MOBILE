@@ -22,10 +22,13 @@ import {
   ShoppingCart,
   Plus,
   Check,
+  ArrowRight,
+  LogIn,
 } from "lucide-react";
 import { useCartStore } from "@/stores/cartStore";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Select,
   SelectContent,
@@ -108,8 +111,13 @@ const Marketplace = () => {
   const { formatPrice } = useLanguage();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const cartItems = useCartStore((state) => state.items);
   const addToCart = useCartStore((state) => state.addItem);
   const [addedProducts, setAddedProducts] = useState<Set<string>>(new Set());
+  const [lastAddedStore, setLastAddedStore] = useState<{ slug: string; name: string } | null>(null);
+  const [showCartBanner, setShowCartBanner] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [checkingAuth, setCheckingAuth] = useState(false);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   
@@ -130,6 +138,21 @@ const Marketplace = () => {
   const [cities, setCities] = useState<string[]>([]);
   const [detectingLocation, setDetectingLocation] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // Check auth status on mount
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setUser(session?.user || null);
+    };
+    checkAuth();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   // Debounce search for performance
   useEffect(() => {
@@ -366,6 +389,8 @@ const Marketplace = () => {
       image: product.images?.[0],
     });
     setAddedProducts(prev => new Set(prev).add(product.id));
+    setLastAddedStore({ slug: product.store_slug, name: product.store_name });
+    setShowCartBanner(true);
     toast({
       title: "Added to cart",
       description: `${product.name} added to ${product.store_name}'s cart`,
@@ -378,6 +403,32 @@ const Marketplace = () => {
         return next;
       });
     }, 2000);
+  };
+
+  const handleViewCart = async () => {
+    if (!lastAddedStore) return;
+    
+    setCheckingAuth(true);
+    const { data: { session } } = await supabase.auth.getSession();
+    setCheckingAuth(false);
+    
+    if (!session) {
+      // Store intended destination and redirect to auth
+      sessionStorage.setItem('checkoutRedirect', `/${lastAddedStore.slug}/checkout`);
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to complete your purchase",
+      });
+      navigate('/auth');
+    } else {
+      navigate(`/${lastAddedStore.slug}/checkout`);
+    }
+  };
+
+  const getTotalCartItems = () => {
+    return Object.values(cartItems).reduce((total, items) => 
+      total + items.reduce((sum, item) => sum + item.quantity, 0), 0
+    );
   };
 
   const getRatingColor = (rating: number) => {
@@ -477,8 +528,67 @@ const Marketplace = () => {
 
   return (
     <div className="min-h-screen bg-muted">
+      {/* Sticky Cart Banner */}
+      <AnimatePresence>
+        {showCartBanner && lastAddedStore && getTotalCartItems() > 0 && (
+          <motion.div
+            initial={{ y: -100, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -100, opacity: 0 }}
+            className="fixed top-0 left-0 right-0 z-50 bg-primary text-primary-foreground shadow-lg"
+          >
+            <div className="container mx-auto px-4 py-3 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-primary-foreground/20 rounded-full flex items-center justify-center">
+                  <ShoppingCart className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-medium text-sm">
+                    {getTotalCartItems()} item{getTotalCartItems() > 1 ? 's' : ''} in cart
+                  </p>
+                  <p className="text-xs text-primary-foreground/80">
+                    From {lastAddedStore.name}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowCartBanner(false)}
+                  className="text-primary-foreground hover:bg-primary-foreground/20"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleViewCart}
+                  disabled={checkingAuth}
+                  className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 gap-1.5"
+                >
+                  {checkingAuth ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : user ? (
+                    <>
+                      <ShoppingCart className="w-4 h-4" />
+                      Checkout
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="w-4 h-4" />
+                      Sign in & Checkout
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-card border-b border-border">
+      <header className={`sticky z-40 bg-card border-b border-border transition-all ${showCartBanner && lastAddedStore && getTotalCartItems() > 0 ? 'top-[60px]' : 'top-0'}`}>
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
