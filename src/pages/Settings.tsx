@@ -23,6 +23,7 @@ import {
   HelpCircle,
   Cloud,
   RefreshCw,
+  MapPin,
   TestTube,
   Globe,
   Coins,
@@ -73,6 +74,7 @@ const currencies: { code: Currency; label: string; symbol: string }[] = [
 
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
+import { StoreLocationSettings } from "@/components/settings/StoreLocationSettings";
 
 const Settings = () => {
   const { toast } = useToast();
@@ -1142,6 +1144,25 @@ const Settings = () => {
               )}
             </div>
           </div>
+        </div>
+
+        {/* Store Location for Marketplace */}
+        <div className="bg-card rounded-xl border border-border p-6">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+              <MapPin className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <h2 className="font-display font-semibold text-lg text-foreground">
+                Store Location
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Set your location to appear in "Locate Locally" marketplace
+              </p>
+            </div>
+          </div>
+          
+          <StoreLocationSettings />
         </div>
       </div>
     </div>
