@@ -688,14 +688,30 @@ export function AIRollupWizard({
     }
   };
 
+  const handleGoToDashboard = () => {
+    onOpenChange(false);
+    navigate('/dashboard');
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90dvh] overflow-hidden flex flex-col mx-4 rounded-xl safe-area-inset-x">
         <DialogHeader className="flex-shrink-0">
-          <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-primary" />
-            AI Store Rollup
-          </DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-primary" />
+              AI Store Rollup
+            </DialogTitle>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleGoToDashboard}
+              className="text-muted-foreground hover:text-foreground -mr-2"
+            >
+              <ArrowLeft className="w-4 h-4 mr-1" />
+              Dashboard
+            </Button>
+          </div>
         </DialogHeader>
 
         {/* Progress */}
@@ -722,12 +738,11 @@ export function AIRollupWizard({
         <div className="flex justify-between pt-4 border-t border-border flex-shrink-0 safe-area-inset-bottom gap-3">
           <Button
             variant="outline"
-            onClick={() => setStep((s) => s - 1)}
-            disabled={step === 0}
+            onClick={step === 0 ? handleGoToDashboard : () => setStep((s) => s - 1)}
             className="min-h-[44px] flex-1 sm:flex-none active:scale-[0.98] transition-transform"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
+            {step === 0 ? 'Exit' : 'Back'}
           </Button>
 
           {step < STEPS.length - 1 ? (
