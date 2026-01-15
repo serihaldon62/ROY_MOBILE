@@ -7,7 +7,10 @@ interface GeoGateProps {
 }
 
 export function GeoGate({ children }: GeoGateProps) {
-  const { regionInfo, isLoading } = useLanguage();
+  const { isLoading } = useLanguage();
+  
+  // DEVELOPMENT MODE: Geo-blocking temporarily disabled for testing
+  // TODO: Re-enable for production by uncommenting the regionInfo check below
   
   // Show loading state while detecting location
   if (isLoading) {
@@ -18,10 +21,11 @@ export function GeoGate({ children }: GeoGateProps) {
     );
   }
   
-  // Show blocked page if user is from restricted region
-  if (regionInfo.isBlocked) {
-    return <GeoBlockedPage />;
-  }
+  // DISABLED FOR DEVELOPMENT - Uncomment to re-enable geo-blocking:
+  // const { regionInfo } = useLanguage();
+  // if (regionInfo.isBlocked) {
+  //   return <GeoBlockedPage />;
+  // }
   
   return <>{children}</>;
 }
