@@ -1220,6 +1220,15 @@ export type Database = {
           ai_generated_description: string | null
           ai_setup_completed: boolean | null
           average_rating: number | null
+          business_city: string | null
+          business_country: string | null
+          business_latitude: number | null
+          business_longitude: number | null
+          business_postal_code: string | null
+          business_registration_number: string | null
+          business_registration_type: string | null
+          business_state: string | null
+          business_street_address: string | null
           business_type: string | null
           catalog_method: string | null
           city: string | null
@@ -1251,6 +1260,7 @@ export type Database = {
           payment_methods: string[] | null
           primary_color: string | null
           self_delivery: boolean | null
+          show_on_marketplace: boolean | null
           slug: string
           social_connections_configured: boolean | null
           stripe_connected: boolean | null
@@ -1267,6 +1277,15 @@ export type Database = {
           ai_generated_description?: string | null
           ai_setup_completed?: boolean | null
           average_rating?: number | null
+          business_city?: string | null
+          business_country?: string | null
+          business_latitude?: number | null
+          business_longitude?: number | null
+          business_postal_code?: string | null
+          business_registration_number?: string | null
+          business_registration_type?: string | null
+          business_state?: string | null
+          business_street_address?: string | null
           business_type?: string | null
           catalog_method?: string | null
           city?: string | null
@@ -1298,6 +1317,7 @@ export type Database = {
           payment_methods?: string[] | null
           primary_color?: string | null
           self_delivery?: boolean | null
+          show_on_marketplace?: boolean | null
           slug: string
           social_connections_configured?: boolean | null
           stripe_connected?: boolean | null
@@ -1314,6 +1334,15 @@ export type Database = {
           ai_generated_description?: string | null
           ai_setup_completed?: boolean | null
           average_rating?: number | null
+          business_city?: string | null
+          business_country?: string | null
+          business_latitude?: number | null
+          business_longitude?: number | null
+          business_postal_code?: string | null
+          business_registration_number?: string | null
+          business_registration_type?: string | null
+          business_state?: string | null
+          business_street_address?: string | null
           business_type?: string | null
           catalog_method?: string | null
           city?: string | null
@@ -1345,6 +1374,7 @@ export type Database = {
           payment_methods?: string[] | null
           primary_color?: string | null
           self_delivery?: boolean | null
+          show_on_marketplace?: boolean | null
           slug?: string
           social_connections_configured?: boolean | null
           stripe_connected?: boolean | null
