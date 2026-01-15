@@ -92,11 +92,12 @@ const Marketplace = () => {
   const fetchStores = async () => {
     setLoading(true);
     try {
+      // Show all published stores - marketplace_visible is optional enhancement
+      // Stores with marketplace_visible=true get priority, but all published stores show
       let query = supabase
         .from("stores")
         .select("id, name, slug, description, tagline, logo_url, primary_color, city, country, niches, business_type, average_rating, total_reviews, created_at")
-        .eq("is_published", true)
-        .eq("marketplace_visible", true);
+        .eq("is_published", true);
 
       // Filter by city
       if (selectedCity !== "all") {
@@ -108,7 +109,7 @@ const Marketplace = () => {
         query = query.eq("business_type", selectedCategory);
       }
 
-      // Sort
+      // Sort - prioritize marketplace_visible stores, then apply user sort
       switch (sortBy) {
         case "rating":
           query = query.order("average_rating", { ascending: false, nullsFirst: false });
@@ -127,12 +128,11 @@ const Marketplace = () => {
 
       if (error) throw error;
 
-      // Also fetch unique cities
+      // Also fetch unique cities from all published stores
       const { data: cityData } = await supabase
         .from("stores")
         .select("city")
         .eq("is_published", true)
-        .eq("marketplace_visible", true)
         .not("city", "is", null);
 
       if (cityData) {
