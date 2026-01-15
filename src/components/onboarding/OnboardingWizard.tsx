@@ -16,6 +16,7 @@ import { InvoiceStep } from "./steps/InvoiceStep";
 import { GSTStep } from "./steps/GSTStep";
 import { BrandingStep } from "./steps/BrandingStep";
 import { SocialConnectionsStep } from "./steps/SocialConnectionsStep";
+import { BusinessAddressStep } from "./steps/BusinessAddressStep";
 import { ReviewStep } from "./steps/ReviewStep";
 import { AuthDialog } from "./AuthDialog";
 
@@ -38,7 +39,7 @@ export interface OnboardingData {
   gstNumber: string;
   hsnCodes: boolean;
   logo?: File;
-  logoUrl?: string; // Existing logo URL from database
+  logoUrl?: string;
   primaryColor: string;
   storeName: string;
   tagline: string;
@@ -47,11 +48,23 @@ export interface OnboardingData {
   instagramHandle: string;
   facebookPageId: string;
   webhookUrl: string;
+  // Business address
+  businessStreetAddress: string;
+  businessCity: string;
+  businessState: string;
+  businessPostalCode: string;
+  businessCountry: string;
+  businessLatitude?: number;
+  businessLongitude?: number;
+  businessRegistrationNumber: string;
+  businessRegistrationType: string;
+  showOnMarketplace: boolean;
 }
 
 const STEPS = [
   { id: "business", title: "Business Type", icon: "🏪" },
   { id: "niche", title: "Your Niche", icon: "🎯" },
+  { id: "address", title: "Address", icon: "📍" },
   { id: "catalog", title: "Catalog", icon: "📦" },
   { id: "payment", title: "Payments", icon: "💳" },
   { id: "delivery", title: "Delivery", icon: "🚚" },
@@ -89,6 +102,15 @@ const initialData: OnboardingData = {
   instagramHandle: "",
   facebookPageId: "",
   webhookUrl: "",
+  // Business address
+  businessStreetAddress: "",
+  businessCity: "",
+  businessState: "",
+  businessPostalCode: "",
+  businessCountry: "",
+  businessRegistrationNumber: "",
+  businessRegistrationType: "",
+  showOnMarketplace: true,
 };
 
 // Helper to get cached data (excluding File objects)
@@ -479,20 +501,22 @@ export function OnboardingWizard() {
       case 1:
         return <NicheStep data={data} updateData={updateData} />;
       case 2:
-        return <CatalogStep data={data} updateData={updateData} />;
+        return <BusinessAddressStep data={data} updateData={updateData} />;
       case 3:
-        return <PaymentStep data={data} updateData={updateData} />;
+        return <CatalogStep data={data} updateData={updateData} />;
       case 4:
-        return <DeliveryStep data={data} updateData={updateData} />;
+        return <PaymentStep data={data} updateData={updateData} />;
       case 5:
-        return <InvoiceStep data={data} updateData={updateData} />;
+        return <DeliveryStep data={data} updateData={updateData} />;
       case 6:
-        return <GSTStep data={data} updateData={updateData} />;
+        return <InvoiceStep data={data} updateData={updateData} />;
       case 7:
-        return <BrandingStep data={data} updateData={updateData} />;
+        return <GSTStep data={data} updateData={updateData} />;
       case 8:
-        return <SocialConnectionsStep data={data} updateData={updateData} />;
+        return <BrandingStep data={data} updateData={updateData} />;
       case 9:
+        return <SocialConnectionsStep data={data} updateData={updateData} />;
+      case 10:
         return <ReviewStep data={data} goToStep={goToStep} />;
       default:
         return null;
