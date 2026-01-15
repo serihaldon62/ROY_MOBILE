@@ -1154,13 +1154,77 @@ export type Database = {
           },
         ]
       }
+      store_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          is_verified_purchase: boolean | null
+          order_id: string | null
+          rating: number
+          review_text: string | null
+          reviewer_email: string | null
+          reviewer_name: string
+          store_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_verified_purchase?: boolean | null
+          order_id?: string | null
+          rating: number
+          review_text?: string | null
+          reviewer_email?: string | null
+          reviewer_name: string
+          store_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_verified_purchase?: boolean | null
+          order_id?: string | null
+          rating?: number
+          review_text?: string | null
+          reviewer_email?: string | null
+          reviewer_name?: string
+          store_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_reviews_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_reviews_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stores: {
         Row: {
           ai_generated_description: string | null
           ai_setup_completed: boolean | null
+          average_rating: number | null
           business_type: string | null
           catalog_method: string | null
+          city: string | null
           cod_enabled: boolean | null
+          country: string | null
           created_at: string
           custom_domain: string | null
           delivery_partners: string[] | null
@@ -1177,7 +1241,10 @@ export type Database = {
           invoice_footer: string | null
           invoice_prefix: string | null
           is_published: boolean | null
+          latitude: number | null
           logo_url: string | null
+          longitude: number | null
+          marketplace_visible: boolean | null
           name: string
           niches: string[] | null
           onboarding_completed: boolean | null
@@ -1189,6 +1256,7 @@ export type Database = {
           stripe_connected: boolean | null
           tagline: string | null
           theme_config: Json | null
+          total_reviews: number | null
           updated_at: string
           use_platform_payments: boolean | null
           user_id: string
@@ -1198,9 +1266,12 @@ export type Database = {
         Insert: {
           ai_generated_description?: string | null
           ai_setup_completed?: boolean | null
+          average_rating?: number | null
           business_type?: string | null
           catalog_method?: string | null
+          city?: string | null
           cod_enabled?: boolean | null
+          country?: string | null
           created_at?: string
           custom_domain?: string | null
           delivery_partners?: string[] | null
@@ -1217,7 +1288,10 @@ export type Database = {
           invoice_footer?: string | null
           invoice_prefix?: string | null
           is_published?: boolean | null
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
+          marketplace_visible?: boolean | null
           name: string
           niches?: string[] | null
           onboarding_completed?: boolean | null
@@ -1229,6 +1303,7 @@ export type Database = {
           stripe_connected?: boolean | null
           tagline?: string | null
           theme_config?: Json | null
+          total_reviews?: number | null
           updated_at?: string
           use_platform_payments?: boolean | null
           user_id: string
@@ -1238,9 +1313,12 @@ export type Database = {
         Update: {
           ai_generated_description?: string | null
           ai_setup_completed?: boolean | null
+          average_rating?: number | null
           business_type?: string | null
           catalog_method?: string | null
+          city?: string | null
           cod_enabled?: boolean | null
+          country?: string | null
           created_at?: string
           custom_domain?: string | null
           delivery_partners?: string[] | null
@@ -1257,7 +1335,10 @@ export type Database = {
           invoice_footer?: string | null
           invoice_prefix?: string | null
           is_published?: boolean | null
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
+          marketplace_visible?: boolean | null
           name?: string
           niches?: string[] | null
           onboarding_completed?: boolean | null
@@ -1269,6 +1350,7 @@ export type Database = {
           stripe_connected?: boolean | null
           tagline?: string | null
           theme_config?: Json | null
+          total_reviews?: number | null
           updated_at?: string
           use_platform_payments?: boolean | null
           user_id?: string

@@ -1,0 +1,475 @@
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import {
+  MapPin,
+  Search,
+  Store,
+  Star,
+  ArrowLeft,
+  Filter,
+  Loader2,
+  Navigation,
+  Grid,
+  List,
+  X,
+  ChevronDown,
+} from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+
+interface MarketplaceStore {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  tagline: string | null;
+  logo_url: string | null;
+  primary_color: string | null;
+  city: string | null;
+  country: string | null;
+  niches: string[] | null;
+  business_type: string | null;
+  average_rating: number | null;
+  total_reviews: number | null;
+  created_at: string;
+}
+
+const BUSINESS_TYPES = [
+  { value: "all", label: "All Categories" },
+  { value: "fashion", label: "Fashion & Apparel" },
+  { value: "electronics", label: "Electronics" },
+  { value: "food", label: "Food & Beverages" },
+  { value: "beauty", label: "Beauty & Wellness" },
+  { value: "home", label: "Home & Living" },
+  { value: "art", label: "Art & Crafts" },
+  { value: "services", label: "Services" },
+  { value: "other", label: "Other" },
+];
+
+const SORT_OPTIONS = [
+  { value: "recent", label: "Recently Added" },
+  { value: "rating", label: "Highest Rated" },
+  { value: "reviews", label: "Most Reviewed" },
+  { value: "name", label: "Name A-Z" },
+];
+
+const Marketplace = () => {
+  const { t, formatPrice } = useLanguage();
+  const [stores, setStores] = useState<MarketplaceStore[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCity, setSelectedCity] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<string>("recent");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [cities, setCities] = useState<string[]>([]);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [detectingLocation, setDetectingLocation] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    fetchStores();
+  }, [selectedCity, selectedCategory, sortBy]);
+
+  const fetchStores = async () => {
+    setLoading(true);
+    try {
+      let query = supabase
+        .from("stores")
+        .select("id, name, slug, description, tagline, logo_url, primary_color, city, country, niches, business_type, average_rating, total_reviews, created_at")
+        .eq("is_published", true)
+        .eq("marketplace_visible", true);
+
+      // Filter by city
+      if (selectedCity !== "all") {
+        query = query.eq("city", selectedCity);
+      }
+
+      // Filter by category
+      if (selectedCategory !== "all") {
+        query = query.eq("business_type", selectedCategory);
+      }
+
+      // Sort
+      switch (sortBy) {
+        case "rating":
+          query = query.order("average_rating", { ascending: false, nullsFirst: false });
+          break;
+        case "reviews":
+          query = query.order("total_reviews", { ascending: false, nullsFirst: false });
+          break;
+        case "name":
+          query = query.order("name", { ascending: true });
+          break;
+        default:
+          query = query.order("created_at", { ascending: false });
+      }
+
+      const { data, error } = await query.limit(50);
+
+      if (error) throw error;
+
+      // Also fetch unique cities
+      const { data: cityData } = await supabase
+        .from("stores")
+        .select("city")
+        .eq("is_published", true)
+        .eq("marketplace_visible", true)
+        .not("city", "is", null);
+
+      if (cityData) {
+        const uniqueCities = [...new Set(cityData.map(s => s.city).filter(Boolean))] as string[];
+        setCities(uniqueCities.sort());
+      }
+
+      setStores((data as MarketplaceStore[]) || []);
+    } catch (error) {
+      console.error("Error fetching stores:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const detectUserLocation = () => {
+    if (!navigator.geolocation) {
+      return;
+    }
+
+    setDetectingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+        setDetectingLocation(false);
+        // Could do reverse geocoding here to auto-select city
+      },
+      (error) => {
+        console.error("Location error:", error);
+        setDetectingLocation(false);
+      }
+    );
+  };
+
+  const filteredStores = stores.filter((store) => {
+    if (!searchQuery) return true;
+    const query = searchQuery.toLowerCase();
+    return (
+      store.name.toLowerCase().includes(query) ||
+      store.description?.toLowerCase().includes(query) ||
+      store.tagline?.toLowerCase().includes(query) ||
+      store.niches?.some(n => n.toLowerCase().includes(query)) ||
+      store.city?.toLowerCase().includes(query)
+    );
+  });
+
+  const clearFilters = () => {
+    setSearchQuery("");
+    setSelectedCity("all");
+    setSelectedCategory("all");
+    setSortBy("recent");
+  };
+
+  const hasActiveFilters = searchQuery || selectedCity !== "all" || selectedCategory !== "all" || sortBy !== "recent";
+
+  const FilterContent = () => (
+    <div className="space-y-6">
+      {/* Location */}
+      <div>
+        <label className="text-sm font-medium text-foreground mb-2 block">Location</label>
+        <Select value={selectedCity} onValueChange={setSelectedCity}>
+          <SelectTrigger>
+            <SelectValue placeholder="All locations" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All locations</SelectItem>
+            {cities.map((city) => (
+              <SelectItem key={city} value={city}>
+                {city}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={detectUserLocation}
+          disabled={detectingLocation}
+          className="mt-2 text-primary"
+        >
+          {detectingLocation ? (
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+          ) : (
+            <Navigation className="w-4 h-4 mr-2" />
+          )}
+          Use my location
+        </Button>
+      </div>
+
+      {/* Category */}
+      <div>
+        <label className="text-sm font-medium text-foreground mb-2 block">Category</label>
+        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+          <SelectTrigger>
+            <SelectValue placeholder="All categories" />
+          </SelectTrigger>
+          <SelectContent>
+            {BUSINESS_TYPES.map((type) => (
+              <SelectItem key={type.value} value={type.value}>
+                {type.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Sort */}
+      <div>
+        <label className="text-sm font-medium text-foreground mb-2 block">Sort by</label>
+        <Select value={sortBy} onValueChange={setSortBy}>
+          <SelectTrigger>
+            <SelectValue placeholder="Sort by" />
+          </SelectTrigger>
+          <SelectContent>
+            {SORT_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {hasActiveFilters && (
+        <Button variant="outline" onClick={clearFilters} className="w-full">
+          <X className="w-4 h-4 mr-2" />
+          Clear all filters
+        </Button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-muted">
+      {/* Header */}
+      <header className="sticky top-0 z-40 bg-card border-b border-border">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  <span className="hidden sm:inline">Home</span>
+                </Link>
+              </Button>
+              <div className="h-6 w-px bg-border hidden sm:block" />
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center">
+                  <MapPin className="w-4 h-4 text-primary-foreground" />
+                </div>
+                <span className="font-display font-semibold text-foreground">Locate Locally</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="hidden md:flex items-center gap-1 border rounded-lg p-1">
+                <Button
+                  variant={viewMode === "grid" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setViewMode("grid")}
+                >
+                  <Grid className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant={viewMode === "list" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setViewMode("list")}
+                >
+                  <List className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Search Bar */}
+          <div className="mt-4 flex gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search stores, products, categories..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            
+            {/* Mobile filter button */}
+            <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+              <SheetTrigger asChild>
+                <Button variant="outline" className="md:hidden">
+                  <Filter className="w-4 h-4" />
+                  {hasActiveFilters && <span className="ml-1 w-2 h-2 bg-primary rounded-full" />}
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-80">
+                <SheetHeader>
+                  <SheetTitle>Filters</SheetTitle>
+                </SheetHeader>
+                <div className="mt-6">
+                  <FilterContent />
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+        </div>
+      </header>
+
+      <div className="container mx-auto px-4 py-6">
+        <div className="flex gap-6">
+          {/* Desktop Sidebar Filters */}
+          <aside className="hidden md:block w-64 shrink-0">
+            <div className="sticky top-32 bg-card rounded-xl border border-border p-4">
+              <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                <Filter className="w-4 h-4" />
+                Filters
+              </h3>
+              <FilterContent />
+            </div>
+          </aside>
+
+          {/* Store Grid */}
+          <main className="flex-1">
+            {/* Results count */}
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm text-muted-foreground">
+                {loading ? "Loading..." : `${filteredStores.length} stores found`}
+              </p>
+              {hasActiveFilters && (
+                <Button variant="ghost" size="sm" onClick={clearFilters} className="text-primary">
+                  Clear filters
+                </Button>
+              )}
+            </div>
+
+            {loading ? (
+              <div className="flex items-center justify-center py-20">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            ) : filteredStores.length === 0 ? (
+              <div className="text-center py-20">
+                <Store className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-foreground mb-2">No stores found</h3>
+                <p className="text-muted-foreground mb-4">
+                  Try adjusting your filters or search query
+                </p>
+                <Button onClick={clearFilters}>Clear all filters</Button>
+              </div>
+            ) : (
+              <div className={viewMode === "grid" 
+                ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+                : "space-y-4"
+              }>
+                {filteredStores.map((store) => (
+                  <Link key={store.id} to={`/${store.slug}`}>
+                    <Card className={`hover:shadow-lg transition-all hover:border-primary/50 ${
+                      viewMode === "list" ? "flex flex-row" : ""
+                    }`}>
+                      <CardContent className={`p-4 ${viewMode === "list" ? "flex gap-4 items-center w-full" : ""}`}>
+                        {/* Store Logo */}
+                        <div className={`${viewMode === "list" ? "shrink-0" : "mb-4"}`}>
+                          {store.logo_url ? (
+                            <img
+                              src={store.logo_url}
+                              alt={store.name}
+                              className={`rounded-xl object-cover ${
+                                viewMode === "list" ? "w-16 h-16" : "w-full h-32"
+                              }`}
+                              style={{ backgroundColor: store.primary_color || "#8B5CF6" }}
+                            />
+                          ) : (
+                            <div
+                              className={`rounded-xl flex items-center justify-center ${
+                                viewMode === "list" ? "w-16 h-16" : "w-full h-32"
+                              }`}
+                              style={{ backgroundColor: store.primary_color || "#8B5CF6" }}
+                            >
+                              <Store className={`text-white ${viewMode === "list" ? "w-8 h-8" : "w-12 h-12"}`} />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Store Info */}
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold text-foreground truncate">{store.name}</h3>
+                          
+                          {store.tagline && (
+                            <p className="text-sm text-muted-foreground truncate">{store.tagline}</p>
+                          )}
+
+                          <div className="flex items-center gap-2 mt-2 flex-wrap">
+                            {store.city && (
+                              <Badge variant="secondary" className="text-xs">
+                                <MapPin className="w-3 h-3 mr-1" />
+                                {store.city}
+                              </Badge>
+                            )}
+                            
+                            {store.business_type && (
+                              <Badge variant="outline" className="text-xs">
+                                {BUSINESS_TYPES.find(t => t.value === store.business_type)?.label || store.business_type}
+                              </Badge>
+                            )}
+                          </div>
+
+                          {/* Rating */}
+                          <div className="flex items-center gap-2 mt-2">
+                            {(store.average_rating ?? 0) > 0 ? (
+                              <>
+                                <div className="flex items-center gap-1">
+                                  <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                                  <span className="text-sm font-medium">
+                                    {(store.average_rating ?? 0).toFixed(1)}
+                                  </span>
+                                </div>
+                                <span className="text-xs text-muted-foreground">
+                                  ({store.total_reviews} reviews)
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">No reviews yet</span>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Marketplace;

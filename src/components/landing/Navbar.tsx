@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Rocket } from "lucide-react";
+import { Menu, X, Rocket, MapPin } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { CurrencySelector } from "@/components/CurrencySelector";
@@ -37,6 +37,10 @@ export const Navbar = () => {
             </Link>
             <Link to="/affiliate" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
               Affiliate
+            </Link>
+            <Link to="/marketplace" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5" />
+              Locate Locally
             </Link>
           </div>
 
@@ -80,6 +84,10 @@ export const Navbar = () => {
               </Link>
               <Link to="/affiliate" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">
                 Affiliate
+              </Link>
+              <Link to="/marketplace" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5" />
+                Locate Locally
               </Link>
               <div className="flex flex-col gap-2 pt-4 border-t border-border/50">
                 <Button variant="outline" asChild>
