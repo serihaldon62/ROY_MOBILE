@@ -24,6 +24,7 @@ import {
   Check,
   ArrowRight,
   LogIn,
+  Rocket,
 } from "lucide-react";
 import { useCartStore } from "@/stores/cartStore";
 import { useToast } from "@/hooks/use-toast";
@@ -139,11 +140,35 @@ const Marketplace = () => {
   const [detectingLocation, setDetectingLocation] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Check auth status on mount
+  // Check auth status on mount and show promo toast for guests
   useEffect(() => {
     const checkAuth = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       setUser(session?.user || null);
+      
+      // Show promo toast for non-logged-in visitors (only once per session)
+      if (!session?.user && !sessionStorage.getItem('marketplacePromoShown')) {
+        sessionStorage.setItem('marketplacePromoShown', 'true');
+        setTimeout(() => {
+          toast({
+            title: "🚀 We'd Love to Have Your Business Here!",
+            description: (
+              <div className="flex flex-col gap-2">
+                <p>Open your GrowGlobal store for FREE and reach customers locally.</p>
+                <Button
+                  size="sm"
+                  onClick={() => navigate('/auth?mode=signup')}
+                  className="w-fit gap-1.5"
+                >
+                  <Rocket className="w-4 h-4" />
+                  Start Your Free Store
+                </Button>
+              </div>
+            ),
+            duration: 10000,
+          });
+        }, 2000);
+      }
     };
     checkAuth();
 
