@@ -315,10 +315,11 @@ const Marketplace = () => {
         .from("products")
         .select(`
           id, name, description, price, compare_at_price, images, category, store_id,
-          stores!inner(name, slug, logo_url, primary_color, is_published, average_rating, total_reviews)
+          stores!inner(name, slug, logo_url, primary_color, is_published, show_on_marketplace, average_rating, total_reviews)
         `)
         .eq("is_active", true)
-        .eq("stores.is_published", true);
+        .eq("stores.is_published", true)
+        .eq("stores.show_on_marketplace", true);
 
       if (debouncedSearch) {
         query = query.or(`name.ilike.%${debouncedSearch}%,description.ilike.%${debouncedSearch}%,category.ilike.%${debouncedSearch}%`);
