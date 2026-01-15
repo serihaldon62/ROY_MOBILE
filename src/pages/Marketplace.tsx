@@ -20,7 +20,12 @@ import {
   X,
   Package,
   ShoppingCart,
+  Plus,
+  Check,
 } from "lucide-react";
+import { useCartStore } from "@/stores/cartStore";
+import { useToast } from "@/hooks/use-toast";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -67,6 +72,8 @@ interface MarketplaceProduct {
   store_slug: string;
   store_logo: string | null;
   store_color: string | null;
+  store_rating: number | null;
+  store_reviews: number | null;
 }
 
 const BUSINESS_TYPES = [
@@ -100,6 +107,9 @@ const PRODUCTS_PER_PAGE = 24;
 const Marketplace = () => {
   const { formatPrice } = useLanguage();
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const addToCart = useCartStore((state) => state.addItem);
+  const [addedProducts, setAddedProducts] = useState<Set<string>>(new Set());
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   
@@ -257,7 +267,7 @@ const Marketplace = () => {
         .from("products")
         .select(`
           id, name, description, price, compare_at_price, images, category, store_id,
-          stores!inner(name, slug, logo_url, primary_color, is_published)
+          stores!inner(name, slug, logo_url, primary_color, is_published, average_rating, total_reviews)
         `)
         .eq("is_active", true)
         .eq("stores.is_published", true);
@@ -300,6 +310,8 @@ const Marketplace = () => {
         store_slug: item.stores?.slug || "",
         store_logo: item.stores?.logo_url,
         store_color: item.stores?.primary_color,
+        store_rating: item.stores?.average_rating,
+        store_reviews: item.stores?.total_reviews,
       }));
 
       if (reset) {
@@ -343,6 +355,35 @@ const Marketplace = () => {
 
   const handleProductClick = (product: MarketplaceProduct) => {
     navigate(`/${product.store_slug}/product/${product.id}`);
+  };
+
+  const handleQuickAddToCart = (e: React.MouseEvent, product: MarketplaceProduct) => {
+    e.stopPropagation();
+    addToCart(product.store_slug, {
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.images?.[0],
+    });
+    setAddedProducts(prev => new Set(prev).add(product.id));
+    toast({
+      title: "Added to cart",
+      description: `${product.name} added to ${product.store_name}'s cart`,
+    });
+    // Reset the checkmark after 2 seconds
+    setTimeout(() => {
+      setAddedProducts(prev => {
+        const next = new Set(prev);
+        next.delete(product.id);
+        return next;
+      });
+    }, 2000);
+  };
+
+  const getRatingColor = (rating: number) => {
+    if (rating >= 4) return "bg-green-500";
+    if (rating >= 3) return "bg-yellow-500";
+    return "bg-orange-500";
   };
 
   const FilterContent = () => (
@@ -646,7 +687,7 @@ const Marketplace = () => {
                           onClick={() => handleProductClick(product)}
                         >
                           <CardContent className={`p-3 ${viewMode === "list" ? "flex gap-4 items-center w-full" : ""}`}>
-                            <div className={viewMode === "list" ? "shrink-0" : "mb-3"}>
+                            <div className={`relative ${viewMode === "list" ? "shrink-0" : "mb-3"}`}>
                               {product.images?.[0] ? (
                                 <img
                                   src={product.images[0]}
@@ -659,6 +700,23 @@ const Marketplace = () => {
                                   <Package className="w-8 h-8 text-muted-foreground" />
                                 </div>
                               )}
+                              {/* Quick Add Button on image */}
+                              <Button
+                                size="icon"
+                                variant={addedProducts.has(product.id) ? "default" : "secondary"}
+                                className={`absolute bottom-2 right-2 h-8 w-8 rounded-full shadow-lg transition-all ${
+                                  addedProducts.has(product.id) 
+                                    ? "bg-green-500 hover:bg-green-600" 
+                                    : "opacity-0 group-hover:opacity-100"
+                                }`}
+                                onClick={(e) => handleQuickAddToCart(e, product)}
+                              >
+                                {addedProducts.has(product.id) ? (
+                                  <Check className="w-4 h-4" />
+                                ) : (
+                                  <Plus className="w-4 h-4" />
+                                )}
+                              </Button>
                             </div>
 
                             <div className="flex-1 min-w-0">
@@ -680,6 +738,22 @@ const Marketplace = () => {
                                 <span className="text-xs text-muted-foreground truncate">{product.store_name}</span>
                               </div>
 
+                              {/* Store Rating Meter */}
+                              {(product.store_rating ?? 0) > 0 && (
+                                <div className="mt-1.5 flex items-center gap-2">
+                                  <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                                    <div 
+                                      className={`h-full ${getRatingColor(product.store_rating ?? 0)} transition-all`}
+                                      style={{ width: `${((product.store_rating ?? 0) / 5) * 100}%` }}
+                                    />
+                                  </div>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                                    <span className="text-xs font-medium">{(product.store_rating ?? 0).toFixed(1)}</span>
+                                  </div>
+                                </div>
+                              )}
+
                               {product.category && (
                                 <Badge variant="outline" className="text-xs mt-1.5">{product.category}</Badge>
                               )}
@@ -696,13 +770,19 @@ const Marketplace = () => {
                               <Button 
                                 size="sm" 
                                 className="w-full mt-2 gap-1.5"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleProductClick(product);
-                                }}
+                                onClick={(e) => handleQuickAddToCart(e, product)}
                               >
-                                <ShoppingCart className="w-3.5 h-3.5" />
-                                View Product
+                                {addedProducts.has(product.id) ? (
+                                  <>
+                                    <Check className="w-3.5 h-3.5" />
+                                    Added to Cart
+                                  </>
+                                ) : (
+                                  <>
+                                    <ShoppingCart className="w-3.5 h-3.5" />
+                                    Add to Cart
+                                  </>
+                                )}
                               </Button>
                             </div>
                           </CardContent>
