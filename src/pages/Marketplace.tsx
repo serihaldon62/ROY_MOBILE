@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,16 +95,25 @@ const PRODUCT_SORT_OPTIONS = [
   { value: "name", label: "Name A-Z" },
 ];
 
+const PRODUCTS_PER_PAGE = 24;
+
 const Marketplace = () => {
   const { formatPrice } = useLanguage();
   const navigate = useNavigate();
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  
   const [stores, setStores] = useState<MarketplaceStore[]>([]);
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
+  const [productCategories, setProductCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCity, setSelectedCity] = useState<string>("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedProductCategory, setSelectedProductCategory] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("recent");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [browseMode, setBrowseMode] = useState<"stores" | "products">("stores");
@@ -120,14 +129,62 @@ const Marketplace = () => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Fetch data when filters change
+  // Reset products when filters change
   useEffect(() => {
+    setProducts([]);
+    setHasMore(true);
     if (browseMode === "stores") {
       fetchStores();
     } else {
-      fetchProducts();
+      fetchProducts(true);
     }
-  }, [selectedCity, selectedCategory, sortBy, browseMode, debouncedSearch]);
+  }, [selectedCity, selectedCategory, selectedProductCategory, sortBy, browseMode, debouncedSearch]);
+
+  // Fetch product categories on mount
+  useEffect(() => {
+    fetchProductCategories();
+  }, []);
+
+  // Infinite scroll observer
+  useEffect(() => {
+    if (browseMode !== "products" || loading || loadingMore || !hasMore) return;
+
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore) {
+          fetchProducts(false);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (loadMoreRef.current) {
+      observerRef.current.observe(loadMoreRef.current);
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, [browseMode, loading, loadingMore, hasMore, products.length]);
+
+  const fetchProductCategories = async () => {
+    try {
+      const { data } = await supabase
+        .from("products")
+        .select("category")
+        .eq("is_active", true)
+        .not("category", "is", null);
+
+      if (data) {
+        const uniqueCategories = [...new Set(data.map(p => p.category).filter(Boolean))] as string[];
+        setProductCategories(uniqueCategories.sort());
+      }
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    }
+  };
 
   const fetchStores = async () => {
     setLoading(true);
@@ -137,7 +194,6 @@ const Marketplace = () => {
         .select("id, name, slug, description, tagline, logo_url, primary_color, city, country, niches, business_type, average_rating, total_reviews, created_at")
         .eq("is_published", true);
 
-      // Server-side search for stores
       if (debouncedSearch) {
         query = query.or(`name.ilike.%${debouncedSearch}%,description.ilike.%${debouncedSearch}%,tagline.ilike.%${debouncedSearch}%`);
       }
@@ -187,10 +243,16 @@ const Marketplace = () => {
     }
   };
 
-  const fetchProducts = async () => {
-    setLoading(true);
+  const fetchProducts = async (reset: boolean = false) => {
+    if (reset) {
+      setLoading(true);
+    } else {
+      setLoadingMore(true);
+    }
+
     try {
-      // Fetch products with store info
+      const offset = reset ? 0 : products.length;
+
       let query = supabase
         .from("products")
         .select(`
@@ -200,12 +262,14 @@ const Marketplace = () => {
         .eq("is_active", true)
         .eq("stores.is_published", true);
 
-      // Server-side search for products
       if (debouncedSearch) {
         query = query.or(`name.ilike.%${debouncedSearch}%,description.ilike.%${debouncedSearch}%,category.ilike.%${debouncedSearch}%`);
       }
 
-      // Sort products
+      if (selectedProductCategory !== "all") {
+        query = query.eq("category", selectedProductCategory);
+      }
+
       switch (sortBy) {
         case "price_low":
           query = query.order("price", { ascending: true });
@@ -220,10 +284,9 @@ const Marketplace = () => {
           query = query.order("created_at", { ascending: false });
       }
 
-      const { data, error } = await query.limit(100);
+      const { data, error } = await query.range(offset, offset + PRODUCTS_PER_PAGE - 1);
       if (error) throw error;
 
-      // Transform data to include store info
       const transformedProducts: MarketplaceProduct[] = (data || []).map((item: any) => ({
         id: item.id,
         name: item.name,
@@ -239,11 +302,18 @@ const Marketplace = () => {
         store_color: item.stores?.primary_color,
       }));
 
-      setProducts(transformedProducts);
+      if (reset) {
+        setProducts(transformedProducts);
+      } else {
+        setProducts(prev => [...prev, ...transformedProducts]);
+      }
+
+      setHasMore(transformedProducts.length === PRODUCTS_PER_PAGE);
     } catch (error) {
       console.error("Error fetching products:", error);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   };
 
@@ -252,9 +322,7 @@ const Marketplace = () => {
 
     setDetectingLocation(true);
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setDetectingLocation(false);
-      },
+      () => setDetectingLocation(false),
       (error) => {
         console.error("Location error:", error);
         setDetectingLocation(false);
@@ -267,59 +335,76 @@ const Marketplace = () => {
     setDebouncedSearch("");
     setSelectedCity("all");
     setSelectedCategory("all");
+    setSelectedProductCategory("all");
     setSortBy("recent");
   };
 
-  const hasActiveFilters = searchQuery || selectedCity !== "all" || selectedCategory !== "all" || sortBy !== "recent";
+  const hasActiveFilters = searchQuery || selectedCity !== "all" || selectedCategory !== "all" || selectedProductCategory !== "all" || sortBy !== "recent";
 
   const handleProductClick = (product: MarketplaceProduct) => {
-    // Navigate directly to product checkout
     navigate(`/${product.store_slug}/product/${product.id}`);
   };
 
   const FilterContent = () => (
     <div className="space-y-6">
       {browseMode === "stores" && (
-        <div>
-          <label className="text-sm font-medium text-foreground mb-2 block">Location</label>
-          <Select value={selectedCity} onValueChange={setSelectedCity}>
-            <SelectTrigger>
-              <SelectValue placeholder="All locations" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All locations</SelectItem>
-              {cities.map((city) => (
-                <SelectItem key={city} value={city}>{city}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={detectUserLocation}
-            disabled={detectingLocation}
-            className="mt-2 text-primary"
-          >
-            {detectingLocation ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <Navigation className="w-4 h-4 mr-2" />
-            )}
-            Use my location
-          </Button>
-        </div>
+        <>
+          <div>
+            <label className="text-sm font-medium text-foreground mb-2 block">Location</label>
+            <Select value={selectedCity} onValueChange={setSelectedCity}>
+              <SelectTrigger>
+                <SelectValue placeholder="All locations" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All locations</SelectItem>
+                {cities.map((city) => (
+                  <SelectItem key={city} value={city}>{city}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={detectUserLocation}
+              disabled={detectingLocation}
+              className="mt-2 text-primary"
+            >
+              {detectingLocation ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Navigation className="w-4 h-4 mr-2" />
+              )}
+              Use my location
+            </Button>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-foreground mb-2 block">Store Category</label>
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger>
+                <SelectValue placeholder="All categories" />
+              </SelectTrigger>
+              <SelectContent>
+                {BUSINESS_TYPES.map((type) => (
+                  <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </>
       )}
 
-      {browseMode === "stores" && (
+      {browseMode === "products" && (
         <div>
-          <label className="text-sm font-medium text-foreground mb-2 block">Category</label>
-          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+          <label className="text-sm font-medium text-foreground mb-2 block">Product Category</label>
+          <Select value={selectedProductCategory} onValueChange={setSelectedProductCategory}>
             <SelectTrigger>
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
-              {BUSINESS_TYPES.map((type) => (
-                <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+              <SelectItem value="all">All Categories</SelectItem>
+              {productCategories.map((cat) => (
+                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -372,7 +457,6 @@ const Marketplace = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              {/* Browse Mode Toggle */}
               <Tabs value={browseMode} onValueChange={(v) => setBrowseMode(v as "stores" | "products")}>
                 <TabsList className="h-9">
                   <TabsTrigger value="stores" className="gap-1.5 text-xs px-3">
@@ -495,6 +579,7 @@ const Marketplace = () => {
                                 alt={store.name}
                                 className={`rounded-xl object-cover ${viewMode === "list" ? "w-16 h-16" : "w-full h-32"}`}
                                 style={{ backgroundColor: store.primary_color || "#8B5CF6" }}
+                                loading="lazy"
                               />
                             ) : (
                               <div
@@ -539,90 +624,107 @@ const Marketplace = () => {
                 </div>
               )
             ) : (
-              // Products Grid
-              products.length === 0 ? (
-                <div className="text-center py-20">
-                  <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-foreground mb-2">No products found</h3>
-                  <p className="text-muted-foreground mb-4">Try adjusting your search query</p>
-                  <Button onClick={clearFilters}>Clear all filters</Button>
-                </div>
-              ) : (
-                <div className={viewMode === "grid" 
-                  ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"
-                  : "space-y-4"
-                }>
-                  {products.map((product) => (
-                    <Card 
-                      key={product.id} 
-                      className={`hover:shadow-lg transition-all hover:border-primary/50 cursor-pointer group ${viewMode === "list" ? "flex flex-row" : ""}`}
-                      onClick={() => handleProductClick(product)}
-                    >
-                      <CardContent className={`p-3 ${viewMode === "list" ? "flex gap-4 items-center w-full" : ""}`}>
-                        {/* Product Image */}
-                        <div className={viewMode === "list" ? "shrink-0" : "mb-3"}>
-                          {product.images?.[0] ? (
-                            <img
-                              src={product.images[0]}
-                              alt={product.name}
-                              className={`rounded-lg object-cover ${viewMode === "list" ? "w-20 h-20" : "w-full aspect-square"}`}
-                            />
-                          ) : (
-                            <div className={`rounded-lg bg-muted flex items-center justify-center ${viewMode === "list" ? "w-20 h-20" : "w-full aspect-square"}`}>
-                              <Package className="w-8 h-8 text-muted-foreground" />
+              // Products Grid with Infinite Scroll
+              <>
+                {products.length === 0 && !loading ? (
+                  <div className="text-center py-20">
+                    <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-foreground mb-2">No products found</h3>
+                    <p className="text-muted-foreground mb-4">Try adjusting your search query</p>
+                    <Button onClick={clearFilters}>Clear all filters</Button>
+                  </div>
+                ) : (
+                  <>
+                    <div className={viewMode === "grid" 
+                      ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"
+                      : "space-y-4"
+                    }>
+                      {products.map((product) => (
+                        <Card 
+                          key={product.id} 
+                          className={`hover:shadow-lg transition-all hover:border-primary/50 cursor-pointer group ${viewMode === "list" ? "flex flex-row" : ""}`}
+                          onClick={() => handleProductClick(product)}
+                        >
+                          <CardContent className={`p-3 ${viewMode === "list" ? "flex gap-4 items-center w-full" : ""}`}>
+                            <div className={viewMode === "list" ? "shrink-0" : "mb-3"}>
+                              {product.images?.[0] ? (
+                                <img
+                                  src={product.images[0]}
+                                  alt={product.name}
+                                  className={`rounded-lg object-cover ${viewMode === "list" ? "w-20 h-20" : "w-full aspect-square"}`}
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <div className={`rounded-lg bg-muted flex items-center justify-center ${viewMode === "list" ? "w-20 h-20" : "w-full aspect-square"}`}>
+                                  <Package className="w-8 h-8 text-muted-foreground" />
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
 
-                        {/* Product Info */}
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-medium text-foreground text-sm truncate group-hover:text-primary transition-colors">
-                            {product.name}
-                          </h3>
-                          
-                          {/* Store Badge */}
-                          <div className="flex items-center gap-1.5 mt-1">
-                            {product.store_logo ? (
-                              <img src={product.store_logo} alt="" className="w-4 h-4 rounded-full object-cover" />
-                            ) : (
-                              <div 
-                                className="w-4 h-4 rounded-full flex items-center justify-center"
-                                style={{ backgroundColor: product.store_color || "#8B5CF6" }}
-                              >
-                                <Store className="w-2.5 h-2.5 text-white" />
+                            <div className="flex-1 min-w-0">
+                              <h3 className="font-medium text-foreground text-sm truncate group-hover:text-primary transition-colors">
+                                {product.name}
+                              </h3>
+                              
+                              <div className="flex items-center gap-1.5 mt-1">
+                                {product.store_logo ? (
+                                  <img src={product.store_logo} alt="" className="w-4 h-4 rounded-full object-cover" loading="lazy" />
+                                ) : (
+                                  <div 
+                                    className="w-4 h-4 rounded-full flex items-center justify-center"
+                                    style={{ backgroundColor: product.store_color || "#8B5CF6" }}
+                                  >
+                                    <Store className="w-2.5 h-2.5 text-white" />
+                                  </div>
+                                )}
+                                <span className="text-xs text-muted-foreground truncate">{product.store_name}</span>
                               </div>
-                            )}
-                            <span className="text-xs text-muted-foreground truncate">{product.store_name}</span>
-                          </div>
 
-                          {/* Price */}
-                          <div className="flex items-center gap-2 mt-2">
-                            <span className="font-semibold text-foreground">{formatPrice(product.price)}</span>
-                            {product.compare_at_price && product.compare_at_price > product.price && (
-                              <span className="text-xs text-muted-foreground line-through">
-                                {formatPrice(product.compare_at_price)}
-                              </span>
-                            )}
-                          </div>
+                              {product.category && (
+                                <Badge variant="outline" className="text-xs mt-1.5">{product.category}</Badge>
+                              )}
 
-                          {/* Quick Buy Button */}
-                          <Button 
-                            size="sm" 
-                            className="w-full mt-2 gap-1.5"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleProductClick(product);
-                            }}
-                          >
-                            <ShoppingCart className="w-3.5 h-3.5" />
-                            View Product
-                          </Button>
+                              <div className="flex items-center gap-2 mt-2">
+                                <span className="font-semibold text-foreground">{formatPrice(product.price)}</span>
+                                {product.compare_at_price && product.compare_at_price > product.price && (
+                                  <span className="text-xs text-muted-foreground line-through">
+                                    {formatPrice(product.compare_at_price)}
+                                  </span>
+                                )}
+                              </div>
+
+                              <Button 
+                                size="sm" 
+                                className="w-full mt-2 gap-1.5"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleProductClick(product);
+                                }}
+                              >
+                                <ShoppingCart className="w-3.5 h-3.5" />
+                                View Product
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+
+                    {/* Infinite Scroll Trigger */}
+                    <div ref={loadMoreRef} className="py-8 flex justify-center">
+                      {loadingMore && (
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          <span className="text-sm">Loading more products...</span>
                         </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )
+                      )}
+                      {!hasMore && products.length > 0 && (
+                        <p className="text-sm text-muted-foreground">You've seen all products</p>
+                      )}
+                    </div>
+                  </>
+                )}
+              </>
             )}
           </main>
         </div>
