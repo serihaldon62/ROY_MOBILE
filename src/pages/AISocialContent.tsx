@@ -53,10 +53,10 @@ const PROMPT_SUGGESTIONS = [
 export default function AISocialContent() {
   const { store, loading: storeLoading } = useStoreData();
   
-  // Only fetch products when we have a store ID
-  const productsQuery = useProducts(store?.id || '');
+  // Only fetch products when we have a store ID - use null not empty string
+  const productsQuery = useProducts(store?.id || null);
   const products = productsQuery.data;
-  const productsLoading = store?.id ? productsQuery.isLoading : false;
+  const productsLoading = productsQuery.isLoading;
   
   // Pass storeId to hooks for optimized fetching
   const { 
@@ -296,28 +296,39 @@ export default function AISocialContent() {
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <Label>Select Product</Label>
-                    <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+                    <Select value={selectedProduct} onValueChange={setSelectedProduct} disabled={productsLoading}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Choose a product" />
+                        <SelectValue placeholder={productsLoading ? "Loading products..." : "Choose a product"} />
                       </SelectTrigger>
                       <SelectContent>
-                        {products?.filter(p => p.images && p.images.length > 0).map(product => (
-                          <SelectItem key={product.id} value={product.id}>
-                            <div className="flex items-center gap-2">
-                              {product.images?.[0] && (
-                                <img 
-                                  src={product.images[0]} 
-                                  alt="" 
-                                  className="w-6 h-6 rounded object-cover"
-                                />
-                              )}
-                              {product.name}
-                            </div>
-                          </SelectItem>
-                        ))}
+                        {productsLoading ? (
+                          <div className="p-4 text-center text-muted-foreground">
+                            <Loader2 className="w-4 h-4 animate-spin mx-auto mb-2" />
+                            Loading products...
+                          </div>
+                        ) : products?.filter(p => p.images && p.images.length > 0).length === 0 ? (
+                          <div className="p-4 text-center text-muted-foreground">
+                            No products with images found
+                          </div>
+                        ) : (
+                          products?.filter(p => p.images && p.images.length > 0).map(product => (
+                            <SelectItem key={product.id} value={product.id}>
+                              <div className="flex items-center gap-2">
+                                {product.images?.[0] && (
+                                  <img 
+                                    src={product.images[0]} 
+                                    alt="" 
+                                    className="w-6 h-6 rounded object-cover"
+                                  />
+                                )}
+                                {product.name}
+                              </div>
+                            </SelectItem>
+                          ))
+                        )}
                       </SelectContent>
                     </Select>
-                    {products?.filter(p => p.images && p.images.length > 0).length === 0 && (
+                    {!productsLoading && products?.filter(p => p.images && p.images.length > 0).length === 0 && (
                       <p className="text-sm text-muted-foreground">
                         No products with images found. <Link to="/products" className="text-primary hover:underline">Add products</Link> first.
                       </p>
