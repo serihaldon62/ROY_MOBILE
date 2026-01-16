@@ -79,14 +79,14 @@ const FreeStoreGiveaway = () => {
       // Use simpler Facebook share URL - opens in new tab for better compatibility
       const fbUrl = `https://www.facebook.com/sharer.php?u=${encodeURIComponent(shareUrl)}`;
       window.open(fbUrl, '_blank', 'noopener,noreferrer');
-      toast.success("Facebook opened! Share the post and come back to submit your entry.");
+      toast.success(t('facebookOpened'));
       return;
     }
     
     if (platform === "twitter") {
       const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}`;
       window.open(twitterUrl, '_blank', 'noopener,noreferrer');
-      toast.success("Twitter opened! Post and come back to submit your entry.");
+      toast.success(t('twitterOpened'));
       return;
     }
   };
@@ -126,37 +126,37 @@ const FreeStoreGiveaway = () => {
   const steps = [
     {
       icon: Share2,
-      title: "Share on Social",
-      description: "Post our message on Facebook, Instagram, or Twitter and tag @GrowGlobal"
+      titleKey: 'stepShareTitle',
+      descKey: 'stepShareDesc'
     },
     {
       icon: CheckCircle2,
-      title: "Submit Your Entry",
-      description: "Paste your post link below with your details"
+      titleKey: 'stepSubmitTitle',
+      descKey: 'stepSubmitDesc'
     },
     {
       icon: Gift,
-      title: "Get Your Free Store",
-      description: "We'll set up your AI-powered store within 48 hours!"
+      titleKey: 'stepGetStoreTitle',
+      descKey: 'stepGetStoreDesc'
     }
   ];
 
   const features = [
-    { icon: Sparkles, label: "AI Product Descriptions" },
-    { icon: ShoppingCart, label: "Full Checkout System" },
-    { icon: Globe, label: "Custom Domain" },
-    { icon: BarChart3, label: "Analytics Dashboard" },
-    { icon: MessageSquare, label: "WhatsApp Integration" },
-    { icon: Video, label: "Live Selling" }
+    { icon: Sparkles, labelKey: 'giveawayFeatureAI' },
+    { icon: ShoppingCart, labelKey: 'giveawayFeatureCheckout' },
+    { icon: Globe, labelKey: 'giveawayFeatureDomain' },
+    { icon: BarChart3, labelKey: 'giveawayFeatureAnalytics' },
+    { icon: MessageSquare, labelKey: 'giveawayFeatureWhatsApp' },
+    { icon: Video, labelKey: 'giveawayFeatureLive' }
   ];
 
   const useCases = [
-    { label: "Freelancers", path: "/how-to-use-as-freelancer" },
-    { label: "Store Owners", path: "/how-to-use-as-store-owner" },
-    { label: "Ecommerce", path: "/how-to-use-as-ecommerce" },
-    { label: "Artists", path: "/how-to-use-as-artist" },
-    { label: "Instagram Sellers", path: "/how-to-use-as-instagram-seller" },
-    { label: "Digital Marketers", path: "/how-to-use-as-digital-marketer" }
+    { labelKey: 'useCaseFreelancers', path: '/how-to-use-as-freelancer' },
+    { labelKey: 'useCaseStoreOwners', path: '/how-to-use-as-store-owner' },
+    { labelKey: 'useCaseEcommerce', path: '/how-to-use-as-ecommerce' },
+    { labelKey: 'useCaseArtists', path: '/how-to-use-as-artist' },
+    { labelKey: 'useCaseInstagram', path: '/how-to-use-as-instagram-seller' },
+    { labelKey: 'useCaseMarketers', path: '/how-to-use-as-digital-marketer' }
   ];
 
   if (isSubmitted) {
@@ -170,12 +170,12 @@ const FreeStoreGiveaway = () => {
           <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 className="w-10 h-10 text-green-500" />
           </div>
-          <h1 className="text-3xl font-bold mb-4">Entry Submitted! 🎉</h1>
+          <h1 className="text-3xl font-bold mb-4">{t('entrySubmitted')}</h1>
           <p className="text-muted-foreground mb-6">
-            Thank you for participating! We'll review your entry and contact you within 48 hours if you're selected.
+            {t('thankYouParticipating')}
           </p>
           <Button onClick={() => navigate("/")} size="lg">
-            Explore GrowGlobal
+            {t('exploreGrowGlobal')}
           </Button>
         </motion.div>
       </div>
@@ -242,17 +242,17 @@ const FreeStoreGiveaway = () => {
             className="text-center max-w-3xl mx-auto"
           >
             <Badge className="mb-4 bg-green-500/20 text-green-600 border-green-500/30 text-sm px-4 py-1">
-              🎁 LIMITED TIME GIVEAWAY
+              🎁 {t('limitedTimeGiveaway')}
             </Badge>
             
             <h1 className="text-4xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-primary via-purple-500 to-pink-500 bg-clip-text text-transparent">
-              Get Your FREE
+              {t('getFreeStore')}
               <br />
-              AI-Powered Store
+              {t('aiPoweredStore')}
             </h1>
             
             <p className="text-lg md:text-xl text-muted-foreground mb-6">
-              Share, Tag & Win! We're giving away fully-built ecommerce stores to European businesses.
+              {t('giveawaySubheadline')}
             </p>
 
             {/* Countdown Timer */}
@@ -290,7 +290,7 @@ const FreeStoreGiveaway = () => {
                 />
               </div>
               <div className="text-left">
-                <p className="font-semibold">Scan to Share</p>
+                <p className="font-semibold">{t('scanToShare')}</p>
                 <p className="text-sm text-muted-foreground">growglobal.cloud/free-store</p>
               </div>
             </div>
@@ -302,7 +302,7 @@ const FreeStoreGiveaway = () => {
       <section className="py-12 bg-card/50">
         <div className="container mx-auto px-4">
           <h2 className="text-2xl md:text-3xl font-bold text-center mb-10">
-            3 Simple Steps to Your Free Store
+            {t('threeStepsTitle')}
           </h2>
           
           <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
@@ -319,8 +319,8 @@ const FreeStoreGiveaway = () => {
                       {index + 1}
                     </div>
                     <step.icon className="w-12 h-12 mx-auto mb-4 text-primary" />
-                    <h3 className="font-semibold text-lg mb-2">{step.title}</h3>
-                    <p className="text-sm text-muted-foreground">{step.description}</p>
+                    <h3 className="font-semibold text-lg mb-2">{t(step.titleKey as any)}</h3>
+                    <p className="text-sm text-muted-foreground">{t(step.descKey as any)}</p>
                   </CardContent>
                 </Card>
               </motion.div>
@@ -335,7 +335,7 @@ const FreeStoreGiveaway = () => {
           <div className="grid lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
             {/* Share Message */}
             <div>
-              <h2 className="text-2xl font-bold mb-4">📣 Share This Message</h2>
+              <h2 className="text-2xl font-bold mb-4">📣 {t('shareThisMessage')}</h2>
               
               <Card className="mb-6">
                 <CardContent className="p-4">
@@ -347,10 +347,10 @@ const FreeStoreGiveaway = () => {
                     size="sm"
                     onClick={() => {
                       navigator.clipboard.writeText(SHARE_TEXT);
-                      toast.success("Copied to clipboard!");
+                      toast.success(t('copiedToClipboard'));
                     }}
                   >
-                    Copy Text
+                    {t('copyText')}
                   </Button>
                 </CardContent>
               </Card>
@@ -495,7 +495,7 @@ const FreeStoreGiveaway = () => {
                 className="flex flex-col items-center gap-2 p-4 rounded-xl bg-background border hover:border-primary/50 transition-colors"
               >
                 <feature.icon className="w-8 h-8 text-primary" />
-                <span className="text-xs text-center font-medium">{feature.label}</span>
+                <span className="text-xs text-center font-medium">{t(feature.labelKey as any)}</span>
               </motion.div>
             ))}
           </div>
@@ -619,7 +619,7 @@ const FreeStoreGiveaway = () => {
                 {useCases.map((useCase, index) => (
                   <Link key={index} to={useCase.path}>
                     <Badge variant="outline" className="hover:bg-primary/10 cursor-pointer">
-                      {useCase.label}
+                      {t(useCase.labelKey as any)}
                     </Badge>
                   </Link>
                 ))}
