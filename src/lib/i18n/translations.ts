@@ -332,6 +332,20 @@ export const translations = {
     authStores: 'Stores',
     authProcessed: 'Processed',
     authUptime: 'Uptime',
+    
+    // Free Store Giveaway
+    freeStore: 'Free Store',
+    giveawayTextCopied: 'Text copied! Open Instagram and paste in your post.',
+    giveawayFillRequired: 'Please fill in all required fields',
+    giveawaySubmitSuccess: '🎉 Entry submitted! We\'ll review and contact you soon.',
+    giveawaySubmitError: 'Something went wrong. Please try again.',
+    giveawayFooterDesc: 'The AI-powered platform to launch and grow your online store',
+    giveawayUseCases: 'See how GrowGlobal works for:',
+    footerHome: 'Home',
+    footerMarketplace: 'Marketplace',
+    madeWithLove: 'Made with',
+    fromGGS: 'from GGS Finland Oy',
+    ggsDescription: 'A Finnish startup born with Indo-Finnish ties in Savonlinna',
   },
   fi: {
     // Brand
@@ -664,6 +678,20 @@ export const translations = {
     authStores: 'Kauppoja',
     authProcessed: 'Käsitelty',
     authUptime: 'Käytettävyys',
+    
+    // Free Store Giveaway
+    freeStore: 'Ilmainen kauppa',
+    giveawayTextCopied: 'Teksti kopioitu! Avaa Instagram ja liitä julkaisuusi.',
+    giveawayFillRequired: 'Täytä kaikki pakolliset kentät',
+    giveawaySubmitSuccess: '🎉 Osallistuminen lähetetty! Tarkistamme ja otamme yhteyttä pian.',
+    giveawaySubmitError: 'Jokin meni pieleen. Yritä uudelleen.',
+    giveawayFooterDesc: 'Tekoälyllä toimiva alusta verkkokauppasi käynnistämiseen ja kasvattamiseen',
+    giveawayUseCases: 'Katso miten GrowGlobal toimii:',
+    footerHome: 'Etusivu',
+    footerMarketplace: 'Markkinapaikka',
+    madeWithLove: 'Tehty',
+    fromGGS: 'rakkaudella GGS Finland Oy:ltä',
+    ggsDescription: 'Suomalainen startup, jolla on intialais-suomalaiset juuret Savonlinnassa',
   },
   hi: {
     // Brand
@@ -996,6 +1024,20 @@ export const translations = {
     authStores: 'स्टोर',
     authProcessed: 'प्रोसेस किया गया',
     authUptime: 'अपटाइम',
+    
+    // Free Store Giveaway
+    freeStore: 'फ्री स्टोर',
+    giveawayTextCopied: 'टेक्स्ट कॉपी हो गया! Instagram खोलें और अपनी पोस्ट में पेस्ट करें।',
+    giveawayFillRequired: 'कृपया सभी आवश्यक फ़ील्ड भरें',
+    giveawaySubmitSuccess: '🎉 एंट्री सबमिट! हम जल्द ही संपर्क करेंगे।',
+    giveawaySubmitError: 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।',
+    giveawayFooterDesc: 'आपके ऑनलाइन स्टोर को लॉन्च और विकसित करने के लिए AI-संचालित प्लेटफॉर्म',
+    giveawayUseCases: 'देखें GrowGlobal कैसे काम करता है:',
+    footerHome: 'होम',
+    footerMarketplace: 'मार्केटप्लेस',
+    madeWithLove: '',
+    fromGGS: 'GGS Finland Oy से प्यार से बनाया गया',
+    ggsDescription: 'सावोनलिन्ना में भारत-फ़िनलैंड संबंधों के साथ एक फ़िनिश स्टार्टअप',
   },
   bn: {
     // Brand
@@ -1328,6 +1370,20 @@ export const translations = {
     authStores: 'স্টোর',
     authProcessed: 'প্রসেস করা হয়েছে',
     authUptime: 'আপটাইম',
+    
+    // Free Store Giveaway
+    freeStore: 'ফ্রি স্টোর',
+    giveawayTextCopied: 'টেক্সট কপি হয়েছে! Instagram খুলুন এবং আপনার পোস্টে পেস্ট করুন।',
+    giveawayFillRequired: 'অনুগ্রহ করে সমস্ত প্রয়োজনীয় ফিল্ড পূরণ করুন',
+    giveawaySubmitSuccess: '🎉 এন্ট্রি জমা হয়েছে! আমরা শীঘ্রই যোগাযোগ করব।',
+    giveawaySubmitError: 'কিছু ভুল হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+    giveawayFooterDesc: 'আপনার অনলাইন স্টোর চালু এবং বৃদ্ধি করার জন্য AI-চালিত প্ল্যাটফর্ম',
+    giveawayUseCases: 'দেখুন GrowGlobal কীভাবে কাজ করে:',
+    footerHome: 'হোম',
+    footerMarketplace: 'মার্কেটপ্লেস',
+    madeWithLove: '',
+    fromGGS: 'GGS Finland Oy থেকে ভালোবাসায় তৈরি',
+    ggsDescription: 'সাভোনলিন্নায় ভারত-ফিনিশ বন্ধনের সাথে একটি ফিনিশ স্টার্টআপ',
   },
 };
 

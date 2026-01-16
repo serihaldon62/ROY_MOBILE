@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,13 +21,15 @@ import {
   Zap,
   Gift,
   Users,
-  TrendingUp
+  TrendingUp,
+  Heart
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 const SHARE_TEXT = `Hey, Do You Run A Store In Europe? 🇪🇺
 
@@ -43,6 +45,7 @@ const HASHTAGS = "#GrowGlobal #FreeStore #Ecommerce #SmallBusiness #ShopLocal #A
 
 const FreeStoreGiveaway = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -57,7 +60,7 @@ const FreeStoreGiveaway = () => {
   const shareUrls = {
     facebook: `https://www.facebook.com/sharer/sharer.php?quote=${encodeURIComponent(SHARE_TEXT)}`,
     twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}`,
-    instagram: null // Instagram doesn't support direct sharing URLs
+    instagram: null
   };
 
   const handleShare = (platform: string) => {
@@ -65,7 +68,7 @@ const FreeStoreGiveaway = () => {
     
     if (platform === "instagram") {
       navigator.clipboard.writeText(SHARE_TEXT);
-      toast.success("Text copied! Open Instagram and paste in your post.");
+      toast.success(t('giveawayTextCopied'));
       return;
     }
     
@@ -78,22 +81,30 @@ const FreeStoreGiveaway = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.email || !formData.shareLink) {
-      toast.error("Please fill in all required fields");
+    if (!formData.name || !formData.email || !formData.shareLink || !formData.businessName) {
+      toast.error(t('giveawayFillRequired'));
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      // Store the submission in leads table
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      // For now, just show success - in production, you'd store this
-      toast.success("🎉 Entry submitted! We'll review and contact you soon.");
+      const { error } = await supabase.from('giveaway_entries').insert({
+        full_name: formData.name,
+        email: formData.email,
+        phone: formData.phone || null,
+        business_name: formData.businessName,
+        social_post_link: formData.shareLink,
+        status: 'pending'
+      });
+
+      if (error) throw error;
+
+      toast.success(t('giveawaySubmitSuccess'));
       setIsSubmitted(true);
     } catch (error) {
-      toast.error("Something went wrong. Please try again.");
+      console.error('Submission error:', error);
+      toast.error(t('giveawaySubmitError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -470,12 +481,12 @@ const FreeStoreGiveaway = () => {
             </div>
             
             <p className="text-center text-muted-foreground mb-8">
-              The AI-powered platform to launch and grow your online store
+              {t('giveawayFooterDesc')}
             </p>
 
             <div className="mb-8">
               <p className="text-sm text-center text-muted-foreground mb-4">
-                See how GrowGlobal works for:
+                {t('giveawayUseCases')}
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 {useCases.map((useCase, index) => (
@@ -489,14 +500,24 @@ const FreeStoreGiveaway = () => {
             </div>
 
             <div className="flex flex-wrap justify-center gap-4 text-sm text-muted-foreground">
-              <Link to="/" className="hover:text-primary transition-colors">Home</Link>
-              <Link to="/auth" className="hover:text-primary transition-colors">Sign In</Link>
-              <Link to="/marketplace" className="hover:text-primary transition-colors">Marketplace</Link>
-              <Link to="/pricing" className="hover:text-primary transition-colors">Pricing</Link>
+              <Link to="/" className="hover:text-primary transition-colors">{t('footerHome')}</Link>
+              <Link to="/auth" className="hover:text-primary transition-colors">{t('signIn')}</Link>
+              <Link to="/marketplace" className="hover:text-primary transition-colors">{t('footerMarketplace')}</Link>
+              <Link to="/#pricing" className="hover:text-primary transition-colors">{t('pricing')}</Link>
             </div>
 
-            <p className="text-center text-xs text-muted-foreground mt-8">
-              © {new Date().getFullYear()} GrowGlobal. All rights reserved.
+            {/* Made with love footer */}
+            <div className="mt-10 pt-6 border-t border-border/50 text-center">
+              <p className="text-sm text-muted-foreground flex items-center justify-center gap-1">
+                {t('madeWithLove')} <Heart className="w-4 h-4 text-red-500 fill-red-500" /> {t('fromGGS')}
+              </p>
+              <p className="text-xs text-muted-foreground/70 mt-1">
+                {t('ggsDescription')}
+              </p>
+            </div>
+
+            <p className="text-center text-xs text-muted-foreground mt-6">
+              © {new Date().getFullYear()} GrowGlobal. {t('footerAllRightsReserved')}
             </p>
           </div>
         </div>
@@ -505,4 +526,4 @@ const FreeStoreGiveaway = () => {
   );
 };
 
-export default FreeStoreGiveaway;
+export default memo(FreeStoreGiveaway);

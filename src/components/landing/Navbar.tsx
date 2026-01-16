@@ -42,6 +42,9 @@ export const Navbar = () => {
               <MapPin className="w-3.5 h-3.5" />
               Locate Locally
             </Link>
+            <Link to="/free-store" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium flex items-center gap-1">
+              🎁 {t('freeStore')}
+            </Link>
           </div>
 
           {/* Desktop CTA */}
@@ -88,6 +91,9 @@ export const Navbar = () => {
               <Link to="/marketplace" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5" />
                 Locate Locally
+              </Link>
+              <Link to="/free-store" className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium flex items-center gap-1">
+                🎁 {t('freeStore')}
               </Link>
               <div className="flex flex-col gap-2 pt-4 border-t border-border/50">
                 <Button variant="outline" asChild>

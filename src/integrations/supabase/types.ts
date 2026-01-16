@@ -347,6 +347,45 @@ export type Database = {
           },
         ]
       }
+      giveaway_entries: {
+        Row: {
+          admin_notes: string | null
+          business_name: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          phone: string | null
+          social_post_link: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          business_name: string
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          phone?: string | null
+          social_post_link: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          business_name?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          social_post_link?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       leads: {
         Row: {
           company: string | null

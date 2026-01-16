@@ -75,9 +75,12 @@ const currencies: { code: Currency; label: string; symbol: string }[] = [
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
 import { StoreLocationSettings } from "@/components/settings/StoreLocationSettings";
+import { GiveawayEntriesPanel } from "@/components/admin/GiveawayEntriesPanel";
+import { useSubscription } from "@/hooks/useSubscription";
 
 const Settings = () => {
   const { toast } = useToast();
+  const { isSuperAdmin } = useSubscription();
   const { regionInfo, setCurrency } = useLanguage();
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
@@ -1164,6 +1167,13 @@ const Settings = () => {
           
           <StoreLocationSettings />
         </div>
+
+        {/* Superadmin: Giveaway Entries */}
+        {isSuperAdmin && (
+          <div className="space-y-2">
+            <GiveawayEntriesPanel />
+          </div>
+        )}
       </div>
     </div>
   );
