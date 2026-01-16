@@ -58,7 +58,7 @@ const FreeStoreGiveaway = () => {
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const shareUrls = {
-    facebook: `https://www.facebook.com/sharer/sharer.php?quote=${encodeURIComponent(SHARE_TEXT)}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent('https://growglobal.cloud/free-store')}&hashtag=${encodeURIComponent('#GrowGlobal')}`,
     twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}`,
     instagram: null
   };
