@@ -42,7 +42,7 @@ import { toast } from "sonner";
 
 export default function AISocialContent() {
   const { store, loading: storeLoading } = useStoreData();
-  const productsQuery = useProducts(store?.id || '');
+  const productsQuery = useProducts(store?.id || null);
   const products = productsQuery.data;
   const productsLoading = productsQuery.isLoading;
   const { 
