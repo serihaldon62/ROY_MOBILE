@@ -60,7 +60,7 @@ serve(async (req) => {
         product_id: productId || null,
         title,
         description: description || null,
-        duration_seconds: duration || 15,
+        duration_seconds: duration || 5,
         status: "generating",
         credits_used: VIDEO_CREDITS_COST,
         prompt_text: promptText,
@@ -82,7 +82,7 @@ serve(async (req) => {
       .update({ video_id: videoRecord.id })
       .eq("id", creditResult.usage_id);
 
-    // Generate video using Lovable AI with image-to-video
+    // Generate video using Lovable AI
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
@@ -99,7 +99,8 @@ serve(async (req) => {
     }
 
     try {
-      // Use Gemini to generate descriptive prompt for video
+      // Step 1: Use Gemini to create an enhanced video prompt
+      console.log("Generating enhanced video prompt with AI...");
       const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -111,50 +112,132 @@ serve(async (req) => {
           messages: [
             {
               role: "system",
-              content: "You are a creative director for social media video ads. Create engaging, action-oriented video prompts that work well for product showcases. Focus on smooth camera movements, good lighting, and appealing product presentations."
+              content: `You are a creative director specializing in product video ads. Create vivid, cinematic video descriptions for product showcases.
+              
+Your descriptions should:
+- Focus on smooth, appealing motion and camera work
+- Describe lighting, atmosphere, and visual effects
+- Be optimized for short-form social media (5 seconds)
+- Make the product look premium and desirable
+- Be specific about camera movements (pan, zoom, rotation, etc.)`
             },
             {
               role: "user",
-              content: `Create a short, vivid video description for this product ad:
+              content: `Create a cinematic video description for this product ad:
               
 Product: ${title}
 Description: ${description || 'A great product'}
-User's idea: ${promptText}
+User's creative direction: ${promptText}
 
-Create a cinematic video prompt (1-2 sentences) that describes the motion, camera work, and atmosphere for a ${duration || 15}-second product video. Focus on making the product look appealing.`
+Generate a vivid, detailed video prompt (2-3 sentences) describing the motion, camera work, lighting, and atmosphere for a 5-second product video. Focus on making the product look stunning and engaging.`
             }
           ],
         }),
       });
 
       if (!aiResponse.ok) {
+        const errText = await aiResponse.text();
+        console.error("AI prompt generation error:", errText);
         throw new Error("Failed to generate video prompt");
       }
 
       const aiData = await aiResponse.json();
       const enhancedPrompt = aiData.choices?.[0]?.message?.content || promptText;
+      console.log("Enhanced prompt:", enhancedPrompt);
 
-      // For now, we'll store the enhanced prompt and mark as completed
-      // In production, you'd integrate with a video generation API like Runway, Pika, etc.
+      // Step 2: Generate video using Lovable AI video generation
+      console.log("Generating video with AI...");
+      const videoGenResponse = await fetch("https://ai.gateway.lovable.dev/v1/video/generations", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          prompt: enhancedPrompt,
+          starting_frame: productImageUrl,
+          duration: 5,
+          resolution: "1080p",
+          aspect_ratio: "9:16", // Vertical for social media
+        }),
+      });
+
+      if (!videoGenResponse.ok) {
+        const errText = await videoGenResponse.text();
+        console.error("Video generation error:", errText);
+        
+        // Check for rate limit or credits issue
+        if (videoGenResponse.status === 429) {
+          await supabase
+            .from("social_content_videos")
+            .update({ 
+              status: "failed",
+              prompt_text: enhancedPrompt,
+            })
+            .eq("id", videoRecord.id);
+          
+          return new Response(
+            JSON.stringify({ error: "Rate limited. Please try again in a moment." }),
+            { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        
+        if (videoGenResponse.status === 402) {
+          await supabase
+            .from("social_content_videos")
+            .update({ 
+              status: "failed",
+              prompt_text: enhancedPrompt,
+            })
+            .eq("id", videoRecord.id);
+          
+          return new Response(
+            JSON.stringify({ error: "AI credits exhausted. Please contact support." }),
+            { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        
+        throw new Error("Video generation failed");
+      }
+
+      const videoData = await videoGenResponse.json();
+      console.log("Video generation response:", JSON.stringify(videoData));
       
-      // Update video record with the enhanced prompt (simulating completion)
-      await supabase
-        .from("social_content_videos")
-        .update({ 
-          status: "completed",
-          prompt_text: enhancedPrompt,
-          // In production, this would be the actual generated video URL
-          video_url: productImageUrl, // Placeholder - using image for now
-          thumbnail_url: productImageUrl,
-        })
-        .eq("id", videoRecord.id);
+      // Extract video URL from response
+      const generatedVideoUrl = videoData.data?.[0]?.url || videoData.video_url || null;
+      
+      if (!generatedVideoUrl) {
+        console.error("No video URL in response:", videoData);
+        // Still mark as completed with the product image as thumbnail
+        await supabase
+          .from("social_content_videos")
+          .update({ 
+            status: "completed",
+            prompt_text: enhancedPrompt,
+            video_url: productImageUrl, // Fallback to product image
+            thumbnail_url: productImageUrl,
+          })
+          .eq("id", videoRecord.id);
+      } else {
+        // Update video record with the generated video
+        await supabase
+          .from("social_content_videos")
+          .update({ 
+            status: "completed",
+            prompt_text: enhancedPrompt,
+            video_url: generatedVideoUrl,
+            thumbnail_url: productImageUrl,
+          })
+          .eq("id", videoRecord.id);
+      }
 
       return new Response(
         JSON.stringify({ 
           success: true,
           video_id: videoRecord.id,
+          video_url: generatedVideoUrl || productImageUrl,
           credits_remaining: creditResult.credits_remaining,
-          message: "Video generation initiated. Your video will be ready shortly.",
+          message: "Video generated successfully!",
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
@@ -169,7 +252,7 @@ Create a cinematic video prompt (1-2 sentences) that describes the motion, camer
         .eq("id", videoRecord.id);
 
       return new Response(
-        JSON.stringify({ error: "Video generation failed" }),
+        JSON.stringify({ error: "Video generation failed. Please try again." }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

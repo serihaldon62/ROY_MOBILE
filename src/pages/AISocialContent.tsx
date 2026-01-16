@@ -40,11 +40,25 @@ import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
+// Suggested prompt templates for quick selection
+const PROMPT_SUGGESTIONS = [
+  "Smooth 360° rotation with soft lighting and elegant shadows",
+  "Gentle zoom-in with sparkle effects and warm lighting",
+  "Product floating with particle effects and dramatic lighting",
+  "Cinematic reveal with motion blur and premium feel",
+  "Close-up detail shots with bokeh background",
+  "Lifestyle scene with natural movement and ambient light",
+];
+
 export default function AISocialContent() {
   const { store, loading: storeLoading } = useStoreData();
+  
+  // Only fetch products when we have a store ID
   const productsQuery = useProducts(store?.id || '');
   const products = productsQuery.data;
-  const productsLoading = productsQuery.isLoading;
+  const productsLoading = store?.id ? productsQuery.isLoading : false;
+  
+  // Pass storeId to hooks for optimized fetching
   const { 
     videos, 
     scheduledPosts, 
@@ -56,8 +70,8 @@ export default function AISocialContent() {
     deleteVideo,
     postNow,
     refetch,
-  } = useSocialContent();
-  const { adAccounts, connectMetaAccount } = useSocialAds();
+  } = useSocialContent(store?.id);
+  const { adAccounts, connectMetaAccount } = useSocialAds(store?.id);
 
   const [selectedProduct, setSelectedProduct] = useState<string>("");
   const [videoTitle, setVideoTitle] = useState("");
@@ -179,12 +193,18 @@ export default function AISocialContent() {
     }
   };
 
-  if (storeLoading || productsLoading || contentLoading) {
+  // Only show loading if we're waiting for essential data
+  const isInitialLoading = storeLoading;
+
+  if (isInitialLoading) {
     return (
       <div className="min-h-screen bg-background flex">
         <DashboardSidebar />
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <div className="text-center">
+            <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-2" />
+            <p className="text-muted-foreground text-sm">Loading...</p>
+          </div>
         </div>
       </div>
     );
@@ -343,9 +363,23 @@ export default function AISocialContent() {
                       id="prompt"
                       value={promptText}
                       onChange={(e) => setPromptText(e.target.value)}
-                      placeholder="E.g., 'Show the product with a smooth 360° rotation, elegant lighting, and a subtle zoom-in at the end. Add sparkle effects.'"
-                      className="min-h-[100px]"
+                      placeholder="Describe how you want the video to look... camera movements, lighting, effects, mood"
+                      className="min-h-[80px]"
                     />
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {PROMPT_SUGGESTIONS.slice(0, 3).map((suggestion, idx) => (
+                        <Button
+                          key={idx}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="text-xs h-7"
+                          onClick={() => setPromptText(suggestion)}
+                        >
+                          {suggestion.slice(0, 30)}...
+                        </Button>
+                      ))}
+                    </div>
                   </div>
 
                   <Button 
