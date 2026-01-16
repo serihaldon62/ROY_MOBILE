@@ -24,18 +24,21 @@ import {
 import { Button } from "@/components/ui/button";
 
 // Import banner images
-import bannerAILaunch from "@/assets/auth/banner-ai-launch.png";
 import bannerAnalytics from "@/assets/auth/banner-analytics.png";
 import bannerPayments from "@/assets/auth/banner-payments.png";
-import bannerOrders from "@/assets/auth/banner-orders.png";
-import bannerLiveSelling from "@/assets/auth/banner-live-selling.png";
 import bannerAffiliate from "@/assets/auth/banner-affiliate.png";
 import bannerWhatsapp from "@/assets/auth/banner-whatsapp.png";
 import bannerRewards from "@/assets/auth/banner-rewards.png";
 import bannerGlobal from "@/assets/auth/banner-global.png";
 import bannerFinance from "@/assets/auth/banner-finance.png";
-import featureAIHelper from "@/assets/landing/feature-ai-helper.png";
 import featureWalletRewards from "@/assets/landing/feature-wallet-rewards.png";
+
+// Import real app screenshots for brochure
+import screenshotStoreBuilder from "@/assets/brochure/screenshot-store-builder.png";
+import screenshotAIHelper from "@/assets/brochure/screenshot-ai-helper.png";
+import screenshotOrders from "@/assets/brochure/screenshot-orders.png";
+import screenshotLiveSelling from "@/assets/brochure/screenshot-live-selling.png";
+import screenshotReels from "@/assets/brochure/screenshot-reels.png";
 
 export default function MarketingBrochure() {
   return (
@@ -274,8 +277,8 @@ export default function MarketingBrochure() {
           <div className="grid md:grid-cols-2 gap-8 items-center">
             <div>
               <img 
-                src={bannerAILaunch} 
-                alt="AI Store Builder" 
+                src={screenshotStoreBuilder} 
+                alt="AI Store Builder - Real App Screenshot" 
                 className="rounded-2xl shadow-2xl border border-gray-200"
               />
             </div>
@@ -330,8 +333,8 @@ export default function MarketingBrochure() {
             </div>
             <div className="order-1 md:order-2">
               <img 
-                src={featureAIHelper} 
-                alt="AI Business Helper" 
+                src={screenshotAIHelper} 
+                alt="AI Business Helper - Real App Screenshot" 
                 className="rounded-2xl shadow-2xl border border-gray-200"
               />
             </div>
@@ -442,8 +445,8 @@ export default function MarketingBrochure() {
           <div className="grid md:grid-cols-2 gap-8 items-center">
             <div>
               <img 
-                src={bannerOrders} 
-                alt="Order Management" 
+                src={screenshotOrders} 
+                alt="Smart Order Management - Real App Screenshot" 
                 className="rounded-2xl shadow-2xl border border-gray-200"
               />
             </div>
@@ -474,10 +477,10 @@ export default function MarketingBrochure() {
               Live Commerce
             </div>
             <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Live Selling & Shopping Reels
+              Live Selling
             </h2>
             <p className="text-xl text-gray-600">
-              Engage customers with interactive video commerce
+              Engage customers with interactive live video commerce
             </p>
           </div>
 
@@ -487,7 +490,7 @@ export default function MarketingBrochure() {
                 "Go live directly from your dashboard",
                 "Real-time chat with viewers",
                 "Showcase products during live streams",
-                "Create short shopping reels",
+                "Viewer engagement metrics",
                 "AI moderation for content safety"
               ].map((feature, i) => (
                 <div key={i} className="flex items-start gap-3">
@@ -498,10 +501,52 @@ export default function MarketingBrochure() {
             </div>
             <div className="order-1 md:order-2">
               <img 
-                src={bannerLiveSelling} 
-                alt="Live Selling" 
+                src={screenshotLiveSelling} 
+                alt="Live Selling - Real App Screenshot" 
                 className="rounded-2xl shadow-2xl border border-gray-200"
               />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Shopping Reels Feature */}
+      <section className="page-break min-h-screen p-8 md:p-16 bg-white">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-12">
+            <div className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-700 px-4 py-2 rounded-full text-sm font-medium mb-4">
+              <Video className="w-4 h-4" />
+              Video Commerce
+            </div>
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+              Shopping Reels
+            </h2>
+            <p className="text-xl text-gray-600">
+              TikTok-style short videos to showcase your products
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-8 items-center">
+            <div className="flex justify-center">
+              <img 
+                src={screenshotReels} 
+                alt="Shopping Reels - Real App Screenshot" 
+                className="rounded-2xl shadow-2xl border border-gray-200 max-h-[500px] w-auto"
+              />
+            </div>
+            <div className="space-y-6">
+              {[
+                "Create short engaging product videos",
+                "Vertical video format for mobile users",
+                "Product tagging and direct purchasing",
+                "Swipe-through feed experience",
+                "AI-powered content moderation"
+              ].map((feature, i) => (
+                <div key={i} className="flex items-start gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-500 shrink-0 mt-0.5" />
+                  <span className="text-gray-700 text-lg">{feature}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
