@@ -444,25 +444,44 @@ export default function AISocialContent() {
                             onEnded={() => setPlayingVideoId(null)}
                           />
                         ) : (
-                          // It's an image, show it with a message
+                          // It's an image, show expanded view with download option
                           <div className="relative w-full h-full">
                             <img 
                               src={video.video_url} 
                               alt={video.title}
                               className="w-full h-full object-cover"
                             />
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                              <div className="text-center text-white p-4">
-                                <ImageIcon className="w-8 h-8 mx-auto mb-2" />
-                                <p className="text-sm">Video preview (image-based)</p>
-                                <Button 
-                                  size="sm" 
-                                  variant="secondary"
-                                  className="mt-2"
-                                  onClick={() => setPlayingVideoId(null)}
-                                >
-                                  Close
-                                </Button>
+                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 p-4">
+                              <div className="text-center text-white max-w-[90%]">
+                                <Sparkles className="w-8 h-8 mx-auto mb-2 text-primary" />
+                                <p className="text-sm font-medium mb-1">AI-Enhanced Preview</p>
+                                <p className="text-xs text-white/70 mb-3 line-clamp-2">
+                                  {video.prompt_text}
+                                </p>
+                                <div className="flex gap-2 justify-center">
+                                  <Button 
+                                    size="sm" 
+                                    variant="secondary"
+                                    onClick={() => {
+                                      const link = document.createElement('a');
+                                      link.href = video.video_url || '';
+                                      link.download = `${video.title}.png`;
+                                      link.target = '_blank';
+                                      link.click();
+                                    }}
+                                  >
+                                    <Download className="w-3 h-3 mr-1" />
+                                    Download
+                                  </Button>
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline"
+                                    className="bg-white/10 border-white/30 text-white hover:bg-white/20"
+                                    onClick={() => setPlayingVideoId(null)}
+                                  >
+                                    Close
+                                  </Button>
+                                </div>
                               </div>
                             </div>
                           </div>
