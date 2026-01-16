@@ -882,6 +882,89 @@ export type Database = {
         }
         Relationships: []
       }
+      scheduled_posts: {
+        Row: {
+          ad_account_id: string | null
+          caption: string | null
+          created_at: string
+          error_message: string | null
+          hashtags: string[] | null
+          id: string
+          platform: string
+          platform_post_id: string | null
+          posted_at: string | null
+          scheduled_for: string
+          status: string | null
+          store_id: string | null
+          updated_at: string
+          user_id: string
+          video_id: string | null
+        }
+        Insert: {
+          ad_account_id?: string | null
+          caption?: string | null
+          created_at?: string
+          error_message?: string | null
+          hashtags?: string[] | null
+          id?: string
+          platform: string
+          platform_post_id?: string | null
+          posted_at?: string | null
+          scheduled_for: string
+          status?: string | null
+          store_id?: string | null
+          updated_at?: string
+          user_id: string
+          video_id?: string | null
+        }
+        Update: {
+          ad_account_id?: string | null
+          caption?: string | null
+          created_at?: string
+          error_message?: string | null
+          hashtags?: string[] | null
+          id?: string
+          platform?: string
+          platform_post_id?: string | null
+          posted_at?: string | null
+          scheduled_for?: string
+          status?: string | null
+          store_id?: string | null
+          updated_at?: string
+          user_id?: string
+          video_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_posts_ad_account_id_fkey"
+            columns: ["ad_account_id"]
+            isOneToOne: false
+            referencedRelation: "social_ad_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_posts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_posts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_posts_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "social_content_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       settlements: {
         Row: {
           created_at: string
@@ -1099,6 +1182,79 @@ export type Database = {
           },
           {
             foreignKeyName: "social_ad_campaigns_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_content_videos: {
+        Row: {
+          created_at: string
+          credits_used: number | null
+          description: string | null
+          duration_seconds: number | null
+          id: string
+          product_id: string | null
+          prompt_text: string | null
+          status: string | null
+          store_id: string | null
+          thumbnail_url: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          video_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          credits_used?: number | null
+          description?: string | null
+          duration_seconds?: number | null
+          id?: string
+          product_id?: string | null
+          prompt_text?: string | null
+          status?: string | null
+          store_id?: string | null
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          video_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          credits_used?: number | null
+          description?: string | null
+          duration_seconds?: number | null
+          id?: string
+          product_id?: string | null
+          prompt_text?: string | null
+          status?: string | null
+          store_id?: string | null
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_content_videos_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_content_videos_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_info"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_content_videos_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
@@ -1551,6 +1707,41 @@ export type Database = {
         }
         Relationships: []
       }
+      video_credit_usage: {
+        Row: {
+          action: string | null
+          created_at: string
+          credits_used: number | null
+          id: string
+          user_id: string
+          video_id: string | null
+        }
+        Insert: {
+          action?: string | null
+          created_at?: string
+          credits_used?: number | null
+          id?: string
+          user_id: string
+          video_id?: string | null
+        }
+        Update: {
+          action?: string | null
+          created_at?: string
+          credits_used?: number | null
+          id?: string
+          user_id?: string
+          video_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_credit_usage_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "social_content_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_transactions: {
         Row: {
           amount: number
@@ -1598,6 +1789,7 @@ export type Database = {
           total_earned: number
           updated_at: string
           user_id: string
+          video_credits: number
         }
         Insert: {
           ai_credits?: number
@@ -1607,6 +1799,7 @@ export type Database = {
           total_earned?: number
           updated_at?: string
           user_id: string
+          video_credits?: number
         }
         Update: {
           ai_credits?: number
@@ -1616,6 +1809,7 @@ export type Database = {
           total_earned?: number
           updated_at?: string
           user_id?: string
+          video_credits?: number
         }
         Relationships: []
       }
@@ -1729,6 +1923,10 @@ export type Database = {
         Args: { p_credits: number; p_source?: string; p_user_id: string }
         Returns: Json
       }
+      add_video_credits: {
+        Args: { p_credits: number; p_source?: string; p_user_id: string }
+        Returns: Json
+      }
       award_gll_points: {
         Args: {
           p_action_type: string
@@ -1746,6 +1944,10 @@ export type Database = {
           p_message_preview?: string
           p_user_id: string
         }
+        Returns: Json
+      }
+      use_video_credits: {
+        Args: { p_credits?: number; p_user_id: string; p_video_id?: string }
         Returns: Json
       }
     }
