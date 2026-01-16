@@ -33,6 +33,7 @@ import { motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { Helmet } from "react-helmet-async";
+import { LanguageSelectorSimple } from "@/components/LanguageSelectorSimple";
 
 const SHARE_TEXT = `Hey, Do You Run A Store In Europe? 🇪🇺
 
@@ -232,6 +233,19 @@ const FreeStoreGiveaway = () => {
         <meta name="twitter:description" content="Win a FREE ecommerce store with AI product descriptions, checkout system, analytics & more!" />
         <meta name="twitter:image" content="https://growglobal.cloud/og-free-store.png" />
       </Helmet>
+
+      {/* Language Toggle Header */}
+      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b">
+        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              <Store className="w-5 h-5 text-primary-foreground" />
+            </div>
+            <span className="font-bold text-lg">GrowGlobal</span>
+          </Link>
+          <LanguageSelectorSimple />
+        </div>
+      </header>
 
       {/* Hero Section */}
       <section className="relative overflow-hidden py-12 md:py-20">
