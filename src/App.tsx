@@ -50,6 +50,7 @@ import IndependentArtistGuide from "./pages/workflows/IndependentArtistGuide";
 import SocialAds from "./pages/SocialAds";
 import ResetPassword from "./pages/ResetPassword";
 import Marketplace from "./pages/Marketplace";
+import FreeStoreGiveaway from "./pages/FreeStoreGiveaway";
 import { StorefrontRoute, CheckoutRoute, OrderConfirmationRoute, ProductDetailRoute } from "@/components/StorefrontRoute";
 
 const queryClient = new QueryClient();
@@ -76,6 +77,7 @@ const App = () => (
                 <Route path="/affiliate" element={<AffiliateSignup />} />
                 <Route path="/reels" element={<ShoppingReels />} />
                 <Route path="/marketplace" element={<Marketplace />} />
+                <Route path="/free-store" element={<FreeStoreGiveaway />} />
                 <Route path="/workflow-guide" element={<WorkflowGuide />} />
                 <Route path="/how-to-use-as-freelancer" element={<FreelancerGuide />} />
                 <Route path="/how-to-use-as-store-owner" element={<StoreOwnerGuide />} />

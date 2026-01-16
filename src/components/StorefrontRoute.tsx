@@ -54,6 +54,10 @@ const RESERVED_ROUTES = [
   'well-being',
   'buy-credits',
   'live',
+  'free-store',
+  'social-ads',
+  'marketplace',
+  'reset-password',
 ];
 
 export function StorefrontRoute() {
