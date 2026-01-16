@@ -1,4 +1,4 @@
-import { useState, memo } from "react";
+import { useState, memo, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,7 +22,9 @@ import {
   Gift,
   Users,
   TrendingUp,
-  Heart
+  Heart,
+  Clock,
+  Target
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +32,7 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { Helmet } from "react-helmet-async";
 
 const SHARE_TEXT = `Hey, Do You Run A Store In Europe? 🇪🇺
 
@@ -40,6 +43,10 @@ GrowGlobal is giving away FREE AI-powered stores!
 👉 Visit: growglobal.cloud/free-store
 
 #GrowGlobal #FreeStore #Ecommerce #SmallBusiness #ShopLocal #AIStore #DigitalTransformation #EuropeanBusiness`;
+
+// Calculate end date (1 month from now, but fixed for consistency)
+const GIVEAWAY_END_DATE = new Date();
+GIVEAWAY_END_DATE.setMonth(GIVEAWAY_END_DATE.getMonth() + 1);
 
 const HASHTAGS = "#GrowGlobal #FreeStore #Ecommerce #SmallBusiness #ShopLocal #AIStore #DigitalTransformation #EuropeanBusiness";
 
@@ -169,8 +176,57 @@ const FreeStoreGiveaway = () => {
     );
   }
 
+  // Countdown timer state
+  const [timeLeft, setTimeLeft] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0
+  });
+
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      const difference = GIVEAWAY_END_DATE.getTime() - new Date().getTime();
+      
+      if (difference > 0) {
+        setTimeLeft({
+          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+          minutes: Math.floor((difference / 1000 / 60) % 60),
+          seconds: Math.floor((difference / 1000) % 60)
+        });
+      }
+    };
+
+    calculateTimeLeft();
+    const timer = setInterval(calculateTimeLeft, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/5">
+      {/* Open Graph Meta Tags */}
+      <Helmet>
+        <title>Free AI-Powered Store Giveaway | GrowGlobal</title>
+        <meta name="description" content="Get your FREE AI-powered ecommerce store! Share on social media, tag us, and win a fully-built online store with AI capabilities." />
+        
+        {/* Open Graph / Facebook */}
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://growglobal.cloud/free-store" />
+        <meta property="og:title" content="🎁 FREE AI-Powered Store Giveaway | GrowGlobal" />
+        <meta property="og:description" content="Win a FREE ecommerce store with AI product descriptions, checkout system, analytics & more! Share, tag & win. Limited time offer for European businesses." />
+        <meta property="og:image" content="https://growglobal.cloud/og-free-store.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        
+        {/* Twitter */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content="https://growglobal.cloud/free-store" />
+        <meta name="twitter:title" content="🎁 FREE AI-Powered Store Giveaway | GrowGlobal" />
+        <meta name="twitter:description" content="Win a FREE ecommerce store with AI product descriptions, checkout system, analytics & more!" />
+        <meta name="twitter:image" content="https://growglobal.cloud/og-free-store.png" />
+      </Helmet>
+
       {/* Hero Section */}
       <section className="relative overflow-hidden py-12 md:py-20">
         <div className="container mx-auto px-4">
@@ -189,9 +245,33 @@ const FreeStoreGiveaway = () => {
               AI-Powered Store
             </h1>
             
-            <p className="text-lg md:text-xl text-muted-foreground mb-8">
+            <p className="text-lg md:text-xl text-muted-foreground mb-6">
               Share, Tag & Win! We're giving away fully-built ecommerce stores to European businesses.
             </p>
+
+            {/* Countdown Timer */}
+            <div className="inline-flex items-center gap-2 bg-card border-2 border-primary/20 rounded-2xl p-4 mb-8">
+              <Clock className="w-5 h-5 text-primary" />
+              <span className="text-sm font-medium mr-2">{t('giveawayEndsIn')}:</span>
+              <div className="flex gap-2">
+                <div className="bg-primary/10 rounded-lg px-3 py-2 text-center min-w-[60px]">
+                  <div className="text-2xl font-bold text-primary">{timeLeft.days}</div>
+                  <div className="text-xs text-muted-foreground">{t('days')}</div>
+                </div>
+                <div className="bg-primary/10 rounded-lg px-3 py-2 text-center min-w-[60px]">
+                  <div className="text-2xl font-bold text-primary">{timeLeft.hours}</div>
+                  <div className="text-xs text-muted-foreground">{t('hours')}</div>
+                </div>
+                <div className="bg-primary/10 rounded-lg px-3 py-2 text-center min-w-[60px]">
+                  <div className="text-2xl font-bold text-primary">{timeLeft.minutes}</div>
+                  <div className="text-xs text-muted-foreground">{t('minutes')}</div>
+                </div>
+                <div className="bg-primary/10 rounded-lg px-3 py-2 text-center min-w-[60px]">
+                  <div className="text-2xl font-bold text-primary">{timeLeft.seconds}</div>
+                  <div className="text-xs text-muted-foreground">{t('seconds')}</div>
+                </div>
+              </div>
+            </div>
 
             {/* QR Code Section */}
             <div className="inline-flex items-center gap-4 bg-card border rounded-2xl p-4 mb-8">
@@ -468,6 +548,47 @@ const FreeStoreGiveaway = () => {
               <span>AI-Powered</span>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Investor Journey Section */}
+      <section className="py-12 bg-gradient-to-r from-primary/10 via-purple-500/10 to-pink-500/10">
+        <div className="container mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="max-w-3xl mx-auto text-center"
+          >
+            <div className="inline-flex items-center gap-2 bg-amber-500/20 text-amber-600 border border-amber-500/30 rounded-full px-4 py-1.5 mb-6">
+              <Target className="w-4 h-4" />
+              <span className="text-sm font-medium">{t('investorBadge')}</span>
+            </div>
+            
+            <h2 className="text-2xl md:text-3xl font-bold mb-4">
+              {t('investorHeadline')}
+            </h2>
+            
+            <p className="text-lg text-muted-foreground mb-6">
+              {t('investorDescription')}
+            </p>
+            
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link to="/our-journey">
+                <Button variant="outline" size="lg" className="gap-2">
+                  <Rocket className="w-5 h-5" />
+                  {t('knowMoreAboutUs')}
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
+              <Link to="/auth">
+                <Button size="lg" className="gap-2 bg-gradient-to-r from-primary to-purple-600 hover:opacity-90">
+                  <Sparkles className="w-5 h-5" />
+                  {t('joinTheJourney')}
+                </Button>
+              </Link>
+            </div>
+          </motion.div>
         </div>
       </section>
 
