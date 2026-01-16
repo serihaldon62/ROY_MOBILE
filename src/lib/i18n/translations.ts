@@ -346,6 +346,20 @@ export const translations = {
     madeWithLove: 'Made with',
     fromGGS: 'from GGS Finland Oy',
     ggsDescription: 'A Finnish startup born with Indo-Finnish ties in Savonlinna',
+    
+    // Countdown timer
+    giveawayEndsIn: 'Giveaway ends in',
+    days: 'Days',
+    hours: 'Hours',
+    minutes: 'Minutes',
+    seconds: 'Seconds',
+    
+    // Investor section
+    investorBadge: 'Exciting News',
+    investorHeadline: 'Join Our Journey to the Next Level',
+    investorDescription: 'Soon our startup is going to present our solution to investors. Get lucky to join the journey now and get AI features you have always dreamed of having.',
+    knowMoreAboutUs: 'Know More About Us',
+    joinTheJourney: 'Join the Journey Now',
   },
   fi: {
     // Brand
@@ -692,6 +706,20 @@ export const translations = {
     madeWithLove: 'Tehty',
     fromGGS: 'rakkaudella GGS Finland Oy:ltä',
     ggsDescription: 'Suomalainen startup, jolla on intialais-suomalaiset juuret Savonlinnassa',
+    
+    // Countdown timer
+    giveawayEndsIn: 'Arvonta päättyy',
+    days: 'Päivää',
+    hours: 'Tuntia',
+    minutes: 'Minuuttia',
+    seconds: 'Sekuntia',
+    
+    // Investor section
+    investorBadge: 'Jännittäviä uutisia',
+    investorHeadline: 'Liity matkaamme seuraavalle tasolle',
+    investorDescription: 'Pian startup-yrityksemme esittelee ratkaisumme sijoittajille. Ole onnekas ja liity mukaan matkalle nyt saadaksesi AI-ominaisuudet, joista olet aina haaveillut.',
+    knowMoreAboutUs: 'Lue lisää meistä',
+    joinTheJourney: 'Liity matkalle nyt',
   },
   hi: {
     // Brand
@@ -1038,6 +1066,20 @@ export const translations = {
     madeWithLove: '',
     fromGGS: 'GGS Finland Oy से प्यार से बनाया गया',
     ggsDescription: 'सावोनलिन्ना में भारत-फ़िनलैंड संबंधों के साथ एक फ़िनिश स्टार्टअप',
+    
+    // Countdown timer
+    giveawayEndsIn: 'गिवअवे समाप्त होगा',
+    days: 'दिन',
+    hours: 'घंटे',
+    minutes: 'मिनट',
+    seconds: 'सेकंड',
+    
+    // Investor section
+    investorBadge: 'रोमांचक खबर',
+    investorHeadline: 'हमारी यात्रा में अगले स्तर पर शामिल हों',
+    investorDescription: 'जल्द ही हमारा स्टार्टअप निवेशकों को अपना समाधान प्रस्तुत करेगा। अभी यात्रा में शामिल होने का मौका पाएं और AI सुविधाएं प्राप्त करें जिनका आपने हमेशा सपना देखा है।',
+    knowMoreAboutUs: 'हमारे बारे में और जानें',
+    joinTheJourney: 'अभी यात्रा में शामिल हों',
   },
   bn: {
     // Brand
@@ -1384,6 +1426,20 @@ export const translations = {
     madeWithLove: '',
     fromGGS: 'GGS Finland Oy থেকে ভালোবাসায় তৈরি',
     ggsDescription: 'সাভোনলিন্নায় ভারত-ফিনিশ বন্ধনের সাথে একটি ফিনিশ স্টার্টআপ',
+    
+    // Countdown timer
+    giveawayEndsIn: 'গিভঅওয়ে শেষ হবে',
+    days: 'দিন',
+    hours: 'ঘন্টা',
+    minutes: 'মিনিট',
+    seconds: 'সেকেন্ড',
+    
+    // Investor section
+    investorBadge: 'উত্তেজনাপূর্ণ খবর',
+    investorHeadline: 'পরবর্তী স্তরে আমাদের যাত্রায় যোগ দিন',
+    investorDescription: 'শীঘ্রই আমাদের স্টার্টআপ বিনিয়োগকারীদের কাছে আমাদের সমাধান উপস্থাপন করবে। এখনই যাত্রায় যোগ দেওয়ার সুযোগ পান এবং AI বৈশিষ্ট্যগুলি পান যা আপনি সবসময় স্বপ্ন দেখেছেন।',
+    knowMoreAboutUs: 'আমাদের সম্পর্কে আরও জানুন',
+    joinTheJourney: 'এখনই যাত্রায় যোগ দিন',
   },
 };
 
