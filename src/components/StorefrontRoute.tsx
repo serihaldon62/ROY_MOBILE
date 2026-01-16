@@ -59,6 +59,7 @@ const RESERVED_ROUTES = [
   'marketplace',
   'reset-password',
   'our-journey',
+  'brochure',
 ];
 
 export function StorefrontRoute() {
