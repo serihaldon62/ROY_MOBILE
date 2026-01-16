@@ -64,14 +64,10 @@ const FreeStoreGiveaway = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const shareUrls = {
-    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent('https://growglobal.cloud/free-store')}&hashtag=${encodeURIComponent('#GrowGlobal')}`,
-    twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}`,
-    instagram: null
-  };
-
   const handleShare = (platform: string) => {
     setFormData(prev => ({ ...prev, platform }));
+    
+    const shareUrl = 'https://growglobal.cloud/free-store';
     
     if (platform === "instagram") {
       navigator.clipboard.writeText(SHARE_TEXT);
@@ -79,9 +75,19 @@ const FreeStoreGiveaway = () => {
       return;
     }
     
-    const url = shareUrls[platform as keyof typeof shareUrls];
-    if (url) {
-      window.open(url, "_blank", "width=600,height=400");
+    if (platform === "facebook") {
+      // Use simpler Facebook share URL - opens in new tab for better compatibility
+      const fbUrl = `https://www.facebook.com/sharer.php?u=${encodeURIComponent(shareUrl)}`;
+      window.open(fbUrl, '_blank', 'noopener,noreferrer');
+      toast.success("Facebook opened! Share the post and come back to submit your entry.");
+      return;
+    }
+    
+    if (platform === "twitter") {
+      const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}`;
+      window.open(twitterUrl, '_blank', 'noopener,noreferrer');
+      toast.success("Twitter opened! Post and come back to submit your entry.");
+      return;
     }
   };
 
