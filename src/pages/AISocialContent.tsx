@@ -40,25 +40,11 @@ import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-// Suggested prompt templates for quick selection
-const PROMPT_SUGGESTIONS = [
-  "Smooth 360° rotation with soft lighting and elegant shadows",
-  "Gentle zoom-in with sparkle effects and warm lighting",
-  "Product floating with particle effects and dramatic lighting",
-  "Cinematic reveal with motion blur and premium feel",
-  "Close-up detail shots with bokeh background",
-  "Lifestyle scene with natural movement and ambient light",
-];
-
 export default function AISocialContent() {
   const { store, loading: storeLoading } = useStoreData();
-  
-  // Only fetch products when we have a store ID - use null not empty string
-  const productsQuery = useProducts(store?.id || null);
+  const productsQuery = useProducts(store?.id || '');
   const products = productsQuery.data;
   const productsLoading = productsQuery.isLoading;
-  
-  // Pass storeId to hooks for optimized fetching
   const { 
     videos, 
     scheduledPosts, 
@@ -70,8 +56,8 @@ export default function AISocialContent() {
     deleteVideo,
     postNow,
     refetch,
-  } = useSocialContent(store?.id);
-  const { adAccounts, connectMetaAccount } = useSocialAds(store?.id);
+  } = useSocialContent();
+  const { adAccounts, connectMetaAccount } = useSocialAds();
 
   const [selectedProduct, setSelectedProduct] = useState<string>("");
   const [videoTitle, setVideoTitle] = useState("");
@@ -193,18 +179,12 @@ export default function AISocialContent() {
     }
   };
 
-  // Only show loading if we're waiting for essential data
-  const isInitialLoading = storeLoading;
-
-  if (isInitialLoading) {
+  if (storeLoading || productsLoading || contentLoading) {
     return (
       <div className="min-h-screen bg-background flex">
         <DashboardSidebar />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-center">
-            <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-2" />
-            <p className="text-muted-foreground text-sm">Loading...</p>
-          </div>
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
       </div>
     );
@@ -296,39 +276,28 @@ export default function AISocialContent() {
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <Label>Select Product</Label>
-                    <Select value={selectedProduct} onValueChange={setSelectedProduct} disabled={productsLoading}>
+                    <Select value={selectedProduct} onValueChange={setSelectedProduct}>
                       <SelectTrigger>
-                        <SelectValue placeholder={productsLoading ? "Loading products..." : "Choose a product"} />
+                        <SelectValue placeholder="Choose a product" />
                       </SelectTrigger>
                       <SelectContent>
-                        {productsLoading ? (
-                          <div className="p-4 text-center text-muted-foreground">
-                            <Loader2 className="w-4 h-4 animate-spin mx-auto mb-2" />
-                            Loading products...
-                          </div>
-                        ) : products?.filter(p => p.images && p.images.length > 0).length === 0 ? (
-                          <div className="p-4 text-center text-muted-foreground">
-                            No products with images found
-                          </div>
-                        ) : (
-                          products?.filter(p => p.images && p.images.length > 0).map(product => (
-                            <SelectItem key={product.id} value={product.id}>
-                              <div className="flex items-center gap-2">
-                                {product.images?.[0] && (
-                                  <img 
-                                    src={product.images[0]} 
-                                    alt="" 
-                                    className="w-6 h-6 rounded object-cover"
-                                  />
-                                )}
-                                {product.name}
-                              </div>
-                            </SelectItem>
-                          ))
-                        )}
+                        {products?.filter(p => p.images && p.images.length > 0).map(product => (
+                          <SelectItem key={product.id} value={product.id}>
+                            <div className="flex items-center gap-2">
+                              {product.images?.[0] && (
+                                <img 
+                                  src={product.images[0]} 
+                                  alt="" 
+                                  className="w-6 h-6 rounded object-cover"
+                                />
+                              )}
+                              {product.name}
+                            </div>
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
-                    {!productsLoading && products?.filter(p => p.images && p.images.length > 0).length === 0 && (
+                    {products?.filter(p => p.images && p.images.length > 0).length === 0 && (
                       <p className="text-sm text-muted-foreground">
                         No products with images found. <Link to="/products" className="text-primary hover:underline">Add products</Link> first.
                       </p>
@@ -374,23 +343,9 @@ export default function AISocialContent() {
                       id="prompt"
                       value={promptText}
                       onChange={(e) => setPromptText(e.target.value)}
-                      placeholder="Describe how you want the video to look... camera movements, lighting, effects, mood"
-                      className="min-h-[80px]"
+                      placeholder="E.g., 'Show the product with a smooth 360° rotation, elegant lighting, and a subtle zoom-in at the end. Add sparkle effects.'"
+                      className="min-h-[100px]"
                     />
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {PROMPT_SUGGESTIONS.slice(0, 3).map((suggestion, idx) => (
-                        <Button
-                          key={idx}
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="text-xs h-7"
-                          onClick={() => setPromptText(suggestion)}
-                        >
-                          {suggestion.slice(0, 30)}...
-                        </Button>
-                      ))}
-                    </div>
                   </div>
 
                   <Button 

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useStoreData } from './useStoreData';
 import { toast } from 'sonner';
 
 export interface SocialContentVideo {
@@ -41,12 +42,13 @@ export interface VideoCredits {
   video_credits: number;
 }
 
-export function useSocialContent(storeId?: string) {
+export function useSocialContent() {
   const [videos, setVideos] = useState<SocialContentVideo[]>([]);
   const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
   const [videoCredits, setVideoCredits] = useState<number>(0);
   const [creditUsage, setCreditUsage] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { store } = useStoreData();
 
   const fetchVideoCredits = useCallback(async () => {
     try {
@@ -57,15 +59,12 @@ export function useSocialContent(storeId?: string) {
         .from('wallets')
         .select('video_credits')
         .eq('user_id', user.id)
-        .maybeSingle();
+        .single();
 
-      if (error) throw error;
-      
-      // If no wallet exists, user will get 100 credits when they first use the feature
-      setVideoCredits((data as VideoCredits)?.video_credits || 100);
+      if (error && error.code !== 'PGRST116') throw error;
+      setVideoCredits((data as VideoCredits)?.video_credits || 0);
     } catch (error) {
       console.error('Error fetching video credits:', error);
-      setVideoCredits(100); // Default to 100 for new users
     }
   }, []);
 
@@ -78,8 +77,7 @@ export function useSocialContent(storeId?: string) {
         .from('social_content_videos')
         .select('*')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(50);
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
       setVideos((data || []) as SocialContentVideo[]);
@@ -97,8 +95,7 @@ export function useSocialContent(storeId?: string) {
         .from('scheduled_posts')
         .select('*')
         .eq('user_id', user.id)
-        .order('scheduled_for', { ascending: true })
-        .limit(50);
+        .order('scheduled_for', { ascending: true });
 
       if (error) throw error;
       setScheduledPosts((data || []) as ScheduledPost[]);
@@ -129,15 +126,13 @@ export function useSocialContent(storeId?: string) {
   useEffect(() => {
     const loadData = async () => {
       setIsLoading(true);
-      // Fetch credits first (fastest), then others in parallel
-      await fetchVideoCredits();
       await Promise.all([
+        fetchVideoCredits(),
         fetchVideos(),
         fetchScheduledPosts(),
+        fetchCreditUsage(),
       ]);
       setIsLoading(false);
-      // Fetch usage in background
-      fetchCreditUsage();
     };
     loadData();
   }, [fetchVideoCredits, fetchVideos, fetchScheduledPosts, fetchCreditUsage]);
@@ -163,33 +158,31 @@ export function useSocialContent(storeId?: string) {
         return null;
       }
 
-      const toastId = toast.loading('🎬 Generating your video with AI... This takes about 30-60 seconds.');
+      toast.loading('Generating your video... This may take a minute.');
 
       const { data, error } = await supabase.functions.invoke('generate-social-video', {
         body: {
           ...params,
-          storeId: storeId,
+          storeId: store?.id,
           userId: user.id,
         },
       });
 
-      toast.dismiss(toastId);
-
       if (error) {
+        toast.dismiss();
         if (error.message?.includes('insufficient_credits')) {
           toast.error('Insufficient video credits. Please purchase more.');
-        } else if (error.message?.includes('Rate limited')) {
-          toast.error('Too many requests. Please wait a moment and try again.');
         } else {
-          toast.error('Failed to generate video. Please try again.');
+          toast.error('Failed to generate video');
         }
         throw error;
       }
 
-      toast.success('🎉 Video generated successfully!');
+      toast.dismiss();
+      toast.success('Video generated successfully!');
       
       // Refresh data
-      await Promise.all([fetchVideoCredits(), fetchVideos()]);
+      await Promise.all([fetchVideoCredits(), fetchVideos(), fetchCreditUsage()]);
       
       return data;
     } catch (error) {
@@ -217,7 +210,7 @@ export function useSocialContent(storeId?: string) {
         .from('scheduled_posts')
         .insert({
           user_id: user.id,
-          store_id: storeId || null,
+          store_id: store?.id || null,
           video_id: params.videoId,
           platform: params.platform,
           scheduled_for: params.scheduledFor,
@@ -308,6 +301,7 @@ export function useSocialContent(storeId?: string) {
       fetchVideoCredits(),
       fetchVideos(),
       fetchScheduledPosts(),
+      fetchCreditUsage(),
     ]),
   };
 }

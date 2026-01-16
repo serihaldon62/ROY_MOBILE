@@ -17,7 +17,7 @@ interface Product {
   created_at: string;
 }
 
-export function useProducts(storeId: string | null | undefined) {
+export function useProducts(storeId: string | null) {
   return useQuery({
     queryKey: ['products', storeId],
     queryFn: async () => {
@@ -32,9 +32,8 @@ export function useProducts(storeId: string | null | undefined) {
       if (error) throw error;
       return (data || []) as Product[];
     },
-    enabled: Boolean(storeId),
-    staleTime: 30000,
-    gcTime: 60000,
+    enabled: !!storeId,
+    staleTime: 30000, // 30 seconds
   });
 }
 

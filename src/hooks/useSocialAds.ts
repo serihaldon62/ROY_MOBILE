@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useStoreData } from './useStoreData';
 import { toast } from 'sonner';
 
 export interface SocialAdAccount {
@@ -42,12 +43,13 @@ export interface SocialAdCampaign {
   updated_at: string;
 }
 
-export function useSocialAds(storeId?: string) {
+export function useSocialAds() {
   const [adAccounts, setAdAccounts] = useState<SocialAdAccount[]>([]);
   const [campaigns, setCampaigns] = useState<SocialAdCampaign[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { store } = useStoreData();
 
-  const fetchAdAccounts = useCallback(async () => {
+  const fetchAdAccounts = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -63,9 +65,9 @@ export function useSocialAds(storeId?: string) {
     } catch (error) {
       console.error('Error fetching ad accounts:', error);
     }
-  }, []);
+  };
 
-  const fetchCampaigns = useCallback(async () => {
+  const fetchCampaigns = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -81,7 +83,7 @@ export function useSocialAds(storeId?: string) {
     } catch (error) {
       console.error('Error fetching campaigns:', error);
     }
-  }, []);
+  };
 
   useEffect(() => {
     const loadData = async () => {
@@ -90,7 +92,7 @@ export function useSocialAds(storeId?: string) {
       setIsLoading(false);
     };
     loadData();
-  }, [fetchAdAccounts, fetchCampaigns]);
+  }, []);
 
   const connectMetaAccount = async () => {
     try {
@@ -100,29 +102,14 @@ export function useSocialAds(storeId?: string) {
         return;
       }
 
-      // For now, show a message that Meta connection requires setup
-      toast.info('Meta Business account connection requires additional setup. You can still generate and download videos to post manually.', {
-        duration: 5000,
-      });
-      
-      // Note: Full Meta OAuth requires:
-      // 1. A registered Meta App with proper permissions
-      // 2. VITE_META_APP_ID environment variable
-      // 3. Proper redirect URI configuration
-      
-      // For production, uncomment and configure:
-      /*
+      // Create state for OAuth callback
       const state = btoa(JSON.stringify({
         user_id: user.id,
-        store_id: storeId || null,
+        store_id: store?.id || null,
       }));
 
-      const META_APP_ID = import.meta.env.VITE_META_APP_ID;
-      if (!META_APP_ID) {
-        toast.error('Meta App not configured');
-        return;
-      }
-
+      // Meta OAuth URL - Note: Meta App ID must be configured
+      const META_APP_ID = import.meta.env.VITE_META_APP_ID || 'YOUR_META_APP_ID';
       const redirectUri = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/meta-oauth-callback`;
       
       const scopes = [
@@ -131,8 +118,6 @@ export function useSocialAds(storeId?: string) {
         'business_management',
         'pages_read_engagement',
         'pages_show_list',
-        'instagram_basic',
-        'instagram_content_publish',
       ].join(',');
 
       const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
@@ -143,7 +128,6 @@ export function useSocialAds(storeId?: string) {
         `response_type=code`;
 
       window.location.href = authUrl;
-      */
     } catch (error) {
       console.error('Error connecting Meta account:', error);
       toast.error('Failed to connect Meta account');
@@ -188,7 +172,7 @@ export function useSocialAds(storeId?: string) {
           ad_creative: campaignData.ad_creative || {},
           ai_generated_content: campaignData.ai_generated_content || {},
           user_id: user.id,
-          store_id: storeId || null,
+          store_id: store?.id || null,
         })
         .select()
         .single();
