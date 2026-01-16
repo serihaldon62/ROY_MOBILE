@@ -46,6 +46,8 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
+        // Increase file size limit for precaching (3 MB)
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // Cache strategies
         runtimeCaching: [
           {
