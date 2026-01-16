@@ -32,9 +32,9 @@ export function useProducts(storeId: string | null | undefined) {
       if (error) throw error;
       return (data || []) as Product[];
     },
-    enabled: !!storeId && storeId.length > 0,
-    staleTime: 30000, // 30 seconds
-    gcTime: 60000, // 1 minute (was cacheTime in v4)
+    enabled: Boolean(storeId),
+    staleTime: 30000,
+    gcTime: 60000,
   });
 }
 
