@@ -71,6 +71,9 @@ export default function AISocialContent() {
   const [schedulePlatform, setSchedulePlatform] = useState<"facebook" | "instagram">("instagram");
   const [scheduleCaption, setScheduleCaption] = useState("");
   const [scheduleHashtags, setScheduleHashtags] = useState("");
+  const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
+  const [showVideoDialog, setShowVideoDialog] = useState(false);
+  const [selectedVideoUrl, setSelectedVideoUrl] = useState<string | null>(null);
 
   const selectedProductData = products?.find(p => p.id === selectedProduct);
   const metaAccount = adAccounts.find(a => a.platform === 'meta' && a.is_active);
@@ -429,25 +432,64 @@ export default function AISocialContent() {
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {videos.map(video => (
                   <Card key={video.id} className="overflow-hidden">
-                    <div className="aspect-video bg-muted relative">
-                      {video.thumbnail_url ? (
-                        <img 
-                          src={video.thumbnail_url} 
-                          alt={video.title}
-                          className="w-full h-full object-cover"
-                        />
+                    <div className="aspect-video bg-muted relative group">
+                      {playingVideoId === video.id && video.video_url ? (
+                        // Check if it's a video file or just an image
+                        video.video_url.match(/\.(mp4|webm|mov|ogg)$/i) ? (
+                          <video 
+                            src={video.video_url}
+                            className="w-full h-full object-cover"
+                            autoPlay
+                            controls
+                            onEnded={() => setPlayingVideoId(null)}
+                          />
+                        ) : (
+                          // It's an image, show it with a message
+                          <div className="relative w-full h-full">
+                            <img 
+                              src={video.video_url} 
+                              alt={video.title}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                              <div className="text-center text-white p-4">
+                                <ImageIcon className="w-8 h-8 mx-auto mb-2" />
+                                <p className="text-sm">Video preview (image-based)</p>
+                                <Button 
+                                  size="sm" 
+                                  variant="secondary"
+                                  className="mt-2"
+                                  onClick={() => setPlayingVideoId(null)}
+                                >
+                                  Close
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        )
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <Video className="w-12 h-12 text-muted-foreground" />
-                        </div>
-                      )}
-                      {video.status === "completed" && video.video_url && (
-                        <Button 
-                          size="icon" 
-                          className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-primary/90 hover:bg-primary"
-                        >
-                          <Play className="w-5 h-5" />
-                        </Button>
+                        <>
+                          {video.thumbnail_url ? (
+                            <img 
+                              src={video.thumbnail_url} 
+                              alt={video.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Video className="w-12 h-12 text-muted-foreground" />
+                            </div>
+                          )}
+                          {video.status === "completed" && video.video_url && (
+                            <Button 
+                              size="icon" 
+                              className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-primary/90 hover:bg-primary opacity-80 group-hover:opacity-100 transition-opacity"
+                              onClick={() => setPlayingVideoId(video.id)}
+                            >
+                              <Play className="w-5 h-5" />
+                            </Button>
+                          )}
+                        </>
                       )}
                     </div>
                     <CardContent className="p-4">
