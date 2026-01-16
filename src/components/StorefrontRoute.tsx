@@ -56,6 +56,8 @@ const RESERVED_ROUTES = [
   'live',
   'free-store',
   'social-ads',
+  'social-content',
+  'buy-video-credits',
   'marketplace',
   'reset-password',
   'our-journey',

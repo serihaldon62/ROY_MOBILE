@@ -49,7 +49,7 @@ interface DashboardSidebarProps {
   } | null;
 }
 
-type TranslationKeyType = 'dashboardTitle' | 'storeBuilder' | 'productsNav' | 'storeReels' | 'ordersNav' | 'findLeads' | 'ledgerNav' | 'analyticsNav' | 'whatsappNav' | 'settingsNav' | 'wallet' | 'migrate' | 'aiHelper' | 'wellBeing' | 'socialAds' | 'locateLocally';
+type TranslationKeyType = 'dashboardTitle' | 'storeBuilder' | 'productsNav' | 'storeReels' | 'ordersNav' | 'findLeads' | 'ledgerNav' | 'analyticsNav' | 'whatsappNav' | 'settingsNav' | 'wallet' | 'migrate' | 'aiHelper' | 'wellBeing' | 'socialAds' | 'locateLocally' | 'socialContent';
 
 const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] = [
   { icon: LayoutDashboard, labelKey: "dashboardTitle", href: "/dashboard" },
@@ -58,7 +58,7 @@ const sidebarItems: { icon: any; labelKey: TranslationKeyType; href: string }[] 
   { icon: Rocket, labelKey: "storeBuilder", href: "/builder" },
   { icon: Package, labelKey: "productsNav", href: "/products" },
   { icon: Video, labelKey: "storeReels", href: "/store-reels" },
-  // { icon: Megaphone, labelKey: "socialAds", href: "/social-ads" }, // Hidden temporarily - re-enable when ready
+  { icon: Megaphone, labelKey: "socialContent", href: "/social-content" },
   { icon: ShoppingCart, labelKey: "ordersNav", href: "/orders" },
   { icon: Wallet, labelKey: "wallet", href: "/wallet" },
   { icon: ArrowRightLeft, labelKey: "migrate", href: "/migrate" },

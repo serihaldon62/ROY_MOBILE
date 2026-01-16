@@ -38,6 +38,8 @@ import Wallet from "./pages/Wallet";
 import Migrate from "./pages/Migrate";
 import AIBusinessHelper from "./pages/AIBusinessHelper";
 import BuyCredits from "./pages/BuyCredits";
+import AISocialContent from "./pages/AISocialContent";
+import BuyVideoCredits from "./pages/BuyVideoCredits";
 import MentalWellBeing from "./pages/MentalWellBeing";
 import LiveWatch from "./pages/LiveWatch";
 import WorkflowGuide from "./pages/WorkflowGuide";
@@ -110,6 +112,8 @@ const App = () => (
                 <Route path="/buy-credits" element={<ProtectedRoute><BuyCredits /></ProtectedRoute>} />
                 <Route path="/store-reels" element={<ProtectedRoute><StoreReels /></ProtectedRoute>} />
                 <Route path="/social-ads" element={<ProtectedRoute><SocialAds /></ProtectedRoute>} />
+                <Route path="/social-content" element={<ProtectedRoute><AISocialContent /></ProtectedRoute>} />
+                <Route path="/buy-video-credits" element={<ProtectedRoute><BuyVideoCredits /></ProtectedRoute>} />
                 <Route path="/affiliate/dashboard" element={<ProtectedRoute><AffiliateDashboard /></ProtectedRoute>} />
                 
                 {/* Legacy store routes for backwards compatibility */}
