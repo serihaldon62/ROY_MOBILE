@@ -76,12 +76,13 @@ const Products = () => {
   const [searchParams] = useSearchParams();
   const { t } = useLanguage();
   const { store, loading: storeLoading, onboardingPercentage } = useStoreData();
-  const { canAddProduct, productCount, subscription, isSuperAdmin } = useSubscription();
+  const { canAddProduct, productCount, subscription, isSuperAdmin, storeId: subscriptionStoreId } = useSubscription();
   
+  const storeId = store?.id ?? subscriptionStoreId ?? null;
+
   // Use React Query for products
-  const { data: products = [], isLoading: loading } = useProducts(store?.id || null);
+  const { data: products = [], isLoading: loading, error } = useProducts(storeId);
   const deleteProductMutation = useDeleteProduct();
-  
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
@@ -97,6 +98,16 @@ const Products = () => {
       });
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to load products',
+        description: (error as any)?.message ?? 'Please try again.',
+      });
+    }
+  }, [error, toast]);
 
   const deleteProduct = (productId: string) => {
     deleteProductMutation.mutate(productId);
