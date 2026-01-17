@@ -26,7 +26,7 @@ serve(async (req) => {
       return Response.redirect(`${Deno.env.get('SITE_URL') || 'https://growglobal.cloud'}/social-ads?error=missing_params`);
     }
 
-    // Parse state (contains user_id and store_id)
+    // Parse state (contains user_id, store_id, and optional redirect)
     let stateData;
     try {
       stateData = JSON.parse(atob(state));
@@ -34,7 +34,8 @@ serve(async (req) => {
       return Response.redirect(`${Deno.env.get('SITE_URL') || 'https://growglobal.cloud'}/social-ads?error=invalid_state`);
     }
 
-    const { user_id, store_id } = stateData;
+    const { user_id, store_id, redirect_to } = stateData;
+    const redirectPath = redirect_to === 'migrate' ? '/migrate?meta_connected=true' : '/social-ads?success=true';
 
     // Exchange code for access token
     const META_APP_ID = Deno.env.get('META_APP_ID');
@@ -123,7 +124,7 @@ serve(async (req) => {
       return Response.redirect(`${Deno.env.get('SITE_URL') || 'https://growglobal.cloud'}/social-ads?error=storage_failed`);
     }
 
-    return Response.redirect(`${Deno.env.get('SITE_URL') || 'https://growglobal.cloud'}/social-ads?success=true&account=${encodeURIComponent(primaryAccount.name)}`);
+    return Response.redirect(`${Deno.env.get('SITE_URL') || 'https://growglobal.cloud'}${redirectPath}&account=${encodeURIComponent(primaryAccount.name)}`);
   } catch (error) {
     console.error('OAuth callback error:', error);
     return Response.redirect(`${Deno.env.get('SITE_URL') || 'https://growglobal.cloud'}/social-ads?error=unknown`);
