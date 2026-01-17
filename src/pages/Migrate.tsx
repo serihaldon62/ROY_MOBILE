@@ -87,7 +87,9 @@ const Migrate = () => {
   const [importAs, setImportAs] = useState<ImportAs>('both');
   const [productsCreated, setProductsCreated] = useState(0);
   const [reelsCreated, setReelsCreated] = useState(0);
-  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const [connectedAccounts, setConnectedAccounts] = useState<any[]>([]);
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [isConnecting, setIsConnecting] = useState(false);
 
   const IMPORT_FEE = 99;
   const VISIBLE_PRODUCTS = 5;
@@ -139,131 +141,155 @@ const Migrate = () => {
     }
   };
 
-  const handleSocialFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && files.length > 0) {
-      const validFiles = Array.from(files).filter(file => 
-        file.type.startsWith('image/') || file.type.startsWith('video/')
-      );
-      setUploadedFiles(prev => [...prev, ...validFiles]);
-    }
-  };
+  // Fetch connected Meta accounts on mount and after OAuth redirect
+  useEffect(() => {
+    const fetchConnectedAccounts = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
 
-  const handleRemoveFile = (index: number) => {
-    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
-  };
+      const { data: accounts } = await supabase
+        .from('social_ad_accounts')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('platform', 'meta')
+        .eq('is_active', true);
 
-  const handlePreviewSocialMedia = () => {
-    if (uploadedFiles.length === 0) {
+      if (accounts && accounts.length > 0) {
+        setConnectedAccounts(accounts);
+        setSelectedAccountId(accounts[0].id);
+      }
+    };
+
+    fetchConnectedAccounts();
+
+    // Check for OAuth success redirect
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('meta_connected') === 'true') {
       toast({
-        variant: "destructive",
-        title: t('error'),
-        description: 'Please upload at least one image or video',
+        title: "Account Connected!",
+        description: "Your Meta account has been connected successfully.",
       });
-      return;
+      window.history.replaceState({}, '', '/migrate');
+      fetchConnectedAccounts();
     }
+  }, []);
 
-    // Convert files to preview items
-    const mediaItems: SocialMediaItem[] = uploadedFiles.map((file, index) => ({
-      id: `local-${index}`,
-      media_type: file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE',
-      media_url: URL.createObjectURL(file),
-      caption: file.name.replace(/\.[^/.]+$/, ''),
-      timestamp: new Date().toISOString(),
-    }));
-
-    setSocialMedia(mediaItems);
-    setSocialProfile({
-      name: selectedSource === 'instagram' ? 'Instagram Import' : 'Facebook Import',
-      username: 'manual_upload',
-    });
-    setStep('preview');
-  };
-
-  const handleImportSocialMedia = async () => {
-    if (!store?.id || !selectedSource || uploadedFiles.length === 0) return;
-
+  const handleConnectMeta = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       toast({
         variant: "destructive",
         title: t('error'),
-        description: "Please sign in to continue",
+        description: "Please sign in to connect your account",
       });
       return;
     }
+
+    setIsConnecting(true);
+
+    try {
+      // Use the existing Meta OAuth flow
+      const META_APP_ID = '1088789686293498'; // From secrets
+      const redirectUri = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/meta-oauth-callback`;
+      const state = btoa(JSON.stringify({ 
+        user_id: user.id, 
+        store_id: store?.id,
+        redirect_to: 'migrate'
+      }));
+
+      // Request permissions for reading media
+      const scopes = [
+        'instagram_basic',
+        'instagram_content_publish',
+        'pages_show_list',
+        'pages_read_engagement',
+        'business_management',
+      ].join(',');
+
+      const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
+        `client_id=${META_APP_ID}&` +
+        `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+        `scope=${scopes}&` +
+        `state=${state}&` +
+        `response_type=code`;
+
+      window.location.href = authUrl;
+    } catch (error) {
+      console.error('Meta connect error:', error);
+      setIsConnecting(false);
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: "Failed to connect to Meta",
+      });
+    }
+  };
+
+  const handleFetchSocialMedia = async () => {
+    if (!selectedAccountId || !selectedSource) return;
+
+    setIsLoadingPreview(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('fetch-social-media', {
+        body: {
+          platform: selectedSource,
+          adAccountId: selectedAccountId,
+          limit: 50,
+        },
+      });
+
+      if (error) throw error;
+
+      if (data?.media && data.media.length > 0) {
+        setSocialMedia(data.media);
+        setSocialProfile(data.profile);
+        setStep('preview');
+      } else {
+        toast({
+          variant: "destructive",
+          title: t('error'),
+          description: 'No media found. Make sure your account has public content.',
+        });
+      }
+    } catch (error: any) {
+      console.error('Fetch social media error:', error);
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: error.message || 'Failed to fetch media',
+      });
+    } finally {
+      setIsLoadingPreview(false);
+    }
+  };
+
+  const handleImportSocialMedia = async () => {
+    if (!store?.id || !selectedSource || socialMedia.length === 0) return;
 
     setIsProcessing(true);
     setStep('processing');
 
     try {
-      let productsCount = 0;
-      let reelsCount = 0;
+      const { data, error } = await supabase.functions.invoke('import-social-media', {
+        body: {
+          storeId: store.id,
+          platform: selectedSource,
+          media: socialMedia,
+          importAs,
+        },
+      });
 
-      for (const file of uploadedFiles) {
-        const isVideo = file.type.startsWith('video/');
-        const fileName = `${crypto.randomUUID()}.${file.name.split('.').pop()}`;
-        const bucketName = isVideo ? 'reel-videos' : 'product-images';
-        const filePath = `${store.id}/${fileName}`;
+      if (error) throw error;
 
-        // Upload to Supabase storage
-        const { error: uploadError } = await supabase.storage
-          .from(bucketName)
-          .upload(filePath, file);
-
-        if (uploadError) {
-          console.error('Upload error:', uploadError);
-          continue;
-        }
-
-        const { data: urlData } = supabase.storage
-          .from(bucketName)
-          .getPublicUrl(filePath);
-
-        const publicUrl = urlData.publicUrl;
-        const itemName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
-
-        // Create product or reel based on importAs selection
-        if (isVideo && (importAs === 'reels' || importAs === 'both')) {
-          // Create store reel
-          const { error: reelError } = await supabase
-            .from('store_reels')
-            .insert({
-              store_id: store.id,
-              video_url: publicUrl,
-              title: itemName,
-              description: `Imported from ${selectedSource}`,
-              is_active: true,
-              moderation_status: 'pending',
-            });
-
-          if (!reelError) reelsCount++;
-        } else if (!isVideo && (importAs === 'products' || importAs === 'both')) {
-          // Create draft product
-          const { error: productError } = await supabase
-            .from('products')
-            .insert({
-              store_id: store.id,
-              name: itemName,
-              description: `Imported from ${selectedSource}`,
-              price: 0,
-              images: [publicUrl],
-              is_active: false, // Draft
-              inventory_quantity: 0,
-            });
-
-          if (!productError) productsCount++;
-        }
-      }
-
-      setProductsCreated(productsCount);
-      setReelsCreated(reelsCount);
-      setImportedCount(productsCount + reelsCount);
+      setProductsCreated(data.products_created || 0);
+      setReelsCreated(data.reels_created || 0);
+      setImportedCount((data.products_created || 0) + (data.reels_created || 0));
       setStep('complete');
 
       toast({
         title: t('migrateSocialImportSuccess'),
-        description: `${productsCount} products, ${reelsCount} reels created`,
+        description: `${data.products_created} products, ${data.reels_created} reels created`,
       });
     } catch (error: any) {
       console.error('Import error:', error);
@@ -275,12 +301,6 @@ const Migrate = () => {
       setStep('preview');
     } finally {
       setIsProcessing(false);
-      // Clean up object URLs
-      socialMedia.forEach(item => {
-        if (item.media_url.startsWith('blob:')) {
-          URL.revokeObjectURL(item.media_url);
-        }
-      });
     }
   };
 
@@ -582,11 +602,11 @@ const Migrate = () => {
         );
 
       case 'details':
-        // Social media migration flow - file upload based
+        // Social media migration flow - OAuth based
         if (selectedSource === 'instagram' || selectedSource === 'facebook') {
           return (
             <div className="max-w-lg mx-auto space-y-6">
-              <Button variant="ghost" onClick={() => { setStep('select'); setUploadedFiles([]); }} className="mb-4">
+              <Button variant="ghost" onClick={() => setStep('select')} className="mb-4">
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 {t('back')}
               </Button>
@@ -607,98 +627,114 @@ const Migrate = () => {
                   {selectedSource === 'instagram' ? 'Import from Instagram' : 'Import from Facebook'}
                 </h2>
                 <p className="text-muted-foreground">
-                  Upload your images and videos to import into your store
+                  Connect your account to import your media library
                 </p>
               </div>
 
-              <div className="space-y-4">
-                <Label>Upload Media</Label>
-                <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
-                  <input
-                    id="social-files"
-                    type="file"
-                    accept="image/*,video/*"
-                    multiple
-                    onChange={handleSocialFileChange}
-                    className="hidden"
-                  />
-                  <label htmlFor="social-files" className="cursor-pointer">
-                    <Upload className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground">Click to upload images & videos</p>
-                    <p className="text-xs text-muted-foreground mt-1">JPG, PNG, GIF, MP4, MOV</p>
-                  </label>
-                </div>
-
-                {uploadedFiles.length > 0 && (
-                  <div className="grid grid-cols-4 gap-2">
-                    {uploadedFiles.map((file, index) => (
-                      <div key={index} className="relative aspect-square rounded-lg overflow-hidden border">
-                        {file.type.startsWith('video/') ? (
-                          <div className="w-full h-full bg-muted flex items-center justify-center">
-                            <Video className="w-6 h-6 text-muted-foreground" />
-                          </div>
-                        ) : (
-                          <img 
-                            src={URL.createObjectURL(file)} 
-                            alt={file.name}
-                            className="w-full h-full object-cover"
-                          />
-                        )}
-                        <button
-                          onClick={() => handleRemoveFile(index)}
-                          className="absolute top-1 right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full text-xs flex items-center justify-center hover:bg-destructive/80"
-                        >
-                          ×
-                        </button>
+              {/* Connection Status */}
+              {connectedAccounts.length === 0 ? (
+                <Card className="border-dashed">
+                  <CardContent className="p-6 text-center">
+                    <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                      <ExternalLink className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                    <h3 className="font-semibold text-foreground mb-2">Connect Your Account</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Securely connect your {selectedSource === 'instagram' ? 'Instagram Business' : 'Facebook Page'} to import your media
+                    </p>
+                    <Button 
+                      onClick={handleConnectMeta}
+                      disabled={isConnecting}
+                      className={selectedSource === 'instagram' 
+                        ? 'bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600' 
+                        : 'bg-blue-600 hover:bg-blue-700'
+                      }
+                    >
+                      {isConnecting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Connecting...
+                        </>
+                      ) : (
+                        <>
+                          {selectedSource === 'instagram' ? <Instagram className="w-4 h-4 mr-2" /> : <Facebook className="w-4 h-4 mr-2" />}
+                          Connect {selectedSource === 'instagram' ? 'Instagram' : 'Facebook'}
+                        </>
+                      )}
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="border-green-500/50 bg-green-500/5">
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center">
+                        <CheckCircle2 className="w-5 h-5 text-green-600" />
                       </div>
-                    ))}
-                  </div>
-                )}
-                
-                <p className="text-sm text-muted-foreground">
-                  {uploadedFiles.length} file{uploadedFiles.length !== 1 ? 's' : ''} selected
-                </p>
-              </div>
+                      <div className="flex-1">
+                        <p className="font-medium text-foreground">Account Connected</p>
+                        <p className="text-sm text-muted-foreground">{connectedAccounts[0]?.account_name || 'Meta Account'}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
-              <div className="space-y-3">
-                <Label>{t('migrateSocialImportAs')}</Label>
-                <RadioGroup value={importAs} onValueChange={(v) => setImportAs(v as ImportAs)}>
-                  <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
-                    <RadioGroupItem value="products" id="products" />
-                    <Label htmlFor="products" className="flex items-center gap-2 cursor-pointer flex-1">
-                      <Image className="w-4 h-4 text-muted-foreground" />
-                      {t('migrateSocialAsProducts')}
-                    </Label>
+              {connectedAccounts.length > 0 && (
+                <>
+                  <div className="space-y-3">
+                    <Label>{t('migrateSocialImportAs')}</Label>
+                    <RadioGroup value={importAs} onValueChange={(v) => setImportAs(v as ImportAs)}>
+                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
+                        <RadioGroupItem value="products" id="products" />
+                        <Label htmlFor="products" className="flex items-center gap-2 cursor-pointer flex-1">
+                          <Image className="w-4 h-4 text-muted-foreground" />
+                          {t('migrateSocialAsProducts')}
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
+                        <RadioGroupItem value="reels" id="reels" />
+                        <Label htmlFor="reels" className="flex items-center gap-2 cursor-pointer flex-1">
+                          <Video className="w-4 h-4 text-muted-foreground" />
+                          {t('migrateSocialAsReels')}
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
+                        <RadioGroupItem value="both" id="both" />
+                        <Label htmlFor="both" className="flex items-center gap-2 cursor-pointer flex-1">
+                          <Layers className="w-4 h-4 text-muted-foreground" />
+                          {t('migrateSocialAsBoth')}
+                        </Label>
+                      </div>
+                    </RadioGroup>
                   </div>
-                  <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
-                    <RadioGroupItem value="reels" id="reels" />
-                    <Label htmlFor="reels" className="flex items-center gap-2 cursor-pointer flex-1">
-                      <Video className="w-4 h-4 text-muted-foreground" />
-                      {t('migrateSocialAsReels')}
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
-                    <RadioGroupItem value="both" id="both" />
-                    <Label htmlFor="both" className="flex items-center gap-2 cursor-pointer flex-1">
-                      <Layers className="w-4 h-4 text-muted-foreground" />
-                      {t('migrateSocialAsBoth')}
-                    </Label>
-                  </div>
-                </RadioGroup>
-              </div>
 
-              <Button 
-                className="w-full" 
-                variant="hero" 
-                onClick={handlePreviewSocialMedia}
-                disabled={uploadedFiles.length === 0}
-              >
-                {t('previewProducts')}
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
+                  <Button 
+                    className="w-full" 
+                    variant="hero" 
+                    onClick={handleFetchSocialMedia}
+                    disabled={isLoadingPreview}
+                  >
+                    {isLoadingPreview ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        {t('migrateSocialFetching')}
+                      </>
+                    ) : (
+                      <>
+                        Fetch Media
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </>
+                    )}
+                  </Button>
+                </>
+              )}
 
               <p className="text-xs text-center text-muted-foreground">
-                Download your content from Instagram/Facebook and upload it here
+                {selectedSource === 'instagram' 
+                  ? 'Requires an Instagram Business or Creator account connected to a Facebook Page'
+                  : 'Requires admin access to your Facebook Page'
+                }
               </p>
             </div>
           );
