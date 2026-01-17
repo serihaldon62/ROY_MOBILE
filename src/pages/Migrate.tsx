@@ -203,7 +203,7 @@ const Migrate = () => {
       for (const file of uploadedFiles) {
         const isVideo = file.type.startsWith('video/');
         const fileName = `${crypto.randomUUID()}.${file.name.split('.').pop()}`;
-        const bucketName = isVideo ? 'store-reels' : 'product-images';
+        const bucketName = isVideo ? 'reel-videos' : 'product-images';
         const filePath = `${store.id}/${fileName}`;
 
         // Upload to Supabase storage
