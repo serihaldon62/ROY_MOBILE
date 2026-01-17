@@ -87,6 +87,7 @@ const Migrate = () => {
   const [importAs, setImportAs] = useState<ImportAs>('both');
   const [productsCreated, setProductsCreated] = useState(0);
   const [reelsCreated, setReelsCreated] = useState(0);
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
 
   const IMPORT_FEE = 99;
   const VISIBLE_PRODUCTS = 5;
@@ -138,73 +139,131 @@ const Migrate = () => {
     }
   };
 
-  const handleScrapeSocialPage = async () => {
-    if (!sourceUrl.trim() || !selectedSource) return;
-
-    setIsLoadingPreview(true);
-
-    try {
-      const { data, error } = await supabase.functions.invoke('scrape-social-page', {
-        body: {
-          url: sourceUrl.trim(),
-        },
-      });
-
-      if (error) throw error;
-
-      if (!data?.success) {
-        throw new Error(data?.error || 'Failed to scrape page');
-      }
-
-      if (data?.media && data.media.length > 0) {
-        setSocialMedia(data.media);
-        setSocialProfile(data.profile);
-        setStep('preview');
-      } else {
-        toast({
-          variant: "destructive",
-          title: t('error'),
-          description: 'No public media found on this page. Make sure the profile is public.',
-        });
-      }
-    } catch (error: any) {
-      console.error('Scrape social page error:', error);
-      toast({
-        variant: "destructive",
-        title: t('error'),
-        description: error.message || t('migrateFailed'),
-      });
-    } finally {
-      setIsLoadingPreview(false);
+  const handleSocialFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      const validFiles = Array.from(files).filter(file => 
+        file.type.startsWith('image/') || file.type.startsWith('video/')
+      );
+      setUploadedFiles(prev => [...prev, ...validFiles]);
     }
   };
 
+  const handleRemoveFile = (index: number) => {
+    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handlePreviewSocialMedia = () => {
+    if (uploadedFiles.length === 0) {
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: 'Please upload at least one image or video',
+      });
+      return;
+    }
+
+    // Convert files to preview items
+    const mediaItems: SocialMediaItem[] = uploadedFiles.map((file, index) => ({
+      id: `local-${index}`,
+      media_type: file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE',
+      media_url: URL.createObjectURL(file),
+      caption: file.name.replace(/\.[^/.]+$/, ''),
+      timestamp: new Date().toISOString(),
+    }));
+
+    setSocialMedia(mediaItems);
+    setSocialProfile({
+      name: selectedSource === 'instagram' ? 'Instagram Import' : 'Facebook Import',
+      username: 'manual_upload',
+    });
+    setStep('preview');
+  };
+
   const handleImportSocialMedia = async () => {
-    if (!store?.id || !selectedSource || socialMedia.length === 0) return;
+    if (!store?.id || !selectedSource || uploadedFiles.length === 0) return;
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: "Please sign in to continue",
+      });
+      return;
+    }
 
     setIsProcessing(true);
     setStep('processing');
 
     try {
-      const { data, error } = await supabase.functions.invoke('import-social-media', {
-        body: {
-          storeId: store.id,
-          platform: selectedSource,
-          media: socialMedia,
-          importAs,
-        },
-      });
+      let productsCount = 0;
+      let reelsCount = 0;
 
-      if (error) throw error;
+      for (const file of uploadedFiles) {
+        const isVideo = file.type.startsWith('video/');
+        const fileName = `${crypto.randomUUID()}.${file.name.split('.').pop()}`;
+        const bucketName = isVideo ? 'store-reels' : 'product-images';
+        const filePath = `${store.id}/${fileName}`;
 
-      setProductsCreated(data.products_created || 0);
-      setReelsCreated(data.reels_created || 0);
-      setImportedCount(data.products_created + data.reels_created);
+        // Upload to Supabase storage
+        const { error: uploadError } = await supabase.storage
+          .from(bucketName)
+          .upload(filePath, file);
+
+        if (uploadError) {
+          console.error('Upload error:', uploadError);
+          continue;
+        }
+
+        const { data: urlData } = supabase.storage
+          .from(bucketName)
+          .getPublicUrl(filePath);
+
+        const publicUrl = urlData.publicUrl;
+        const itemName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+
+        // Create product or reel based on importAs selection
+        if (isVideo && (importAs === 'reels' || importAs === 'both')) {
+          // Create store reel
+          const { error: reelError } = await supabase
+            .from('store_reels')
+            .insert({
+              store_id: store.id,
+              video_url: publicUrl,
+              title: itemName,
+              description: `Imported from ${selectedSource}`,
+              is_active: true,
+              moderation_status: 'pending',
+            });
+
+          if (!reelError) reelsCount++;
+        } else if (!isVideo && (importAs === 'products' || importAs === 'both')) {
+          // Create draft product
+          const { error: productError } = await supabase
+            .from('products')
+            .insert({
+              store_id: store.id,
+              name: itemName,
+              description: `Imported from ${selectedSource}`,
+              price: 0,
+              images: [publicUrl],
+              is_active: false, // Draft
+              inventory_quantity: 0,
+            });
+
+          if (!productError) productsCount++;
+        }
+      }
+
+      setProductsCreated(productsCount);
+      setReelsCreated(reelsCount);
+      setImportedCount(productsCount + reelsCount);
       setStep('complete');
 
       toast({
         title: t('migrateSocialImportSuccess'),
-        description: `${data.products_created} products, ${data.reels_created} reels created`,
+        description: `${productsCount} products, ${reelsCount} reels created`,
       });
     } catch (error: any) {
       console.error('Import error:', error);
@@ -216,6 +275,12 @@ const Migrate = () => {
       setStep('preview');
     } finally {
       setIsProcessing(false);
+      // Clean up object URLs
+      socialMedia.forEach(item => {
+        if (item.media_url.startsWith('blob:')) {
+          URL.revokeObjectURL(item.media_url);
+        }
+      });
     }
   };
 
@@ -517,11 +582,11 @@ const Migrate = () => {
         );
 
       case 'details':
-        // Social media migration flow - URL-based scraping
+        // Social media migration flow - file upload based
         if (selectedSource === 'instagram' || selectedSource === 'facebook') {
           return (
             <div className="max-w-lg mx-auto space-y-6">
-              <Button variant="ghost" onClick={() => setStep('select')} className="mb-4">
+              <Button variant="ghost" onClick={() => { setStep('select'); setUploadedFiles([]); }} className="mb-4">
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 {t('back')}
               </Button>
@@ -542,25 +607,56 @@ const Migrate = () => {
                   {selectedSource === 'instagram' ? 'Import from Instagram' : 'Import from Facebook'}
                 </h2>
                 <p className="text-muted-foreground">
-                  Enter your public {selectedSource === 'instagram' ? 'Instagram profile' : 'Facebook page'} URL
+                  Upload your images and videos to import into your store
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="social-url">
-                  {selectedSource === 'instagram' ? 'Instagram Profile URL' : 'Facebook Page URL'}
-                </Label>
-                <Input
-                  id="social-url"
-                  placeholder={selectedSource === 'instagram' 
-                    ? 'https://instagram.com/yourusername' 
-                    : 'https://facebook.com/yourpage'
-                  }
-                  value={sourceUrl}
-                  onChange={(e) => setSourceUrl(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  We'll scan your public posts and media to import into your store
+              <div className="space-y-4">
+                <Label>Upload Media</Label>
+                <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
+                  <input
+                    id="social-files"
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    onChange={handleSocialFileChange}
+                    className="hidden"
+                  />
+                  <label htmlFor="social-files" className="cursor-pointer">
+                    <Upload className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+                    <p className="text-muted-foreground">Click to upload images & videos</p>
+                    <p className="text-xs text-muted-foreground mt-1">JPG, PNG, GIF, MP4, MOV</p>
+                  </label>
+                </div>
+
+                {uploadedFiles.length > 0 && (
+                  <div className="grid grid-cols-4 gap-2">
+                    {uploadedFiles.map((file, index) => (
+                      <div key={index} className="relative aspect-square rounded-lg overflow-hidden border">
+                        {file.type.startsWith('video/') ? (
+                          <div className="w-full h-full bg-muted flex items-center justify-center">
+                            <Video className="w-6 h-6 text-muted-foreground" />
+                          </div>
+                        ) : (
+                          <img 
+                            src={URL.createObjectURL(file)} 
+                            alt={file.name}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                        <button
+                          onClick={() => handleRemoveFile(index)}
+                          className="absolute top-1 right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full text-xs flex items-center justify-center hover:bg-destructive/80"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                <p className="text-sm text-muted-foreground">
+                  {uploadedFiles.length} file{uploadedFiles.length !== 1 ? 's' : ''} selected
                 </p>
               </div>
 
@@ -594,24 +690,15 @@ const Migrate = () => {
               <Button 
                 className="w-full" 
                 variant="hero" 
-                onClick={handleScrapeSocialPage}
-                disabled={!sourceUrl.trim() || isLoadingPreview}
+                onClick={handlePreviewSocialMedia}
+                disabled={uploadedFiles.length === 0}
               >
-                {isLoadingPreview ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    {t('migrateSocialFetching')}
-                  </>
-                ) : (
-                  <>
-                    {t('previewProducts')}
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </>
-                )}
+                {t('previewProducts')}
+                <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
 
               <p className="text-xs text-center text-muted-foreground">
-                Only public content can be imported. Private accounts won't work.
+                Download your content from Instagram/Facebook and upload it here
               </p>
             </div>
           );
