@@ -213,7 +213,8 @@ const Migrate = () => {
         `state=${state}&` +
         `response_type=code`;
 
-      window.location.href = authUrl;
+      // Open in top-level window to avoid iframe restrictions
+      window.open(authUrl, '_top');
     } catch (error) {
       console.error('Meta connect error:', error);
       setIsConnecting(false);
