@@ -18,6 +18,21 @@ interface RunwayTask {
   failureCode?: string;
 }
 
+async function getUserRunwayApiKey(supabase: any, userId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("user_settings")
+    .select("runway_api_key")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Error fetching user settings:", error);
+    return null;
+  }
+
+  return data?.runway_api_key || null;
+}
+
 async function createRunwayTask(
   apiKey: string,
   imageUrl: string,
@@ -159,12 +174,16 @@ serve(async (req) => {
       .update({ video_id: videoRecord.id })
       .eq("id", creditResult.usage_id);
 
-    // Check for Runway API key
-    const RUNWAY_API_KEY = Deno.env.get("RUNWAY_API_KEY");
+    // Check for Runway API key - first user's own key, then system key
+    const userRunwayApiKey = await getUserRunwayApiKey(supabase, userId);
+    const SYSTEM_RUNWAY_API_KEY = Deno.env.get("RUNWAY_API_KEY");
+    const RUNWAY_API_KEY = userRunwayApiKey || SYSTEM_RUNWAY_API_KEY;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 
+    console.log(`Using ${userRunwayApiKey ? "user's" : "system"} Runway API key`);
+
     if (!RUNWAY_API_KEY) {
-      console.log("RUNWAY_API_KEY not configured, falling back to image-based preview");
+      console.log("No Runway API key configured, falling back to image-based preview");
       
       // Use Gemini to generate enhanced prompt for the preview
       let enhancedPrompt = promptText;
@@ -216,7 +235,7 @@ serve(async (req) => {
           success: true,
           video_id: videoRecord.id,
           credits_remaining: creditResult.credits_remaining,
-          message: "Video created with AI-enhanced image preview. Add RUNWAY_API_KEY for full video generation.",
+          message: "Video created with AI-enhanced image preview. Add your Runway API Key in Settings for full video generation.",
           fallback: true,
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }

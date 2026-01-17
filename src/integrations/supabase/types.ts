@@ -1632,6 +1632,7 @@ export type Database = {
           razorpay_key_id: string | null
           razorpay_key_secret: string | null
           resend_api_key: string | null
+          runway_api_key: string | null
           salesforce_client_id: string | null
           salesforce_client_secret: string | null
           salesforce_connected: boolean | null
@@ -1659,6 +1660,7 @@ export type Database = {
           razorpay_key_id?: string | null
           razorpay_key_secret?: string | null
           resend_api_key?: string | null
+          runway_api_key?: string | null
           salesforce_client_id?: string | null
           salesforce_client_secret?: string | null
           salesforce_connected?: boolean | null
@@ -1686,6 +1688,7 @@ export type Database = {
           razorpay_key_id?: string | null
           razorpay_key_secret?: string | null
           resend_api_key?: string | null
+          runway_api_key?: string | null
           salesforce_client_id?: string | null
           salesforce_client_secret?: string | null
           salesforce_connected?: boolean | null

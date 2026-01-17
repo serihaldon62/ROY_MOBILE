@@ -27,6 +27,7 @@ import {
   TestTube,
   Globe,
   Coins,
+  Video,
 } from "lucide-react";
 import { useLanguage, Currency } from "@/lib/i18n/LanguageContext";
 import {
@@ -65,6 +66,7 @@ interface UserSettings {
   smtp_from_email: string;
   smtp_from_name: string;
   smtp_enabled: boolean;
+  runway_api_key: string;
 }
 
 const currencies: { code: Currency; label: string; symbol: string }[] = [
@@ -110,6 +112,7 @@ const Settings = () => {
     smtp_from_email: "",
     smtp_from_name: "",
     smtp_enabled: false,
+    runway_api_key: "",
   });
 
   const webhookUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-webhook`;
@@ -171,6 +174,7 @@ const Settings = () => {
           smtp_from_email: (data as any).smtp_from_email || "",
           smtp_from_name: (data as any).smtp_from_name || "",
           smtp_enabled: (data as any).smtp_enabled || false,
+          runway_api_key: (data as any).runway_api_key || "",
         });
       }
     } catch (error) {
@@ -206,6 +210,7 @@ const Settings = () => {
         smtp_from_email: settings.smtp_from_email || null,
         smtp_from_name: settings.smtp_from_name || null,
         smtp_enabled: settings.smtp_enabled || false,
+        runway_api_key: settings.runway_api_key || null,
       };
 
       if (settings.id) {
@@ -965,6 +970,115 @@ const Settings = () => {
             </div>
           </div>
         </div>
+
+        {/* AI Video Generation (Runway ML) */}
+        <div className="bg-card rounded-xl border border-border p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Video className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h2 className="font-display font-semibold text-lg text-foreground">
+                  AI Video Generation
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Use Runway ML for AI-powered video generation
+                </p>
+              </div>
+            </div>
+            {getIntegrationStatus("runway_api_key") ? (
+              <div className="flex items-center gap-1 text-primary text-sm">
+                <CheckCircle2 className="w-4 h-4" />
+                Connected
+              </div>
+            ) : (
+              <div className="flex items-center gap-1 text-muted-foreground text-sm">
+                <AlertCircle className="w-4 h-4" />
+                Not configured
+              </div>
+            )}
+          </div>
+
+          {/* Setup Instructions */}
+          <Accordion type="single" collapsible className="mb-6">
+            <AccordionItem value="setup" className="border-border">
+              <AccordionTrigger className="text-sm font-medium">
+                <span className="flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4" />
+                  How to set up Runway ML
+                </span>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-4 text-sm text-muted-foreground">
+                  <div className="bg-secondary/50 rounded-lg p-4 space-y-3">
+                    <p className="font-medium text-foreground">Step 1: Create Runway ML Account</p>
+                    <ol className="list-decimal list-inside space-y-1 ml-2">
+                      <li>Go to <a href="https://dev.runwayml.com" target="_blank" className="text-primary hover:underline">dev.runwayml.com</a></li>
+                      <li>Sign up for a Developer account</li>
+                      <li>Complete verification if required</li>
+                    </ol>
+                  </div>
+                  
+                  <div className="bg-secondary/50 rounded-lg p-4 space-y-3">
+                    <p className="font-medium text-foreground">Step 2: Generate API Key</p>
+                    <ol className="list-decimal list-inside space-y-1 ml-2">
+                      <li>Go to Settings → API Keys</li>
+                      <li>Click "Create API Key"</li>
+                      <li>Copy the key and paste it below</li>
+                    </ol>
+                  </div>
+
+                  <div className="bg-accent/10 rounded-lg p-4 space-y-2">
+                    <p className="font-medium text-foreground">Pricing Note:</p>
+                    <p>Runway ML charges approximately $0.05 per second of video generated. A 5-second video costs ~$0.25.</p>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="runway_api_key">Runway ML API Key</Label>
+              <div className="relative mt-1.5">
+                <Input
+                  id="runway_api_key"
+                  type={showSecrets.runway ? "text" : "password"}
+                  placeholder="rw_..."
+                  value={settings.runway_api_key}
+                  onChange={(e) =>
+                    setSettings({ ...settings, runway_api_key: e.target.value })
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() => toggleSecret("runway")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showSecrets.runway ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1.5">
+                Get your API key from{" "}
+                <a
+                  href="https://dev.runwayml.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline inline-flex items-center gap-1"
+                >
+                  Runway ML Dashboard
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+
 
         {/* Salesforce Integration */}
         <div className="bg-card rounded-xl border border-border p-6">
