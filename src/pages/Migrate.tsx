@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
   ArrowLeft, 
@@ -11,7 +11,12 @@ import {
   CheckCircle2,
   ExternalLink,
   Lock,
-  CreditCard
+  CreditCard,
+  Instagram,
+  Facebook,
+  Image,
+  Video,
+  Layers
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,14 +28,17 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
-type MigrationSource = 'holvi' | 'custom' | 'excel';
+type MigrationSource = 'holvi' | 'custom' | 'excel' | 'instagram' | 'facebook';
+type ImportAs = 'products' | 'reels' | 'both';
 
 interface MigrationOption {
   id: MigrationSource;
   title: string;
   description: string;
   icon: React.ReactNode;
+  isSocial?: boolean;
 }
 
 interface ScrapedProduct {
@@ -38,6 +46,30 @@ interface ScrapedProduct {
   description: string;
   price: number;
   image_url: string;
+}
+
+interface SocialMediaItem {
+  id: string;
+  media_type: 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM';
+  media_url: string;
+  thumbnail_url?: string;
+  caption?: string;
+  timestamp: string;
+  permalink?: string;
+}
+
+interface SocialProfile {
+  name: string;
+  username: string;
+  bio?: string;
+  profile_picture_url?: string;
+  followers_count?: number;
+}
+
+interface SocialAdAccount {
+  id: string;
+  platform: string;
+  account_name: string;
 }
 
 const Migrate = () => {
@@ -54,11 +86,34 @@ const Migrate = () => {
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [importedCount, setImportedCount] = useState(0);
   const [scrapedProducts, setScrapedProducts] = useState<ScrapedProduct[]>([]);
+  
+  // Social media migration state
+  const [socialAccounts, setSocialAccounts] = useState<SocialAdAccount[]>([]);
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [socialMedia, setSocialMedia] = useState<SocialMediaItem[]>([]);
+  const [socialProfile, setSocialProfile] = useState<SocialProfile | null>(null);
+  const [importAs, setImportAs] = useState<ImportAs>('both');
+  const [productsCreated, setProductsCreated] = useState(0);
+  const [reelsCreated, setReelsCreated] = useState(0);
 
   const IMPORT_FEE = 99;
   const VISIBLE_PRODUCTS = 5;
 
   const migrationOptions: MigrationOption[] = [
+    {
+      id: 'instagram',
+      title: t('migrateInstagram'),
+      description: t('migrateInstagramDesc'),
+      icon: <Instagram className="w-8 h-8" />,
+      isSocial: true,
+    },
+    {
+      id: 'facebook',
+      title: t('migrateFacebook'),
+      description: t('migrateFacebookDesc'),
+      icon: <Facebook className="w-8 h-8" />,
+      isSocial: true,
+    },
     {
       id: 'holvi',
       title: t('migrateHolvi'),
@@ -79,8 +134,37 @@ const Migrate = () => {
     },
   ];
 
-  const handleSourceSelect = (source: MigrationSource) => {
+  // Fetch social ad accounts on mount
+  useEffect(() => {
+    const fetchSocialAccounts = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data } = await supabase
+        .from('social_ad_accounts')
+        .select('id, platform, account_name')
+        .eq('user_id', user.id)
+        .eq('is_active', true);
+
+      if (data) {
+        setSocialAccounts(data);
+      }
+    };
+
+    fetchSocialAccounts();
+  }, []);
+
+  const handleSourceSelect = async (source: MigrationSource) => {
     setSelectedSource(source);
+    
+    // For social sources, check if user has connected account
+    if (source === 'instagram' || source === 'facebook') {
+      const relevantAccounts = socialAccounts.filter(acc => acc.platform === 'meta');
+      if (relevantAccounts.length > 0) {
+        setSelectedAccountId(relevantAccounts[0].id);
+      }
+    }
+    
     setStep('details');
   };
 
@@ -88,6 +172,117 @@ const Migrate = () => {
     const file = e.target.files?.[0];
     if (file) {
       setExcelFile(file);
+    }
+  };
+
+  const handleConnectMeta = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: "Please sign in to connect your account",
+      });
+      return;
+    }
+
+    const META_APP_ID = '1038633631114586'; // This should match what's in your Meta app
+    const redirectUri = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/meta-oauth-callback`;
+    const state = btoa(JSON.stringify({ user_id: user.id, store_id: store?.id }));
+    
+    const scopes = [
+      'pages_show_list',
+      'pages_read_engagement',
+      'instagram_basic',
+      'instagram_content_publish',
+      'business_management',
+    ].join(',');
+
+    const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
+      `client_id=${META_APP_ID}&` +
+      `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+      `scope=${scopes}&` +
+      `state=${state}`;
+
+    window.location.href = authUrl;
+  };
+
+  const handleFetchSocialMedia = async () => {
+    if (!selectedAccountId || !selectedSource) return;
+
+    setIsLoadingPreview(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('fetch-social-media', {
+        body: {
+          platform: selectedSource,
+          adAccountId: selectedAccountId,
+          limit: 100,
+        },
+      });
+
+      if (error) throw error;
+
+      if (data?.media && data.media.length > 0) {
+        setSocialMedia(data.media);
+        setSocialProfile(data.profile);
+        setStep('preview');
+      } else {
+        toast({
+          variant: "destructive",
+          title: t('error'),
+          description: t('noProductsFound'),
+        });
+      }
+    } catch (error: any) {
+      console.error('Fetch social media error:', error);
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: error.message || t('migrateFailed'),
+      });
+    } finally {
+      setIsLoadingPreview(false);
+    }
+  };
+
+  const handleImportSocialMedia = async () => {
+    if (!store?.id || !selectedSource || socialMedia.length === 0) return;
+
+    setIsProcessing(true);
+    setStep('processing');
+
+    try {
+      const { data, error } = await supabase.functions.invoke('import-social-media', {
+        body: {
+          storeId: store.id,
+          platform: selectedSource,
+          media: socialMedia,
+          importAs,
+        },
+      });
+
+      if (error) throw error;
+
+      setProductsCreated(data.products_created || 0);
+      setReelsCreated(data.reels_created || 0);
+      setImportedCount(data.products_created + data.reels_created);
+      setStep('complete');
+
+      toast({
+        title: t('migrateSocialImportSuccess'),
+        description: `${data.products_created} products, ${data.reels_created} reels created`,
+      });
+    } catch (error: any) {
+      console.error('Import error:', error);
+      toast({
+        variant: "destructive",
+        title: t('error'),
+        description: error.message || t('migrateFailed'),
+      });
+      setStep('preview');
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -389,6 +584,112 @@ const Migrate = () => {
         );
 
       case 'details':
+        // Social media migration flow
+        if (selectedSource === 'instagram' || selectedSource === 'facebook') {
+          const hasMetaAccount = socialAccounts.some(acc => acc.platform === 'meta');
+          
+          return (
+            <div className="max-w-lg mx-auto space-y-6">
+              <Button variant="ghost" onClick={() => setStep('select')} className="mb-4">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                {t('back')}
+              </Button>
+
+              <div className="text-center">
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 ${
+                  selectedSource === 'instagram' 
+                    ? 'bg-gradient-to-br from-purple-500 to-pink-500 text-white' 
+                    : 'bg-blue-600 text-white'
+                }`}>
+                  {selectedSource === 'instagram' ? (
+                    <Instagram className="w-8 h-8" />
+                  ) : (
+                    <Facebook className="w-8 h-8" />
+                  )}
+                </div>
+                <h2 className="text-xl font-bold text-foreground mb-2">
+                  {t('migrateSocialConnect')}
+                </h2>
+                <p className="text-muted-foreground">{t('migrateSocialConnectDesc')}</p>
+              </div>
+
+              {!hasMetaAccount ? (
+                <Card className="border-dashed">
+                  <CardContent className="p-6 text-center">
+                    <p className="text-muted-foreground mb-4">
+                      {t('migrateSocialNoAccounts')}
+                    </p>
+                    <Button onClick={handleConnectMeta} variant="hero">
+                      <Facebook className="w-4 h-4 mr-2" />
+                      {t('connectToMeta')}
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  <Card className="bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800">
+                    <CardContent className="p-4 flex items-center gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-green-600" />
+                      <div>
+                        <p className="font-medium text-foreground">{t('migrateSocialConnected')}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {socialAccounts.find(acc => acc.platform === 'meta')?.account_name || 'Meta Account'}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <div className="space-y-3">
+                    <Label>{t('migrateSocialImportAs')}</Label>
+                    <RadioGroup value={importAs} onValueChange={(v) => setImportAs(v as ImportAs)}>
+                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
+                        <RadioGroupItem value="products" id="products" />
+                        <Label htmlFor="products" className="flex items-center gap-2 cursor-pointer flex-1">
+                          <Image className="w-4 h-4 text-muted-foreground" />
+                          {t('migrateSocialAsProducts')}
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
+                        <RadioGroupItem value="reels" id="reels" />
+                        <Label htmlFor="reels" className="flex items-center gap-2 cursor-pointer flex-1">
+                          <Video className="w-4 h-4 text-muted-foreground" />
+                          {t('migrateSocialAsReels')}
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
+                        <RadioGroupItem value="both" id="both" />
+                        <Label htmlFor="both" className="flex items-center gap-2 cursor-pointer flex-1">
+                          <Layers className="w-4 h-4 text-muted-foreground" />
+                          {t('migrateSocialAsBoth')}
+                        </Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+
+                  <Button 
+                    className="w-full" 
+                    variant="hero" 
+                    onClick={handleFetchSocialMedia}
+                    disabled={isLoadingPreview}
+                  >
+                    {isLoadingPreview ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        {t('migrateSocialFetching')}
+                      </>
+                    ) : (
+                      <>
+                        {t('previewProducts')}
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+            </div>
+          );
+        }
+
         return (
           <div className="max-w-lg mx-auto space-y-6">
             <Button variant="ghost" onClick={() => setStep('select')} className="mb-4">
@@ -507,6 +808,141 @@ const Migrate = () => {
         );
 
       case 'preview':
+        // Social media preview
+        if ((selectedSource === 'instagram' || selectedSource === 'facebook') && socialMedia.length > 0) {
+          const imageCount = socialMedia.filter(m => m.media_type === 'IMAGE' || m.media_type === 'CAROUSEL_ALBUM').length;
+          const videoCount = socialMedia.filter(m => m.media_type === 'VIDEO').length;
+          
+          return (
+            <div className="max-w-4xl mx-auto space-y-6">
+              <Button variant="ghost" onClick={() => setStep('details')} className="mb-4">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                {t('back')}
+              </Button>
+
+              <div className="text-center mb-6">
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 ${
+                  selectedSource === 'instagram' 
+                    ? 'bg-gradient-to-br from-purple-500 to-pink-500 text-white' 
+                    : 'bg-blue-600 text-white'
+                }`}>
+                  {selectedSource === 'instagram' ? (
+                    <Instagram className="w-8 h-8" />
+                  ) : (
+                    <Facebook className="w-8 h-8" />
+                  )}
+                </div>
+                <h2 className="text-2xl font-bold text-foreground">
+                  {t('migrateSocialMediaFound').replace('{count}', socialMedia.length.toString())}
+                </h2>
+                <p className="text-muted-foreground mt-2">
+                  {t('migrateSocialImagesFound')
+                    .replace('{images}', imageCount.toString())
+                    .replace('{videos}', videoCount.toString())}
+                </p>
+                {socialProfile && (
+                  <div className="flex items-center justify-center gap-3 mt-4">
+                    {socialProfile.profile_picture_url && (
+                      <img 
+                        src={socialProfile.profile_picture_url} 
+                        alt={socialProfile.name}
+                        className="w-10 h-10 rounded-full"
+                      />
+                    )}
+                    <div className="text-left">
+                      <p className="font-medium text-foreground">{socialProfile.name}</p>
+                      <p className="text-sm text-muted-foreground">@{socialProfile.username}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Media Grid Preview */}
+              <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                {socialMedia.slice(0, 24).map((item, index) => (
+                  <div 
+                    key={item.id}
+                    className="aspect-square bg-muted rounded-lg overflow-hidden relative"
+                  >
+                    <img 
+                      src={item.thumbnail_url || item.media_url}
+                      alt={item.caption || `Media ${index + 1}`}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = '/placeholder.svg';
+                      }}
+                    />
+                    {item.media_type === 'VIDEO' && (
+                      <div className="absolute top-1 right-1 bg-black/60 rounded px-1.5 py-0.5">
+                        <Video className="w-3 h-3 text-white" />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {socialMedia.length > 24 && (
+                <p className="text-center text-muted-foreground text-sm">
+                  +{socialMedia.length - 24} more items
+                </p>
+              )}
+
+              {/* Free Import Card */}
+              <Card className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border-green-500/20 mt-8">
+                <CardContent className="p-6">
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                      <h3 className="font-bold text-xl text-foreground mb-1">{t('migrateSocialFreeImport')}</h3>
+                      <p className="text-sm text-muted-foreground">{t('migrateSocialFreeImportDesc')}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-3xl font-bold text-green-600">FREE</p>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-border/50 my-4 pt-4">
+                    <ul className="text-sm text-muted-foreground space-y-2">
+                      {(importAs === 'products' || importAs === 'both') && (
+                        <li className="flex items-center gap-2">
+                          <Image className="w-4 h-4 text-green-500" />
+                          {imageCount} images → Product catalog (as drafts)
+                        </li>
+                      )}
+                      {(importAs === 'reels' || importAs === 'both') && (
+                        <li className="flex items-center gap-2">
+                          <Video className="w-4 h-4 text-green-500" />
+                          {videoCount} videos → Store reels (pending moderation)
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+
+                  <Button 
+                    className="w-full" 
+                    variant="hero"
+                    size="lg"
+                    onClick={handleImportSocialMedia}
+                    disabled={isProcessing}
+                  >
+                    {isProcessing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        {t('processing')}
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-4 h-4 mr-2" />
+                        {t('migrateSocialImport')}
+                      </>
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          );
+        }
+
+        // Standard product preview
         const visibleProducts = scrapedProducts.slice(0, VISIBLE_PRODUCTS);
         const hiddenProducts = scrapedProducts.slice(VISIBLE_PRODUCTS);
         
@@ -627,6 +1063,8 @@ const Migrate = () => {
         );
 
       case 'complete':
+        const isSocialImport = selectedSource === 'instagram' || selectedSource === 'facebook';
+        
         return (
           <div className="max-w-md mx-auto text-center py-12">
             <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6">
@@ -648,6 +1086,27 @@ const Migrate = () => {
                   </CardContent>
                 </Card>
               </>
+            ) : isSocialImport ? (
+              <>
+                <h2 className="text-2xl font-bold text-foreground mb-2">{t('migrateSocialImportSuccess')}</h2>
+                <div className="space-y-2 mb-6">
+                  {productsCreated > 0 && (
+                    <p className="text-muted-foreground flex items-center justify-center gap-2">
+                      <Image className="w-4 h-4" />
+                      {t('migrateSocialProductsCreated').replace('{count}', productsCreated.toString())}
+                    </p>
+                  )}
+                  {reelsCreated > 0 && (
+                    <p className="text-muted-foreground flex items-center justify-center gap-2">
+                      <Video className="w-4 h-4" />
+                      {t('migrateSocialReelsCreated').replace('{count}', reelsCreated.toString())}
+                    </p>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground mb-6">
+                  Products are saved as drafts. Set prices and activate them in Products.
+                </p>
+              </>
             ) : (
               <>
                 <h2 className="text-2xl font-bold text-foreground mb-2">{t('migrateSuccess')}</h2>
@@ -663,6 +1122,12 @@ const Migrate = () => {
                 {t('viewProducts')}
                 <ExternalLink className="w-4 h-4 ml-2" />
               </Button>
+              {isSocialImport && reelsCreated > 0 && (
+                <Button variant="outline" onClick={() => navigate('/reels')}>
+                  {t('viewReels')}
+                  <Video className="w-4 h-4 ml-2" />
+                </Button>
+              )}
               <Button variant="hero" onClick={() => navigate('/dashboard')}>
                 {t('goToDashboard')}
               </Button>
