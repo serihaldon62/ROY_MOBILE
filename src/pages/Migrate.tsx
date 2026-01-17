@@ -63,13 +63,7 @@ interface SocialProfile {
   username: string;
   bio?: string;
   profile_picture_url?: string;
-  followers_count?: number;
-}
-
-interface SocialAdAccount {
-  id: string;
-  platform: string;
-  account_name: string;
+  followers_count?: string;
 }
 
 const Migrate = () => {
@@ -88,8 +82,6 @@ const Migrate = () => {
   const [scrapedProducts, setScrapedProducts] = useState<ScrapedProduct[]>([]);
   
   // Social media migration state
-  const [socialAccounts, setSocialAccounts] = useState<SocialAdAccount[]>([]);
-  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [socialMedia, setSocialMedia] = useState<SocialMediaItem[]>([]);
   const [socialProfile, setSocialProfile] = useState<SocialProfile | null>(null);
   const [importAs, setImportAs] = useState<ImportAs>('both');
@@ -134,37 +126,8 @@ const Migrate = () => {
     },
   ];
 
-  // Fetch social ad accounts on mount
-  useEffect(() => {
-    const fetchSocialAccounts = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data } = await supabase
-        .from('social_ad_accounts')
-        .select('id, platform, account_name')
-        .eq('user_id', user.id)
-        .eq('is_active', true);
-
-      if (data) {
-        setSocialAccounts(data);
-      }
-    };
-
-    fetchSocialAccounts();
-  }, []);
-
   const handleSourceSelect = async (source: MigrationSource) => {
     setSelectedSource(source);
-    
-    // For social sources, check if user has connected account
-    if (source === 'instagram' || source === 'facebook') {
-      const relevantAccounts = socialAccounts.filter(acc => acc.platform === 'meta');
-      if (relevantAccounts.length > 0) {
-        setSelectedAccountId(relevantAccounts[0].id);
-      }
-    }
-    
     setStep('details');
   };
 
@@ -175,53 +138,23 @@ const Migrate = () => {
     }
   };
 
-  const handleConnectMeta = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      toast({
-        variant: "destructive",
-        title: t('error'),
-        description: "Please sign in to connect your account",
-      });
-      return;
-    }
-
-    const META_APP_ID = '1038633631114586'; // This should match what's in your Meta app
-    const redirectUri = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/meta-oauth-callback`;
-    const state = btoa(JSON.stringify({ user_id: user.id, store_id: store?.id }));
-    
-    const scopes = [
-      'pages_show_list',
-      'pages_read_engagement',
-      'instagram_basic',
-      'instagram_content_publish',
-      'business_management',
-    ].join(',');
-
-    const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
-      `client_id=${META_APP_ID}&` +
-      `redirect_uri=${encodeURIComponent(redirectUri)}&` +
-      `scope=${scopes}&` +
-      `state=${state}`;
-
-    window.location.href = authUrl;
-  };
-
-  const handleFetchSocialMedia = async () => {
-    if (!selectedAccountId || !selectedSource) return;
+  const handleScrapeSocialPage = async () => {
+    if (!sourceUrl.trim() || !selectedSource) return;
 
     setIsLoadingPreview(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke('fetch-social-media', {
+      const { data, error } = await supabase.functions.invoke('scrape-social-page', {
         body: {
-          platform: selectedSource,
-          adAccountId: selectedAccountId,
-          limit: 100,
+          url: sourceUrl.trim(),
         },
       });
 
       if (error) throw error;
+
+      if (!data?.success) {
+        throw new Error(data?.error || 'Failed to scrape page');
+      }
 
       if (data?.media && data.media.length > 0) {
         setSocialMedia(data.media);
@@ -231,11 +164,11 @@ const Migrate = () => {
         toast({
           variant: "destructive",
           title: t('error'),
-          description: t('noProductsFound'),
+          description: 'No public media found on this page. Make sure the profile is public.',
         });
       }
     } catch (error: any) {
-      console.error('Fetch social media error:', error);
+      console.error('Scrape social page error:', error);
       toast({
         variant: "destructive",
         title: t('error'),
@@ -584,10 +517,8 @@ const Migrate = () => {
         );
 
       case 'details':
-        // Social media migration flow
+        // Social media migration flow - URL-based scraping
         if (selectedSource === 'instagram' || selectedSource === 'facebook') {
-          const hasMetaAccount = socialAccounts.some(acc => acc.platform === 'meta');
-          
           return (
             <div className="max-w-lg mx-auto space-y-6">
               <Button variant="ghost" onClick={() => setStep('select')} className="mb-4">
@@ -608,84 +539,80 @@ const Migrate = () => {
                   )}
                 </div>
                 <h2 className="text-xl font-bold text-foreground mb-2">
-                  {t('migrateSocialConnect')}
+                  {selectedSource === 'instagram' ? 'Import from Instagram' : 'Import from Facebook'}
                 </h2>
-                <p className="text-muted-foreground">{t('migrateSocialConnectDesc')}</p>
+                <p className="text-muted-foreground">
+                  Enter your public {selectedSource === 'instagram' ? 'Instagram profile' : 'Facebook page'} URL
+                </p>
               </div>
 
-              {!hasMetaAccount ? (
-                <Card className="border-dashed">
-                  <CardContent className="p-6 text-center">
-                    <p className="text-muted-foreground mb-4">
-                      {t('migrateSocialNoAccounts')}
-                    </p>
-                    <Button onClick={handleConnectMeta} variant="hero">
-                      <Facebook className="w-4 h-4 mr-2" />
-                      {t('connectToMeta')}
-                    </Button>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="space-y-4">
-                  <Card className="bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800">
-                    <CardContent className="p-4 flex items-center gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-green-600" />
-                      <div>
-                        <p className="font-medium text-foreground">{t('migrateSocialConnected')}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {socialAccounts.find(acc => acc.platform === 'meta')?.account_name || 'Meta Account'}
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
+              <div className="space-y-2">
+                <Label htmlFor="social-url">
+                  {selectedSource === 'instagram' ? 'Instagram Profile URL' : 'Facebook Page URL'}
+                </Label>
+                <Input
+                  id="social-url"
+                  placeholder={selectedSource === 'instagram' 
+                    ? 'https://instagram.com/yourusername' 
+                    : 'https://facebook.com/yourpage'
+                  }
+                  value={sourceUrl}
+                  onChange={(e) => setSourceUrl(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  We'll scan your public posts and media to import into your store
+                </p>
+              </div>
 
-                  <div className="space-y-3">
-                    <Label>{t('migrateSocialImportAs')}</Label>
-                    <RadioGroup value={importAs} onValueChange={(v) => setImportAs(v as ImportAs)}>
-                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
-                        <RadioGroupItem value="products" id="products" />
-                        <Label htmlFor="products" className="flex items-center gap-2 cursor-pointer flex-1">
-                          <Image className="w-4 h-4 text-muted-foreground" />
-                          {t('migrateSocialAsProducts')}
-                        </Label>
-                      </div>
-                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
-                        <RadioGroupItem value="reels" id="reels" />
-                        <Label htmlFor="reels" className="flex items-center gap-2 cursor-pointer flex-1">
-                          <Video className="w-4 h-4 text-muted-foreground" />
-                          {t('migrateSocialAsReels')}
-                        </Label>
-                      </div>
-                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
-                        <RadioGroupItem value="both" id="both" />
-                        <Label htmlFor="both" className="flex items-center gap-2 cursor-pointer flex-1">
-                          <Layers className="w-4 h-4 text-muted-foreground" />
-                          {t('migrateSocialAsBoth')}
-                        </Label>
-                      </div>
-                    </RadioGroup>
+              <div className="space-y-3">
+                <Label>{t('migrateSocialImportAs')}</Label>
+                <RadioGroup value={importAs} onValueChange={(v) => setImportAs(v as ImportAs)}>
+                  <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
+                    <RadioGroupItem value="products" id="products" />
+                    <Label htmlFor="products" className="flex items-center gap-2 cursor-pointer flex-1">
+                      <Image className="w-4 h-4 text-muted-foreground" />
+                      {t('migrateSocialAsProducts')}
+                    </Label>
                   </div>
+                  <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
+                    <RadioGroupItem value="reels" id="reels" />
+                    <Label htmlFor="reels" className="flex items-center gap-2 cursor-pointer flex-1">
+                      <Video className="w-4 h-4 text-muted-foreground" />
+                      {t('migrateSocialAsReels')}
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
+                    <RadioGroupItem value="both" id="both" />
+                    <Label htmlFor="both" className="flex items-center gap-2 cursor-pointer flex-1">
+                      <Layers className="w-4 h-4 text-muted-foreground" />
+                      {t('migrateSocialAsBoth')}
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
 
-                  <Button 
-                    className="w-full" 
-                    variant="hero" 
-                    onClick={handleFetchSocialMedia}
-                    disabled={isLoadingPreview}
-                  >
-                    {isLoadingPreview ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        {t('migrateSocialFetching')}
-                      </>
-                    ) : (
-                      <>
-                        {t('previewProducts')}
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </>
-                    )}
-                  </Button>
-                </div>
-              )}
+              <Button 
+                className="w-full" 
+                variant="hero" 
+                onClick={handleScrapeSocialPage}
+                disabled={!sourceUrl.trim() || isLoadingPreview}
+              >
+                {isLoadingPreview ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {t('migrateSocialFetching')}
+                  </>
+                ) : (
+                  <>
+                    {t('previewProducts')}
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </>
+                )}
+              </Button>
+
+              <p className="text-xs text-center text-muted-foreground">
+                Only public content can be imported. Private accounts won't work.
+              </p>
             </div>
           );
         }

@@ -317,12 +317,7 @@ export const translations = {
     noProductsFound: 'No products found on this page',
     paymentFailed: 'Payment failed. Please try again.',
     // Social media migration
-    migrateSocialConnect: 'Connect Your Account',
-    migrateSocialConnectDesc: 'Connect your social media account to import your media library',
-    migrateSocialConnected: 'Account Connected',
-    migrateSocialFetching: 'Fetching your media...',
-    migrateSocialSelectAccount: 'Select Account',
-    migrateSocialNoAccounts: 'No connected accounts found. Please connect your account first.',
+    migrateSocialFetching: 'Scanning public content...',
     migrateSocialImportAs: 'Import media as:',
     migrateSocialAsProducts: 'Product Images',
     migrateSocialAsReels: 'Store Reels',
@@ -335,7 +330,6 @@ export const translations = {
     migrateSocialImportSuccess: 'Social media content imported successfully!',
     migrateSocialProductsCreated: '{count} products created',
     migrateSocialReelsCreated: '{count} reels created',
-    connectToMeta: 'Connect to Meta',
     viewReels: 'View Reels',
     
     // Auth page rotating banners
